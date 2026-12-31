@@ -196,6 +196,9 @@ struct WorkoutView: View {
         #if os(iOS)
         .navigationBarTitleDisplayMode(.inline)
         .navigationBarBackButtonHidden()
+        // Al subir la lista, pasa por debajo de la barra: antes se montaba con la hora y los botones.
+        .toolbarBackground(Palette.background, for: .navigationBar)
+        .toolbarBackground(.visible, for: .navigationBar)
         #endif
         .toolbar { workoutToolbar }
         // Hojas que suben desde abajo, como los Drawer de la web (y siempre con «Seguir entrenando»).

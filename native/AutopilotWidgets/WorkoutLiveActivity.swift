@@ -472,7 +472,8 @@ private struct LockScreenView: View {
                     .padding(.horizontal, 16)
                 }
             }
-            .frame(minHeight: 52)
+            // Lo que mide con el descanso y su «+15 s»: la tarjeta no cambia de alto al marcar una serie.
+            .frame(height: 64)
             .padding(.vertical, 9)
         }
         .dynamicTypeSize(...DynamicTypeSize.large)

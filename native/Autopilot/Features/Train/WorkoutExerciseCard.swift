@@ -141,8 +141,12 @@ struct SessionExerciseCard: View {
             Button(action: toggleOpen) {
                 HStack(spacing: 12) {
                     // Sin check ni chapa encima (rediseño 12-2026): lo hecho lo dicen las series en dorado.
-                    WorkoutThumb(url: exercise.image_url, completed: false, muscleGroup: exercise.muscle_group,
-                                 video: loops.video(exercise.name, plan: exercise.video_url))
+                    // La misma figura que en la tira de «uno a uno», en su ficha clara.
+                    if BundledFigure.slug(displayName) != nil { HueTile(exercises: [displayName], size: 52) }
+                    else {
+                        WorkoutThumb(url: loops.images[displayName] ?? exercise.image_url, muscleGroup: exercise.muscle_group,
+                                     video: loops.video(exercise.name, plan: exercise.video_url))
+                    }
                     exerciseInfo
                     Spacer(minLength: 0)
                 }
@@ -592,7 +596,7 @@ struct FocusViewer: View {
                             Group {
                                 if BundledFigure.slug(name(item)) != nil { HueTile(exercises: [name(item)], size: 64) }
                                 else {
-                                    WorkoutThumb(url: loops.images[item.name] ?? item.image_url, size: 52, muscleGroup: item.muscle_group)
+                                    WorkoutThumb(url: loops.images[name(item)] ?? item.image_url, size: 52, muscleGroup: item.muscle_group)
                                         .padding(6).background(Palette.card, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
                                 }
                             }
