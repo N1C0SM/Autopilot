@@ -183,7 +183,7 @@ struct RootView: View {
     var body: some View {
         Group {
             if !mounted {
-                Color("LaunchBackground").ignoresSafeArea()
+                LaunchCover.black.ignoresSafeArea()
             } else if previewingHome {
                 #if DEBUG
                 HomeView(onNavigate: { _ in })
@@ -197,7 +197,7 @@ struct RootView: View {
                 PreviewWorkoutHost()
                 #endif
             } else if !session.ready {
-                Color("LaunchBackground").ignoresSafeArea().accessibilityLabel("Autopilot")
+                LaunchCover.black.ignoresSafeArea().accessibilityLabel("Autopilot")
             } else if session.showPicker {
                 WhoIsTrainingView()
             } else if session.session == nil || session.addingAccount || session.finishingSignup {
@@ -219,13 +219,20 @@ private struct LaunchCover: View {
     let userId: String?
     /// El logo ya está en pantalla: se monta la app debajo.
     let onShown: () -> Void
+    /// Escrito aquí y no con el color de los recursos: `Color("LaunchBackground")` no se pintaba y el logo flotaba sobre Hoy (visto en
+    /// el iPhone del dueño).
+    static let black = Color(red: 0.042, green: 0.040, blue: 0.038)
     @State private var leaving = false
     @State private var gone = false
 
     var body: some View {
         #if os(iOS)
         if !gone {
-            Color("LaunchBackground").overlay { Image("LaunchMark") }
+            ZStack {
+                Self.black
+                Image("LaunchMark")
+            }
+                .compositingGroup()
                 .opacity(leaving ? 0 : 1)
                 .ignoresSafeArea()
                 // Hasta que se ve la app, un toque no pulsa nada de debajo.
