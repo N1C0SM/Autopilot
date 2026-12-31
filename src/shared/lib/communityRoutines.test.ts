@@ -17,9 +17,9 @@ describe("rutinas de la comunidad", () => {
   });
 
   it("avisa de los ejercicios sin animación y acepta la que se sube en Admin", () => {
-    const days = [{ day: "Lunes", type: "gimnasio", exercises: [{ name: "Prensa" }, { name: "Sentadilla" }, { name: "Sentadilla" }] }] as never;
-    expect(withoutAnimation(days)).toEqual(["Sentadilla"]);
-    expect(withoutAnimation(days, { light: {}, dark: {}, plain: { Sentadilla: { loop: "https://x/s.gif" } } })).toEqual([]);
+    const days = [{ day: "Lunes", type: "gimnasio", exercises: [{ name: "Prensa" }, { name: "Sentadilla búlgara" }, { name: "Sentadilla búlgara" }] }] as never;
+    expect(withoutAnimation(days)).toEqual(["Sentadilla búlgara"]);
+    expect(withoutAnimation(days, { light: {}, dark: {}, plain: { "Sentadilla búlgara": { loop: "https://x/s.gif" } } })).toEqual([]);
     expect(COMMUNITY_ROUTINES.flatMap((routine) => withoutAnimation(routine.days))).toEqual([]);
   });
 

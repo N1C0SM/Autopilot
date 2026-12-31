@@ -1333,6 +1333,16 @@ enum BundledFigure {
         "respiracion 90 90": "respiracion-90-90",
         "movilidad toracica": "movilidad-toracica",
         "paseo suave": "paseo-suave",
+        "sentadilla": "sentadilla",
+        "sentadilla barra": "sentadilla",
+        "sentadilla libre": "sentadilla",
+        "sentadilla trasera": "sentadilla",
+        "press militar": "press-militar",
+        "press militar mancuernas": "press-militar",
+        "press hombro": "press-militar",
+        "press hombros": "press-militar",
+        "press hombro mancuernas": "press-militar",
+        "press hombros mancuernas": "press-militar",
     ]
     private static let fillers: Set<String> = ["de", "del", "en", "con", "la", "el", "al", "a"]
 
