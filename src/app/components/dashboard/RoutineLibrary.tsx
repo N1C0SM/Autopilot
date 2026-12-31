@@ -1,13 +1,11 @@
-import { useCallback, useEffect, useState } from "react";
-import { Bookmark, Plus } from "lucide-react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { Button } from "@/shared/components/ui/button";
-import { Input } from "@/shared/components/ui/input";
 import { Drawer, DrawerContent, DrawerDescription, DrawerFooter, DrawerHeader, DrawerTitle } from "@/shared/components/ui/drawer";
 import { supabase } from "@/shared/integrations/supabase/client";
 import { hapticNotify, hapticTap } from "@/shared/lib/native";
 import {
-  applyLibraryRoutine, fetchLibrary, routineFromWeek, saveLibrary, type LibraryRoutine,
+  applyLibraryRoutine, fetchLibrary, saveLibrary, type LibraryRoutine,
 } from "@/shared/lib/routineLibrary";
 import { fetchCommunityStatus, publishRoutine, unpublishRoutine, type CommunityStatus } from "@/shared/lib/communityPublishing";
 import { withoutAnimation } from "@/shared/lib/communityRoutines";
@@ -22,18 +20,17 @@ export type RoutineAsk = { action: "apply" | "delete" | "publish" | "unpublish";
 
 /**
  * La biblioteca de rutinas propias (sincronizada con el iPhone): lee las guardadas, que Entreno pinta igual
- * que la del plan, ofrece guardar la semana y confirma «Aplicar» y «Borrar».
+ * que la del plan, y confirma «Aplicar» y «Borrar».
  */
-const RoutineLibrary = ({ userId, plans, refresh = 0, asking, onAsk, onLibrary, onCommunity, onApplied }: {
+const RoutineLibrary = ({ userId, refresh = 0, asking, onAsk, onLibrary, onCommunity, onApplied }: {
   userId: string;
-  plans: DayPlan[];
   /** Cambia al guardar una rutina en el editor: se vuelve a leer. */
   refresh?: number;
   /** Lo que se pide desde una rutina abierta: aplicarla a la semana o borrarla (se confirma aquí). */
   asking: RoutineAsk | null;
   onAsk: (ask: RoutineAsk | null) => void;
   /** Las guardadas, para pintarlas en Entreno igual que la del plan. */
-  onLibrary?: (routines: LibraryRoutine[]) => void;
+  onLibrary?: (routines: LibraryRoutine[], available: boolean) => void;
   /** Tu nombre de autor y cuáles tienes publicadas; null si aún no se puede publicar. */
   onCommunity?: (status: CommunityStatus | null) => void;
   /** El plan nuevo tras aplicar, para pintarlo al instante. */
@@ -46,36 +43,23 @@ const RoutineLibrary = ({ userId, plans, refresh = 0, asking, onAsk, onLibrary, 
   const { map } = useLightMedia();
   const [status, setStatus] = useState<CommunityStatus | null>(null);
   const deleting = asking?.action === "delete" ? asking.routine : null;
-  const [naming, setNaming] = useState(false);
-  const [name, setName] = useState("");
   const [busy, setBusy] = useState(false);
 
+  const onLibraryRef = useRef(onLibrary);
+  onLibraryRef.current = onLibrary;
   const load = useCallback(async () => {
     const next = await fetchLibrary(db, userId);
     setState(next);
-    onLibrary?.(next.routines);
+    onLibraryRef.current?.(next.routines, next.available);
     const current = await fetchCommunityStatus(community);
     setStatus(current);
     onCommunity?.(current);
-  }, [userId, onLibrary, onCommunity]);
+  }, [userId, onCommunity]);
   useEffect(() => { void load(); }, [load, refresh]);
 
   // Sin las columnas en la base (migración pendiente) la sección no se enseña.
   if (!state?.available) return null;
   const { routines } = state;
-
-  const saveWeek = async () => {
-    const routine = routineFromWeek(plans, name, crypto.randomUUID());
-    if (!routine) { toast.message("Tu semana no tiene sesiones de gimnasio que guardar."); return; }
-    setBusy(true);
-    const ok = await saveLibrary(db, userId, [...routines, routine]);
-    setBusy(false);
-    if (!ok) { void hapticNotify("error"); toast.error("No se pudo guardar. Comprueba la conexión e inténtalo de nuevo."); return; }
-    void hapticNotify("success");
-    toast.success(`«${routine.name}» guardada`);
-    setNaming(false); setName("");
-    await load();
-  };
 
   const confirmApply = async () => {
     if (!applying) return;
@@ -129,24 +113,8 @@ const RoutineLibrary = ({ userId, plans, refresh = 0, asking, onAsk, onLibrary, 
     await load();
   };
 
-  // Con tu semana ya guardada entre las tuyas no hay nada que guardar.
-  const weekSaved = plans.some((plan) => routines.some((r) => r.id === plan.routine_id));
   return (
     <>
-      {weekSaved ? null : naming ? (
-        <form className="surface-card flex gap-2 p-3" onSubmit={(e) => { e.preventDefault(); void saveWeek(); }}>
-          <Input autoFocus value={name} onChange={(e) => setName(e.target.value)} placeholder="Nombre de la rutina" aria-label="Nombre de la rutina" />
-          <Button type="submit" disabled={busy} className="shrink-0">Guardar</Button>
-        </form>
-      ) : (
-        <button type="button" onClick={() => { void hapticTap(); setNaming(true); }}
-          className="surface-card flex min-h-[54px] w-full items-center gap-3 px-4 text-left transition-opacity duration-150 active:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
-          <Bookmark className="h-[21px] w-[21px] shrink-0" strokeWidth={1.75} aria-hidden="true" />
-          <span className="min-w-0 flex-1 type-headline">Guardar mi semana como rutina</span>
-          <Plus className="h-5 w-5 shrink-0 text-muted-foreground" strokeWidth={1.75} aria-hidden="true" />
-        </button>
-      )}
-
       <Drawer open={applying !== null} onOpenChange={(open) => { if (!open) onAsk(null); }}>
         <DrawerContent className="mx-auto max-w-md">
           <DrawerHeader className="px-5 pt-4 text-left">

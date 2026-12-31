@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { libraryMusclesFor, parsePriorityMuscles, scanPriorityMuscles, withPriority } from "../../../supabase/functions/_shared/scan-focus";
 
 describe("scan → prioridad del plan (compartido con generate-plan)", () => {
-  it("traduce cada grupo del scan a la biblioteca de ejercicios", () => {
+  it("traduce cada grupo del escáner a la biblioteca de ejercicios", () => {
     expect(libraryMusclesFor("Deltoides")).toEqual(["Hombros"]);
     expect(libraryMusclesFor("Deltoides posterior")).toEqual(["Espalda"]);
     expect(libraryMusclesFor("Antebrazos")).toEqual([]);

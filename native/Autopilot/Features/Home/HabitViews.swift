@@ -1143,7 +1143,10 @@ struct MuscleRanksView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 22) {
             if let rival, let rivalRanks { versus(rival, rivalRanks) } else { mine }
-            legend
+            VStack(alignment: .leading, spacing: 10) {
+                legend
+                Text("Tu nivel sube con lo que mejoras desde tu primera marca, no con los kilos que mueves. Sin kilos, cuentan las repeticiones.").font(.apFootnote).foregroundStyle(Palette.muted)
+            }
             compare
             if rival == nil {
                 VStack(spacing: 0) {
@@ -1160,7 +1163,6 @@ struct MuscleRanksView: View {
                     }
                 }
                 .padding(.horizontal, 16).surface(Radius.card)
-                Text("Tu nivel sube con lo que mejoras desde tu primera marca, no con los kilos que mueves. Sin kilos, cuentan las repeticiones.").font(.apFootnote).foregroundStyle(Palette.muted)
             }
         }
         .task {

@@ -13,7 +13,7 @@ export interface HomeQuickActions {
   onNewRoutine: () => void;
   /** «Mis rutinas»: abre Entrenar con «Mis rutinas» arriba. */
   onOpenRoutines: () => void;
-  /** «Editar plan»: el editor de la rutina. */
+  /** «Editar mi semana»: el editor de la rutina. */
   onEditPlan: () => void;
   /** «Nutrición»: abre la sección de nutrición. */
   onNutrition: () => void;
@@ -39,7 +39,7 @@ const HomeQuickMenu = ({ onEmptyWorkout, onNewRoutine, onOpenRoutines, onEditPla
     { label: "Entreno vacío", detail: "Empieza ya y elige los ejercicios sobre la marcha", icon: Play, action: onEmptyWorkout, gold: true },
     { label: "Nueva rutina", detail: "Crea una sesión para tu semana", icon: Plus, action: onNewRoutine },
     { label: "Mis rutinas", detail: "Las que has guardado", icon: ListChecks, action: onOpenRoutines },
-    { label: "Editar plan", detail: "Ejercicios, series y descansos de cada día", icon: SlidersHorizontal, action: onEditPlan },
+    { label: "Editar mi semana", detail: "Ejercicios, series y descansos de cada día", icon: SlidersHorizontal, action: onEditPlan },
     { label: "Nutrición", detail: "Tus macros y comidas del día", icon: UtensilsCrossed, action: onNutrition },
   ];
   const body = (

@@ -173,7 +173,7 @@ export const ExerciseFocus = ({
               <p className="mt-1 type-title2">{primaryMuscles.join(", ")}</p>
               {synergistMuscles.length > 0 && (
                 <p className="mt-0.5 type-subhead text-muted-foreground">
-                  Sinergistas: {synergistMuscles.join(", ")}
+                  También trabajan: {synergistMuscles.join(", ")}
                 </p>
               )}
             </div>

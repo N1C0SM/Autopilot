@@ -316,7 +316,7 @@ export async function applyScanPlan(
   if (custom.length) {
     const lib = await fetchLibrary(client as never, userId);
     if (lib.available) {
-      const saved = routineFromWeek(custom, "Mi rutina antes del scan", crypto.randomUUID());
+      const saved = routineFromWeek(custom, "Mi rutina antes del escáner", crypto.randomUUID());
       if (saved) await saveLibrary(client as never, userId, [...lib.routines, saved]);
     }
     await client.from("training_plan")

@@ -125,6 +125,7 @@ export default function MuscleRanks({ ranks, social }: { ranks: Ranks; social: R
       <div aria-hidden="true" className="surface-card grid grid-cols-5 py-3.5">
         {RANK_NAMES.map((name, i) => <span key={name} className="flex flex-col items-center gap-1.5"><span className="h-1.5 w-8 rounded-full" style={{ background: RANK_COLORS[i] }} /><span className="type-caption1 text-muted-foreground">{name}</span></span>)}
       </div>
+      <p className="!mt-2.5 px-1 type-footnote text-muted-foreground">Tu nivel sube con lo que mejoras desde tu primera marca, no con los kilos que mueves. Sin kilos, cuentan las repeticiones.</p>
       {social.code && (
         <section aria-label="Compárate con un amigo">
           <h3 className="mb-3 type-title3">Compárate</h3>
@@ -143,7 +144,7 @@ export default function MuscleRanks({ ranks, social }: { ranks: Ranks; social: R
         </section>
       )}
       {!rival && sorted.length > 0 && (
-        <ListGroup footer="Tu nivel sube con lo que mejoras desde tu primera marca, no con los kilos que mueves. Sin kilos, cuentan las repeticiones.">
+        <ListGroup>
           {sorted.map(([name, rank], i) => (
             <div key={name} className={cn("flex min-h-[52px] items-center gap-3", i > 0 && "sep-t")}>
               <span className="flex-1 type-body">{name}</span>

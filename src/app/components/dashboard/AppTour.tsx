@@ -86,7 +86,7 @@ export default function AppTour({ fresh = false, plusPrice, nutrition, onShow, o
                 <Button variant="hero" size="lg" className="w-full" disabled={buying} onClick={async () => { void hapticTap(); setBuying(true); await onBuy(); setBuying(false); }}>
                   {buying ? "Un momento…" : "Empezar prueba gratis"}
                 </Button>
-                <p className="type-caption1 text-muted-foreground">Se pide tarjeta y no se cobra nada hasta el día 8. Se renueva cada mes hasta que lo canceles en Ajustes › Mi plan.</p>
+                <p className="type-caption1 text-muted-foreground">Se pide tarjeta y no se cobra nada hasta el día 8. Se renueva cada mes hasta que lo canceles en Ajustes › Suscripción.</p>
                 <p className="flex justify-center gap-4 type-footnote font-semibold text-muted-foreground">
                   <Link to="/legal/terminos">Términos</Link><Link to="/legal/privacidad">Privacidad</Link>
                 </p>

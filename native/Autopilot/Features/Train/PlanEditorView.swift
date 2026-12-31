@@ -1,7 +1,7 @@
 import SwiftUI
 import Supabase
 
-/// «Editar mi rutina» de la web (`PlanEditor.tsx`): días de la semana, nombre de la sesión,
+/// «Editar mi semana» de la web (`PlanEditor.tsx`): días de la semana, nombre de la sesión,
 /// ejercicios con series/reps/peso/descanso y «Añadir ejercicios». Al guardar, solo los días que
 /// cambiaron quedan marcados `custom: true`: el piloto automático nunca pisa lo que hizo el usuario.
 struct PlanEditorView: View {
@@ -65,7 +65,7 @@ struct PlanEditorView: View {
             }
             .scrollDismissesKeyboard(.interactively)
             .screenBackground()
-            .navigationTitle("Editar plan")
+            .navigationTitle("Editar mi semana")
             #if os(iOS)
             .navigationBarTitleDisplayMode(.inline)
             #endif
@@ -285,7 +285,7 @@ private struct ExerciseStage: View {
 
 /// Un ejercicio de la rutina, igual que en el entreno (`ExerciseRowEditor.tsx`): su nombre, el descanso y la
 /// tabla de series con kg y reps, y «Añadir serie». Lo de vez en cuando (tipo de serie, orden, superserie,
-/// quitar) va en su menú. La usan «Editar mi rutina», «Nueva rutina» y «Editar sesión».
+/// quitar) va en su menú. La usan «Editar mi semana», «Nueva rutina» y «Editar sesión».
 struct PlanExerciseRow: View {
     let exercise: GymExercise
     let index: Int

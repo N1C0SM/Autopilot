@@ -17,7 +17,7 @@ afterEach(() => {
 });
 
 describe("ScanApplyPlanCard", () => {
-  it("enseña la rutina y la nutrición que aplica el scan y deja aplicarlo con Plus", () => {
+  it("enseña la rutina y la nutrición que aplica el escáner y deja aplicarlo con Plus", () => {
     const onApply = vi.fn();
     render(
       <ScanApplyPlanCard
@@ -96,7 +96,7 @@ describe("ScanApplyPlanCard", () => {
     expect(screen.getByText("Incluido en Plus.")).toBeTruthy();
   });
 
-  it("con Plus siempre ofrece aplicar: rutina y nutrición se rehacen con el scan", () => {
+  it("con Plus siempre ofrece aplicar: rutina y nutrición se rehacen con el escáner", () => {
     render(<ScanApplyPlanCard canApply hasChanges={false} onApply={vi.fn()} onUpgrade={vi.fn()} />);
 
     expect(screen.getByRole("button", { name: "Aplicar todo" })).toBeTruthy();

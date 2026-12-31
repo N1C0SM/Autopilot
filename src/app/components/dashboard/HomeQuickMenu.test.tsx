@@ -7,7 +7,7 @@ vi.mock("@/shared/lib/native", () => ({ hapticTap: vi.fn(), hapticSelection: vi.
 afterEach(cleanup);
 
 describe("el «+» de la cabecera de Hoy", () => {
-  it("abre «¿Qué hacemos?» con «Entreno vacío», «Nueva rutina», «Mis rutinas» y «Editar plan», en ese orden", () => {
+  it("abre «¿Qué hacemos?» con «Entreno vacío», «Nueva rutina», «Mis rutinas» y «Editar mi semana», en ese orden", () => {
     vi.useFakeTimers();
     const actions = { onEmptyWorkout: vi.fn(), onNewRoutine: vi.fn(), onOpenRoutines: vi.fn(), onEditPlan: vi.fn(), onNutrition: vi.fn() };
     render(<HomeQuickMenu {...actions} />);
@@ -15,7 +15,7 @@ describe("el «+» de la cabecera de Hoy", () => {
 
     open();
     expect(screen.getByText("¿Qué hacemos?")).toBeInTheDocument();
-    const labels = ["Entreno vacío", "Nueva rutina", "Mis rutinas", "Editar plan", "Nutrición"];
+    const labels = ["Entreno vacío", "Nueva rutina", "Mis rutinas", "Editar mi semana", "Nutrición"];
     const found = screen.getAllByRole("button").map((b) => b.textContent ?? "").filter((t) => labels.some((l) => t.startsWith(l)));
     expect(found.map((t) => labels.find((l) => t.startsWith(l)))).toEqual(labels);
 
@@ -23,7 +23,7 @@ describe("el «+» de la cabecera de Hoy", () => {
       ["Entreno vacío", actions.onEmptyWorkout],
       ["Nueva rutina", actions.onNewRoutine],
       ["Mis rutinas", actions.onOpenRoutines],
-      ["Editar plan", actions.onEditPlan],
+      ["Editar mi semana", actions.onEditPlan],
       ["Nutrición", actions.onNutrition],
     ];
     for (const [label, handler] of steps) {

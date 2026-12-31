@@ -26,7 +26,7 @@ export default function ScanResultView({ result, photo, objectivePhoto, objectiv
   objectivePhoto?: string | null;
   /** «David Laid» o «Tu objetivo»: el físico con el que te comparas. */
   objectiveName?: string | null;
-  /** Web pública: «Ver mi scan completo con Plus» en el scan básico. */
+  /** Web pública: «Ver mi escáner completo con Plus» en el scan básico. */
   onUpgrade?: () => void;
 }) {
   const months = objectiveMonths(result);
@@ -291,7 +291,7 @@ function ScanDetail({ result }: { result: ScanResultData }) {
           {tiles.length > 0 && <div className={cn("surface-card grid gap-3 px-[18px] py-4", tiles.length === 3 ? "grid-cols-3" : tiles.length === 2 ? "grid-cols-2" : "grid-cols-1")}>{tiles}</div>}
           {(bc.somatotype || bc.frame_size || bc.fat_distribution) && (
             <Panel>
-              {bc.somatotype && <InfoRow label="Somatotipo" value={sentence(bc.somatotype)} />}
+              {bc.somatotype && <InfoRow label="Tipo de cuerpo" value={sentence(bc.somatotype)} />}
               {bc.frame_size && <InfoRow label="Estructura" value={sentence(bc.frame_size)} />}
               {bc.fat_distribution && <InfoRow label="Distribución de grasa" value={sentence(bc.fat_distribution)} />}
             </Panel>
@@ -300,7 +300,7 @@ function ScanDetail({ result }: { result: ScanResultData }) {
       )}
 
       {groups.length > 0 && (
-        <Block title="Lectura por grupo muscular">
+        <Block title="Músculo a músculo">
           <Panel>
             {groups.map((m, i) => (
               <Meter key={i} label={sentence(m.group)} value={`${formatDecimal(m.score, 1)}/10`} fraction={meterFraction(m.score)} strong={m.score >= 7} note={m.verdict || undefined} />
@@ -313,13 +313,13 @@ function ScanDetail({ result }: { result: ScanResultData }) {
         <Block title="Proporciones y simetría">
           <Panel>
             {pr.shoulder_to_waist_ratio != null && (
-              <Meter label="Ratio hombro/cintura" value={formatDecimal(pr.shoulder_to_waist_ratio, 2)}
+              <Meter label="Hombros frente a cintura" value={formatDecimal(pr.shoulder_to_waist_ratio, 2)}
                 fraction={meterFraction(pr.shoulder_to_waist_ratio, 1.8)} strong={pr.shoulder_to_waist_ratio >= 1.5} note="Ideal ~1,60" />
             )}
-            {pr.v_taper_score != null && <Meter label="V-taper" value={`${formatDecimal(pr.v_taper_score, 1)}/10`} fraction={meterFraction(pr.v_taper_score)} strong={pr.v_taper_score >= 7} />}
+            {pr.v_taper_score != null && <Meter label="Forma en V" value={`${formatDecimal(pr.v_taper_score, 1)}/10`} fraction={meterFraction(pr.v_taper_score)} strong={pr.v_taper_score >= 7} />}
             {pr.symmetry_score != null && <Meter label="Simetría" value={`${formatDecimal(pr.symmetry_score, 1)}/10`} fraction={meterFraction(pr.symmetry_score)} strong={pr.symmetry_score >= 7} />}
-            {pr.upper_lower_balance && <InfoRow label="Balance" value={sentence(pr.upper_lower_balance)} />}
-            {pr.weakest_link && <InfoRow label="Eslabón más débil" value={sentence(pr.weakest_link)} />}
+            {pr.upper_lower_balance && <InfoRow label="Equilibrio" value={sentence(pr.upper_lower_balance)} />}
+            {pr.weakest_link && <InfoRow label="Punto débil" value={sentence(pr.weakest_link)} />}
           </Panel>
         </Block>
       )}

@@ -56,7 +56,7 @@ export function StreakFlame({ userId, trainedDates, plans }: { userId: string; t
         </span>
       </button>
       <ResponsiveSheet open={open} onOpenChange={setOpen} title="Tu racha" footer={
-        <Button size="lg" className="w-full" onClick={() => setOpen(false)}>{streak.trainedThisWeek ? "Seguir así" : "Vamos a entrenar"}</Button>
+        <Button size="lg" className="w-full" onClick={() => setOpen(false)}>{streak.trainedThisWeek ? "Listo" : "Vamos a entrenar"}</Button>
       }>
         <div className="flex flex-col gap-4 overflow-y-auto pb-4">
           <StreakSummary days={all}><WorkoutCalendar userId={userId} plans={sessions} known={all} refreshKey={trainedDates.join("|")} /></StreakSummary>

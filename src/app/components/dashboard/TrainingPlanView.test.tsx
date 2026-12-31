@@ -162,13 +162,13 @@ describe("routine in order", () => {
     expect(screen.getByRole("button", { name: piernas("hecha esta semana") })).toHaveAttribute("aria-expanded", "true");
   });
 
-  it("shows a neutral state when the plan has no sessions at all, with «Editar plan»", () => {
+  it("shows a neutral state when the plan has no sessions at all, with «Editar mi semana»", () => {
     const onEditPlan = vi.fn();
     render(<TrainingPlanView dayPlans={[]} onOpenWorkout={vi.fn()} onEditPlan={onEditPlan} />);
     openRoutine();
     expect(screen.getByText("Tu plan aún no tiene sesiones")).toBeVisible();
     expect(screen.queryByText(/esta semana/i)).not.toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: "Editar plan" }));
+    fireEvent.click(screen.getByRole("button", { name: "Editar mi semana" }));
     expect(onEditPlan).toHaveBeenCalled();
   });
 

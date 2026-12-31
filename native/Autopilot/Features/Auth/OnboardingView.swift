@@ -276,7 +276,7 @@ private enum QuizStep: Int, CaseIterable {
     }
     var detail: String {
         switch self {
-        case .hello: "Yo te preparo la rutina. Tú solo entrenas."
+        case .hello: "Yo te preparo la rutina. ¿Cómo empezamos?"
         case .days: "Elige al menos dos."
         case .weight: "Es para calcular tus calorías. Puedes saltártelo."
         case .try: "Toca la casilla, como si la acabaras de hacer."

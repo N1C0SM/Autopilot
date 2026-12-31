@@ -275,12 +275,12 @@ export default function ProgressScan({ onScanned, onPlanApplied }: { onScanned?:
         onPlanApplied?.();
         break;
       case "sent_to_coach":
-        setApplyMessage("El scan quedó guardado para que tu entrenador revise el plan.");
+        setApplyMessage("El escáner quedó guardado para que tu entrenador revise el plan.");
         setApplyState("sent");
         onPlanApplied?.();
         break;
       case "custom_kept":
-        setApplyMessage("Hemos conservado tu rutina personalizada. El scan queda guardado.");
+        setApplyMessage("Hemos conservado tu rutina personalizada. El escáner queda guardado.");
         setApplyState("sent");
         break;
       case "kept":
@@ -335,7 +335,7 @@ export default function ProgressScan({ onScanned, onPlanApplied }: { onScanned?:
               />
             ) : (
               <section role={applyState === "error" ? "alert" : "status"} className="rounded-card bg-card p-4">
-                <p className="type-headline">{applyState === "applying" ? "Aplicando el scan…" : applyState === "done" ? "Plan actualizado" : applyState === "sent" ? "Scan guardado" : applyState === "nochanges" ? "Sin cambios nuevos" : "No se pudo aplicar"}</p>
+                <p className="type-headline">{applyState === "applying" ? "Aplicando el escáner…" : applyState === "done" ? "Plan actualizado" : applyState === "sent" ? "Scan guardado" : applyState === "nochanges" ? "Sin cambios nuevos" : "No se pudo aplicar"}</p>
                 <p className="mt-1 type-subhead text-muted-foreground">{applyState === "applying" ? "Recalculando entrenamiento y nutrición." : applyMessage}</p>
                 {applyState === "error" && <Button variant="plain" size="sm" className="mt-2 px-0" onClick={() => void applyResultToPlan(true)}>Reintentar</Button>}
                 {applyState === "done" && <Button variant="plain" size="sm" className="mt-2 px-0" onClick={() => navigate("/dashboard?section=training")}>Ver mi rutina</Button>}

@@ -195,11 +195,11 @@ describe("dashboard home overview", () => {
     await waitFor(() => expect(onCompleteActivity).toHaveBeenCalledWith("Lunes"));
   });
 
-  it("offers «Editar plan» when the plan has no sessions yet", () => {
+  it("offers «Editar mi semana» when the plan has no sessions yet", () => {
     const onEditRoutine = vi.fn();
     render(<HomeOverview dayPlans={[{ day: "Lunes", type: "descanso" } as never]} onNavigate={vi.fn()} onEditRoutine={onEditRoutine} />);
     expect(screen.getByText("Sin sesiones")).toBeVisible();
-    fireEvent.click(screen.getByRole("button", { name: "Editar plan" }));
+    fireEvent.click(screen.getByRole("button", { name: "Editar mi semana" }));
     expect(onEditRoutine).toHaveBeenCalledOnce();
   });
 

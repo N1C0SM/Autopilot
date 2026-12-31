@@ -5,7 +5,7 @@ import UIKit
 import Supabase
 
 /// «Editar sesión» desde Inicio: el nombre, el día y los ejercicios, con la misma tabla de series que
-/// «Editar mi rutina» (`SessionExercises`). Guardar, arriba.
+/// «Editar mi semana» (`SessionExercises`). Guardar, arriba.
 struct RoutineDetailSheet: View {
     @EnvironmentObject private var session: SessionModel
     @Environment(\.dismiss) private var dismiss

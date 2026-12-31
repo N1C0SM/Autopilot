@@ -87,13 +87,13 @@ describe("cálculo de macros con dieta", () => {
   });
 });
 
-describe("ajuste del protocolo del scan", () => {
+describe("ajuste del protocolo del escáner", () => {
   it("sin ajuste, el resultado es exactamente el mismo de siempre", () => {
     expect(calcNutritionMacros(80, "gain_muscle", "estandar", null))
       .toEqual(calcNutritionMacros(80, "gain_muscle"));
   });
 
-  it("usa la proteína por kilo del scan", () => {
+  it("usa la proteína por kilo del escáner", () => {
     expect(calcNutritionMacros(80, "gain_muscle", "estandar", { proteinPerKg: 2 })).toEqual({
       protein: 160,
       carbs: 320,
@@ -131,7 +131,7 @@ describe("ajuste del protocolo del scan", () => {
     expect(small.calories).toBeGreaterThan(1185);
   });
 
-  it("el ajuste del scan se conserva para el mismo objetivo y se descarta al cambiarlo", () => {
+  it("el ajuste del escáner se conserva para el mismo objetivo y se descarta al cambiarlo", () => {
     const adjustment = { proteinPerKg: 2, calorieAdjustmentKcal: -300 };
     const stored = macrosToStore(calcNutritionMacros(80, "recomp", "estandar", adjustment)!, "recomp", adjustment);
     expect(nutritionMacroError(stored)).toBeNull();

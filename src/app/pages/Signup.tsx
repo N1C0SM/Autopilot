@@ -279,7 +279,7 @@ const Signup = () => {
               icon={
                 <AuthImage
                   src={scanCtx.currentImg}
-                  alt="Tu scan"
+                  alt="Tu escáner"
                   className="h-10 w-10 rounded-chip object-cover"
                   fallback={<Camera strokeWidth={1.75} />}
                 />

@@ -196,7 +196,7 @@ const PlanEditor = ({ open, onOpenChange, userId, dayPlans, initialDay, onSaved 
     <ResponsiveSheet
       open={open}
       onOpenChange={(next) => { if (next) onOpenChange(true); else requestClose(); }}
-      title="Editar mi rutina"
+      title="Editar mi semana"
       desktopClassName="sm:max-w-5xl"
       footer={
         confirmDiscard ? (

@@ -782,7 +782,7 @@ const SettingsPanel = ({ onUpgrade, adminMode = false, page: controlledPage, onP
             { title: "Tu cuenta", rows: [
               { id: "ajustes-datos", icon: Target, title: "Tus datos y objetivo", show: hasOnboarding },
               // El plan va en una insignia a la derecha (igual que el iPhone).
-              { id: "ajustes-plan", icon: Crown, title: "Mi plan", value: <SubscriptionBadge name={planName} paid={hasPaidAccess} />, show: !campaign || consumerPlan !== "free" },
+              { id: "ajustes-plan", icon: Crown, title: "Suscripción", value: <SubscriptionBadge name={planName} paid={hasPaidAccess} />, show: !campaign || consumerPlan !== "free" },
               { id: "ajustes-cuentas", icon: Users, title: "Cuentas en este dispositivo", show: supportsMultipleAccounts() },
             ] },
             { title: "Preferencias", rows: [
@@ -1076,7 +1076,8 @@ const SettingsPanel = ({ onUpgrade, adminMode = false, page: controlledPage, onP
             </TabsList>
           </Tabs>
         </div>
-        <div className="py-3 sep-b">
+        {/* Solo cambia algo en pantallas anchas. */}
+        <div className="hidden py-3 sep-b md:block">
           <p className="mb-2 type-body">Disposición de los ejercicios</p>
           <Tabs value={workoutLayout} onValueChange={(value) => {
             if (!user || (value !== "rows" && value !== "columns")) return;

@@ -81,6 +81,7 @@ struct ExerciseProgressSection: View {
             // Sin series con peso no se pinta «— kg»: ya lo explica el aviso de abajo.
             if !values.isEmpty {
                 VStack(alignment: .leading, spacing: 6) {
+                    if weighted, metric == 0 { Text("Lo que podrías levantar una vez").font(.apFootnote).foregroundStyle(Palette.muted) }
                     // Cifra protagonista en Big Shoulders, con coma decimal y la unidad que nunca se separa.
                     (Text(latest.map(r) ?? "—").font(.figure(size: 32)) + Text(" \(unit)").font(.apSubhead).foregroundStyle(Palette.muted))
                         .lineLimit(1).minimumScaleFactor(0.7)

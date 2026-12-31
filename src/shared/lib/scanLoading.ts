@@ -5,7 +5,7 @@
  */
 export const SCAN_LOADING_MESSAGES = [
   "Analizando postura…",
-  "Detectando prioridades físicas…",
+  "Buscando qué mejorar…",
   "Calculando margen de mejora…",
   "Evaluando proporciones y simetría…",
   "Evaluando tu punto de partida…",

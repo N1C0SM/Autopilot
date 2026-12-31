@@ -32,6 +32,7 @@ struct TrainView: View {
     /// Tu nombre de autor y cuáles tienes publicadas; nil si aún no se puede publicar.
     @State private var community: CommunityStatus?
     @State private var communityFailure: String?
+    @State private var communityDone: String?
     @State private var selectedTemplate: RoutineTemplate?
     var onNavigate: (AppSection) -> Void = { _ in }
 
@@ -138,7 +139,7 @@ struct TrainView: View {
                 Menu {
                     Button("Entreno vacío", systemImage: "play") { Haptics.tap(); openEmptyWorkout() }
                     Button("Biblioteca de ejercicios", systemImage: "book") { Haptics.tap(); library = true }
-                    Button("Editar plan", systemImage: "slider.horizontal.3") { Haptics.tap(); editing = true }
+                    Button("Editar mi semana", systemImage: "slider.horizontal.3") { Haptics.tap(); editing = true }
                 } label: {
                     Label("Más opciones de Entreno", systemImage: "ellipsis")
                 }
@@ -161,6 +162,9 @@ struct TrainView: View {
         .alert("No se ha publicado", isPresented: Binding(get: { communityFailure != nil }, set: { if !$0 { communityFailure = nil } })) {
             Button("Entendido", role: .cancel) {}
         } message: { Text(communityFailure ?? "") }
+        .alert("Rutina enviada", isPresented: Binding(get: { communityDone != nil }, set: { if !$0 { communityDone = nil } })) {
+            Button("Entendido", role: .cancel) {}
+        } message: { Text(communityDone ?? "") }
         .task {
             if Self.pendingStart {
                 Self.pendingStart = false
@@ -374,6 +378,14 @@ struct TrainView: View {
                       }
                       await loadCommunity()
                   }
+              },
+              save: { group in
+                  guard let uid = session.userIdString else { return }
+                  let days = group.days.filter(\.isGym).map { RoutineDay(day: $0.day, title: $0.day_title?.nilIfEmpty ?? $0.sessionName, exercises: $0.exercises ?? [], cover: $0.cover_url) }
+                  guard !days.isEmpty else { return }
+                  // Con su misma clave si la tiene: pasa a ser tuya sin salir repetida.
+                  _ = CustomRoutines.addRoutine(userId: uid, name: group.name, days: days, routine_id: group.days.compactMap(\.routine_id).first ?? UUID().uuidString)
+                  routines = CustomRoutines.mine(userId: uid); Haptics.success(); A11y.announce("\(group.name) está en Rutinas propias")
               })
     }
 
@@ -389,7 +401,7 @@ struct TrainView: View {
         let result = await CommunityStatus.publish(key: key, name: CustomRoutines.name(first), days: days)
         if let failure = result.failure { Haptics.error(); communityFailure = failure; return }
         Haptics.success()
-        A11y.announce(result.state == "public" ? "Ya está en la comunidad" : "Enviada: aparecerá cuando la revisemos")
+        communityDone = result.state == "public" ? "Ya está en la pestaña Comunidad, con tu nombre." : "La revisamos y saldrá en la pestaña Comunidad. Mientras tanto verás «En revisión» junto a su nombre."
         await loadCommunity()
     }
 
@@ -962,6 +974,8 @@ struct RoutineListView: View {
         var community: CommunityStatus?
         var publish: (String) -> Void = { _ in }
         var unpublish: (String) -> Void = { _ in }
+        /// Guarda la rutina del plan con las tuyas.
+        var save: (RoutineGroup) -> Void = { _ in }
     }
 
     private var sessions: [DayPlan] { RoutineOrder.sessions(days) }
@@ -1049,7 +1063,7 @@ struct RoutineListView: View {
                     Text(group.name).font(.apTitle3).foregroundStyle(Palette.foreground).multilineTextAlignment(.leading)
                     DisclosureChevron().foregroundStyle(Palette.muted)
                     Spacer(minLength: 8)
-                    Text("\(group.ownKey != nil && group.inPlan ? "En tu semana · " : "")\(done) de \(group.days.count)").font(.apSubhead.monospacedDigit()).foregroundStyle(Palette.muted)
+                    Text("\(status(group))\(done) de \(group.days.count)").font(.apSubhead.monospacedDigit()).foregroundStyle(Palette.muted)
                 }
                 .frame(minHeight: 44).contentShape(Rectangle())
             }
@@ -1057,7 +1071,7 @@ struct RoutineListView: View {
             .modifier(ZoomSource(id: group.id, ns: cardZoom))
             .accessibilityLabel("\(group.name), \(done) de \(group.days.count) sesiones esta semana")
             .accessibilityHint("Abre la rutina y su plan semanal")
-            if group.ownKey != nil { OwnRoutineMenu(group: group, actions: ownActions).padding(.trailing, -10) }
+            if group.ownKey != nil { OwnRoutineMenu(group: group, actions: ownActions).padding(.trailing, -10) } else { planMenu(group).padding(.trailing, -10) }
             }
             VStack(spacing: 0) {
                 ForEach(Array(group.days.enumerated()), id: \.element.day) { i, day in
@@ -1067,6 +1081,28 @@ struct RoutineListView: View {
             }
             .surface(20)
         }
+    }
+
+    /// Lo que va delante de «1 de 3» en las tuyas.
+    private func status(_ group: RoutineGroup) -> String {
+        guard let key = group.ownKey else { return "" }
+        if ownActions.community?.routines[key] == "review" { return "En revisión · " }
+        return group.inPlan ? "En tu semana · " : ""
+    }
+
+    /// «···» de la rutina del plan: cambiarla o guardarla con las tuyas.
+    private func planMenu(_ group: RoutineGroup) -> some View {
+        Menu {
+            if let onEditPlan { Button("Editar", systemImage: "pencil") { onEditPlan() } }
+            Button("Guardar en mis rutinas", systemImage: "bookmark") { ownActions.save(group) }
+        } label: {
+            Image(systemName: "ellipsis").font(.system(size: 17, weight: .semibold)).foregroundStyle(Palette.foreground)
+                .frame(width: 44, height: 44).contentShape(Rectangle())
+        }
+        .accessibilityLabel("Más acciones de \(group.name)")
+        #if os(macOS)
+        .menuStyle(.borderlessButton).menuIndicator(.hidden).fixedSize()
+        #endif
     }
 
     private func sessionLine(_ plan: DayPlan, in group: RoutineGroup) -> some View {
@@ -1328,7 +1364,7 @@ struct RoutineListView: View {
         .accessibilityElement(children: .combine)
     }
 
-    /// Plan sin sesiones: tarjeta vacía con su icono, el siguiente paso y «Editar plan».
+    /// Plan sin sesiones: tarjeta vacía con su icono, el siguiente paso y «Editar mi semana».
     private func emptyCard(icon: String, title: String, message: String) -> some View {
         VStack(spacing: 0) {
             ZStack {
@@ -1342,7 +1378,7 @@ struct RoutineListView: View {
                 .fixedSize(horizontal: false, vertical: true)
                 .padding(.top, 6)
             if let onEditPlan {
-                Button("Editar plan") { Haptics.tap(); onEditPlan() }
+                Button("Editar mi semana") { Haptics.tap(); onEditPlan() }
                     .buttonStyle(PillButtonStyle(kind: .secondary, height: 44))
                     .fixedSize()
                     .padding(.top, 20)
@@ -1965,7 +2001,7 @@ enum RoutineGroupName {
     static func forPlan(_ names: [String]) -> String {
         let stems = Set(names.map { stem($0).lowercased() }.filter { !$0.isEmpty })
         if stems.count == 1, let first = names.first.map(stem), !first.isEmpty { return first }
-        return "Mi plan"
+        return "Mi rutina"
     }
 }
 

@@ -3,7 +3,7 @@ import Supabase
 
 /// Hoy (igual que `HomeOverview.tsx`): el saludo, la semana en píldoras que se tocan y cambian la
 /// tarjeta, la tarjeta del día elegido (su sesión del plan, el descanso o lo hecho) y las tres cifras del
-/// día. Entrenar, «Entreno vacío», «Nueva rutina», «Mis rutinas» y «Editar plan» se abren desde el «+»
+/// día. Entrenar, «Entreno vacío», «Nueva rutina», «Mis rutinas» y «Editar mi semana» se abren desde el «+»
 /// de la cabecera (`HomeQuickMenu`) y desde «Ver plan».
 struct HomeView: View {
     /// Menú de la app (macOS): «Empezar entreno de hoy» cambia a Inicio y abre el entreno aquí.
@@ -40,7 +40,7 @@ struct HomeView: View {
     @State private var editingDay: DayPlan? = nil
     /// Entreno en curso abierto directamente desde Inicio (sin pasar por Entrenar).
     @State private var activeWorkout: ActiveWorkout? = nil
-    /// Editor de la rutina («Editar plan» en el «+») y selector del entreno vacío.
+    /// Editor de la rutina («Editar mi semana» en el «+») y selector del entreno vacío.
     @State private var planEditorOpen = false
     @State private var pickingEmpty = false
     @State private var restDayWarning: ScheduledRestWarningRequest?
@@ -484,7 +484,7 @@ struct HomeView: View {
             calmCard("Sin sesiones", "Edita tu rutina para añadir tus sesiones.", figure: "Press banca") {
                 // El mismo botón a todo el ancho que «Empezar» en la sesión.
                 Button { Haptics.tap(); planEditorOpen = true } label: {
-                    Text("Editar plan").font(.apHeadline)
+                    Text("Editar mi semana").font(.apHeadline)
                         .foregroundStyle(Palette.onPrimary)
                         .frame(maxWidth: .infinity, minHeight: 48)
                         .background(GoldFill(shape: PillButtonStyle.shape))
@@ -1199,7 +1199,7 @@ struct StreakSheet: View {
             .padding(.horizontal, 16).padding(.top, 28).padding(.bottom, 16)
         }
         .safeAreaInset(edge: .bottom) {
-            Button(info.trainedThisWeek ? "Seguir así" : "Vamos a entrenar") { Haptics.tap(); dismiss() }
+            Button(info.trainedThisWeek ? "Listo" : "Vamos a entrenar") { Haptics.tap(); dismiss() }
                 .buttonStyle(.pill).padding(.horizontal, 16).padding(.vertical, 12)
         }
         .background(Palette.background.ignoresSafeArea())

@@ -35,7 +35,7 @@ final class ScanCache: @unchecked Sendable {
 enum ScanLoading {
     static let messages = [
         "Analizando postura…",
-        "Detectando prioridades físicas…",
+        "Buscando qué mejorar…",
         "Calculando margen de mejora…",
         "Evaluando proporciones y simetría…",
         "Evaluando tu punto de partida…",
@@ -688,7 +688,7 @@ struct ScanApplyCard: View {
         if !custom.isEmpty {
             let uid = userId.uuidString
             let rid = UUID().uuidString
-            let saved = custom.map { d -> DayPlan in var c = d; c.routine_id = rid; c.routine_name = "Mi rutina antes del scan"; return c }
+            let saved = custom.map { d -> DayPlan in var c = d; c.routine_id = rid; c.routine_name = "Mi rutina antes del escáner"; return c }
             CustomRoutines.saveRoutines(userId: uid, CustomRoutines.mine(userId: uid) + saved)
             _ = try? await client.from("training_plan")
                 .update(PlanWrite(workouts_json: before.filter { $0.custom != true }, updated_at: ISO8601DateFormatter().string(from: Date())))
@@ -826,7 +826,7 @@ enum ScanFallback {
         obj["confidence"] = 20
         obj["headline_diagnosis"] = "Estimación por tus datos: el análisis por foto no está disponible ahora mismo."
         obj["bottleneck"] = lose ? "Bajar grasa corporal para que se vea el músculo" : "Ganar masa muscular con progresión de cargas"
-        obj["summary"] = "No hemos podido leer tus fotos en este momento, así que te damos una estimación orientativa con tu altura, peso y edad. Repite el scan más tarde para la lectura completa por foto."
+        obj["summary"] = "No hemos podido leer tus fotos en este momento, así que te damos una estimación orientativa con tu altura, peso y edad. Repite el escáner más tarde para la lectura completa por foto."
         obj["improvements"] = lose ? loseList : gainList
         return (try? JSONSerialization.data(withJSONObject: obj)) ?? Data("{}".utf8)
     }

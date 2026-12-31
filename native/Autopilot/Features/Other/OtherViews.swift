@@ -317,7 +317,7 @@ struct AppTour: View {
     }
     static let allPages: [Page] = [
         Page(section: .home, scene: .hello, panther: "pantera-alto", turtle: "tortuga-selfie", ask: "¡Hola! Yo soy la tortuga.",
-             title: "¡Ey! Soy la pantera", detail: "Hoy es su primer día en el gimnasio. Ven con nosotras y te lo enseño todo.", reply: "¿Empezamos ya?"),
+             title: "¡Ey! Soy la pantera", detail: "Es el primer día de la tortuga en el gimnasio. Ven y os lo enseño todo.", reply: "¿Empezamos ya?"),
         Page(section: .home, scene: .app, panther: "pantera-movil", turtle: "tortuga-duda", ask: "Es mi primer día. ¿Qué hago?",
              title: "Pulsa «Empezar»", detail: "Cada día te digo qué entrenar. Tú solo pulsas y empiezas.", reply: "¡Ah, qué fácil!", taps: ["start"]),
         Page(section: .home, scene: .workout, panther: "pantera-explica", turtle: "tortuga-press-arriba", ask: "La última vez levanté 60…",

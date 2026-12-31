@@ -4,7 +4,7 @@
  * luego en el plan; si una pregunta no cambia nada, no se hace.
  */
 export const QUIZ_STEPS = [
-  { id: "hello", panther: "pantera-alto", title: "¡Ey! Soy la pantera.", detail: "Yo te preparo la rutina. Tú solo entrenas." },
+  { id: "hello", panther: "pantera-alto", title: "¡Ey! Soy la pantera.", detail: "Yo te preparo la rutina. ¿Cómo empezamos?" },
   { id: "name", panther: "pantera-explica", title: "¿Cómo te llamas?", detail: "" },
   { id: "goal", panther: "pantera-explica", title: "¿Qué quieres conseguir?", detail: "" },
   { id: "focus", panther: "pantera-anima", title: "¿Cómo te gusta entrenar?", detail: "" },

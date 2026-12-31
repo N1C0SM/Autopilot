@@ -153,7 +153,7 @@ extension Notification.Name {
 
 /// El «+» redondo de la cabecera de Hoy (junto a la campana): la entrada discreta a Entrenar, que no es
 /// pestaña ni fila de la barra lateral. Mismas cuatro opciones y en el mismo orden que `HomeQuickMenu`
-/// en la web: «Entreno vacío», «Nueva rutina», «Mis rutinas» y «Editar plan». En el iPhone va en la barra de la ventana.
+/// en la web: «Entreno vacío», «Nueva rutina», «Mis rutinas» y «Editar mi semana». En el iPhone va en la barra de la ventana.
 struct HomeQuickMenu: View {
     @State private var open = false
 
@@ -181,7 +181,7 @@ struct HomeQuickMenu: View {
                 item("Entreno vacío", detail: "Empieza ya y elige los ejercicios sobre la marcha", symbol: "play", .emptyWorkout)
                 item("Nueva rutina", detail: "Crea una sesión para tu semana", symbol: "plus", .newRoutine)
                 item("Mis rutinas", detail: "Las que has guardado", symbol: "list.bullet", .myRoutines)
-                item("Editar plan", detail: "Ejercicios, series y descansos de cada día", symbol: "slider.horizontal.3", .editPlan)
+                item("Editar mi semana", detail: "Ejercicios, series y descansos de cada día", symbol: "slider.horizontal.3", .editPlan)
                 item("Nutrición", detail: "Tus macros y comidas del día", symbol: "fork.knife", .nutrition)
             }
             Spacer(minLength: 0)

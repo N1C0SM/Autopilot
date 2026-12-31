@@ -19,7 +19,7 @@ export type TourSection = TourPage["section"];
 export const TOUR_PAGES: readonly TourPage[] = [
   {
     section: "home", panther: "pantera-alto", turtle: "tortuga-selfie", ask: "¡Hola! Yo soy la tortuga.",
-    title: "¡Ey! Soy la pantera", detail: "Hoy es su primer día en el gimnasio. Ven con nosotras y te lo enseño todo.", reply: "¿Empezamos ya?",
+    title: "¡Ey! Soy la pantera", detail: "Es el primer día de la tortuga en el gimnasio. Ven y os lo enseño todo.", reply: "¿Empezamos ya?",
   },
   {
     section: "home", panther: "pantera-movil", turtle: "tortuga-duda", ask: "Es mi primer día. ¿Qué hago?",

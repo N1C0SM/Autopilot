@@ -60,7 +60,7 @@ interface Props {
   onOpenScan?: () => void;
   /** «Ver plan» y la cifra de Sesiones: abre Entrenar (la rutina con lo hecho esta semana). */
   onOpenPlan?: () => void;
-  /** «Editar plan» en la tarjeta de un plan sin sesiones: abre el editor de la rutina. */
+  /** «Editar mi semana» en la tarjeta de un plan sin sesiones: abre el editor de la rutina. */
   onEditRoutine?: () => void;
   profileName?: string;
   /** Sin Plus y con la compra disponible: abre el pago desde la fila de Hoy. */
@@ -452,7 +452,7 @@ const HomeOverview = ({
               action={card.kind === "empty" && onEditRoutine ? (
                 <button type="button" onClick={() => { void hapticTap(); onEditRoutine(); }}
                   className="btn-gold flex h-12 flex-1 items-center justify-center gap-2 rounded-full bg-primary type-headline text-primary-foreground transition-transform duration-150 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
-                  Editar plan
+                  Editar mi semana
                 </button>
               ) : undefined}
             />

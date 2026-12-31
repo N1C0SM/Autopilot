@@ -55,7 +55,7 @@ export default function ScanProgressPanel({ userId, compact = false }: { userId:
       <div className="rounded-card bg-card p-4">
         <FindingRow
           icon={History}
-          title="Tu primer scan está guardado"
+          title="Tu primer escáner está guardado"
           description="Repite el análisis cada 2–4 semanas para ver tu evolución aquí."
         />
       </div>

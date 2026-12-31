@@ -56,7 +56,7 @@ const FreeSessionBuilder = ({ open, onOpenChange, onStart }: Props) => {
     >
       <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain pb-2">
         {list.length === 0 ? (
-          // Misma tarjeta que el día vacío de «Editar mi rutina».
+          // Misma tarjeta que el día vacío de «Editar mi semana».
           <button type="button" onClick={() => setPicker(true)}
             className="flex h-full min-h-[220px] w-full flex-col items-center justify-center gap-2 rounded-sheet bg-card px-6 text-center text-muted-foreground transition-transform duration-150 active:scale-[0.985]">
             <span aria-hidden className="mb-1 grid h-12 w-12 place-items-center rounded-full bg-secondary text-foreground"><Plus className="h-6 w-6" /></span>

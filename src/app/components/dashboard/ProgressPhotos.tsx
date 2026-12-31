@@ -152,11 +152,11 @@ const PhotoInfoPanel = ({ photo, onClose }: { photo: Photo; onClose: () => void 
       </div>
       <div className="min-h-0 flex-1 overflow-y-auto px-5 pb-[calc(1.5rem+var(--safe-bottom,0px))]">
         {!photo.scan_history_id ? (
-          <p className="type-subhead text-muted-foreground">Esta foto no tiene análisis. Las fotos que guarda cada scan muestran aquí sus resultados.</p>
+          <p className="type-subhead text-muted-foreground">Esta foto no tiene análisis. Las fotos que guarda cada escáner muestran aquí sus resultados.</p>
         ) : photo.scanFailed ? (
           <p className="type-subhead text-muted-foreground">No hemos podido cargar el análisis de esta foto.</p>
         ) : !scan ? (
-          <p className="type-subhead text-muted-foreground">Esta foto no tiene análisis. Las fotos que guarda cada scan muestran aquí sus resultados.</p>
+          <p className="type-subhead text-muted-foreground">Esta foto no tiene análisis. Las fotos que guarda cada escáner muestran aquí sus resultados.</p>
         ) : (
           <div className="flex flex-col gap-4">
             {/* Etiqueta en minúsculas y sin espaciado, nunca un antetítulo en mayúsculas (igual en la app). */}

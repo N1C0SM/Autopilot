@@ -8,7 +8,7 @@ import {
 } from "@/shared/lib/customRoutines";
 import type { CommunityStatus } from "@/shared/lib/communityPublishing";
 import type { RoutineAsk } from "@/app/components/dashboard/RoutineLibrary";
-import { applyLibraryRoutine, fetchLibrary, ownSessions, replaceInPlan, routineFromDraft, saveLibrary, type LibraryRoutine } from "@/shared/lib/routineLibrary";
+import { applyLibraryRoutine, fetchLibrary, ownSessions, replaceInPlan, routineFromDraft, routineFromWeek, saveLibrary, type LibraryRoutine } from "@/shared/lib/routineLibrary";
 import { uploadRoutineCover } from "@/shared/lib/routineCover";
 import { isScheduledRestDay, nextPendingSession, nextRoutineDay, ROUTINE_KEYS, routineSessions } from "@/shared/lib/routineOrder";
 import { withSessionIdentity } from "@/shared/lib/sessionIdentity";
@@ -238,6 +238,8 @@ const Dashboard = () => {
   /** Sube al guardar una rutina propia: su lista se vuelve a leer. */
   const [libraryVersion, setLibraryVersion] = useState(0);
   const [ownRoutines, setOwnRoutines] = useState<LibraryRoutine[]>([]);
+  /** La base ya guarda rutinas propias (columna `routines_json`). */
+  const [libraryReady, setLibraryReady] = useState(false);
   const [communityStatus, setCommunityStatus] = useState<CommunityStatus | null>(null);
   const [routineAsk, setRoutineAsk] = useState<RoutineAsk | null>(null);
   /** «Ver todas» en «Mis rutinas» de Hoy: Entrenar se abre con «Mis rutinas» arriba. */
@@ -979,6 +981,16 @@ const Dashboard = () => {
                 onEditOwn={(saved) => setRoutineEditor({ day: null, saved })}
                 community={communityStatus}
                 onAskOwn={setRoutineAsk}
+                onSaveWeek={libraryReady ? async (name, days) => {
+                  const client = supabase as unknown as Parameters<typeof fetchLibrary>[0];
+                  const library = await fetchLibrary(client, user.id);
+                  // Con su misma clave si la tiene: pasa a ser tuya sin salir repetida.
+                  const routine = routineFromWeek(days, name, days.find((day) => day.routine_id)?.routine_id || crypto.randomUUID());
+                  if (!routine) { toast.message("No tiene sesiones de gimnasio que guardar."); return; }
+                  if (!library.available || !(await saveLibrary(client, user.id, [...library.routines, routine]))) { toast.error("No se pudo guardar. Inténtalo de nuevo."); return; }
+                  toast.success(`«${name}» está en Rutinas propias`);
+                  setLibraryVersion((value) => value + 1);
+                } : undefined}
                 onDuplicateOwn={async (routine) => {
                   const client = supabase as unknown as Parameters<typeof fetchLibrary>[0];
                   const library = await fetchLibrary(client, user.id);
@@ -988,7 +1000,7 @@ const Dashboard = () => {
                   setLibraryVersion((value) => value + 1);
                 }}
                 routines={(
-                  <RoutineLibrary userId={user.id} plans={dayPlans} refresh={libraryVersion} asking={routineAsk} onAsk={setRoutineAsk} onLibrary={setOwnRoutines} onCommunity={setCommunityStatus}
+                  <RoutineLibrary userId={user.id} refresh={libraryVersion} asking={routineAsk} onAsk={setRoutineAsk} onLibrary={(routines, available) => { setOwnRoutines(routines); setLibraryReady(available); }} onCommunity={setCommunityStatus}
                     onApplied={(next) => {
                       setDayPlans(next);
                       try { localStorage.setItem(`autopilot_cached_routine_${user.id}`, JSON.stringify(next)); } catch { /* sin espacio */ }
@@ -1176,7 +1188,7 @@ const Dashboard = () => {
               <ProgressPhotos key={photosVersion} userId={user.id} onGoScan={() => setProgressTab("scan")} />
             </TabsContent>
             <TabsContent value="scan" forceMount tabIndex={-1} className="mt-0 data-[state=inactive]:hidden">
-              {/* Igual que la app (iPhone/Mac): el scan público de la landing es otra pantalla. */}
+              {/* Igual que la app (iPhone/Mac): el escáner público de la landing es otra pantalla. */}
               {(scanMounted || progressTab === "scan") && <ProgressScan
                 onScanned={() => setPhotosVersion((v) => v + 1)}
                 onPlanApplied={() => { void fetchDataRef.current?.(); }}

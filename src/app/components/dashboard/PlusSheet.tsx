@@ -18,7 +18,7 @@ export default function PlusSheet({ open, onOpenChange, onUpgrade }: { open: boo
           <Button size="lg" className="w-full" disabled={busy} onClick={async () => { void hapticTap(); setBusy(true); try { await onUpgrade(); } finally { setBusy(false); } }}>
             {busy ? "Un momento…" : "Empezar prueba gratis"}
           </Button>
-          <p className="type-footnote text-muted-foreground">Se pide tarjeta y no se cobra nada hasta el día 8. Se renueva cada mes hasta que lo canceles en Ajustes › Mi plan.</p>
+          <p className="type-footnote text-muted-foreground">Se pide tarjeta y no se cobra nada hasta el día 8. Se renueva cada mes hasta que lo canceles en Ajustes › Suscripción.</p>
         </div>
       }>
       <PlusPerkList />

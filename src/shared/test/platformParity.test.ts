@@ -97,7 +97,7 @@ describe("paridad web ↔ apps nativas", () => {
   it("Nutrición: la portada es la comida que toca y cada comida va con su foto propia o ninguna, en la web y en la app", () => {
     const web = read("src/app/components/dashboard/MealsList.tsx");
     const app = read("native/Autopilot/Features/Other/OtherViews.swift");
-    expect(web).toContain("photo={coverPhoto || emptyMealPhoto}");
+    expect(web).toContain("photo={coverPhoto}");
     expect(app).toContain("photo: photos[Self.dish(meal)]");
     // Círculo de 54, como «Tu semana»: la foto propia del plato o el icono de su momento, nunca una foto repetida.
     expect(web).toContain("const Icon = mealIcon(name);");
@@ -198,9 +198,9 @@ describe("paridad web ↔ apps nativas", () => {
       "Qué mejorar", "Repetir el escáner",
       "El análisis no se pudo guardar en tu historial.", "Las fotos no se pudieron guardar en tu historial.",
       "En detalle", "Estimación visual hecha con IA. No es un diagnóstico médico.",
-      "Composición", "Masa magra", "Peso est.", "Somatotipo", "Estructura", "Distribución de grasa",
-      "Lectura por grupo muscular", "Proporciones y simetría", "Ratio hombro/cintura", "Ideal ~1,60", "V-taper", "Simetría",
-      "Balance", "Eslabón más débil", "Postura",
+      "Composición", "Masa magra", "Peso est.", "Tipo de cuerpo", "Estructura", "Distribución de grasa",
+      "Músculo a músculo", "Proporciones y simetría", "Hombros frente a cintura", "Ideal ~1,60", "Forma en V", "Simetría",
+      "Equilibrio", "Punto débil", "Postura",
       "Rasgos visuales que juegan a tu favor (o en contra)", "Señales observadas en tus fotos: no es un estudio genético.",
       "Lo que te recomiendo", "Días de entreno por semana", "Series del grupo prioritario", "Proteína por kg",
       "Calorías frente a mantenimiento", "Cardio por semana", "Ejercicios clave", "Evita",
@@ -209,7 +209,7 @@ describe("paridad web ↔ apps nativas", () => {
       expect(app, text).toContain(text);
     }
     // Rediseño de ChatGPT: «Análisis completo (Plus)» con cada sección en su tarjeta.
-    for (const text of ["Análisis completo (Plus)", "Este es tu scan básico. Desbloquea el análisis avanzado de tu físico con recomendaciones personalizadas:"]) {
+    for (const text of ["Análisis completo (Plus)", "Este es tu escáner básico. Desbloquea el análisis avanzado de tu físico con recomendaciones personalizadas:"]) {
       expect(plusCard, text).toContain(text);
       expect(app, text).toContain(text);
     }
@@ -382,7 +382,7 @@ describe("paridad web ↔ apps nativas", () => {
     expect(read("src/app/pages/Dashboard.tsx")).toContain('training: "Mis rutinas"');
     expect(read("native/Autopilot/Features/Shell/RootView.swift")).toContain('case .train: "Mis rutinas"');
     for (const src of [planWeb, planApp]) {
-      for (const text of ["Sesión ", "Hoy", "Siguiente", "Hecha", "Editar plan"]) {
+      for (const text of ["Sesión ", "Hoy", "Siguiente", "Hecha", "Editar mi semana"]) {
         expect(src, text).toContain(text);
       }
       expect(src).not.toContain("Tus sesiones en orden. Hazlas el día que te venga bien.");
@@ -422,7 +422,7 @@ describe("paridad web ↔ apps nativas", () => {
     // Ajustes de ChatGPT: índice agrupado con iconos que lleva a cada sección, en las dos.
     const settingsWeb = read("src/app/components/SettingsPanel.tsx");
     const settingsApp = read("native/Autopilot/Features/Account/AccountView.swift");
-    for (const text of ["Tus datos y objetivo", "Mi plan", "Cuentas en este dispositivo",
+    for (const text of ["Tus datos y objetivo", "Suscripción", "Cuentas en este dispositivo",
       "Tu forma de entrenar", "Contraseña", "Privacidad y mis datos", "Legal"]) {
       expect(settingsWeb, text).toContain(text);
       expect(settingsApp, text).toContain(text);
@@ -1684,7 +1684,7 @@ describe("paridad web ↔ apps nativas", () => {
     for (const text of [
       "Ver información", "Ocultar información", "Cerrar visor", "Desliza hacia arriba para ver la información",
       "Físico", "Potencial", "Grasa estimada", "Lo que más te frena: ", "Qué mejorar", "Prioridad ",
-      "Esta foto no tiene análisis. Las fotos que guarda cada scan muestran aquí sus resultados.",
+      "Esta foto no tiene análisis. Las fotos que guarda cada escáner muestran aquí sus resultados.",
       "No hemos podido cargar el análisis de esta foto.",
       "Este análisis no tiene detalles guardados.",
       "Estimación orientativa a partir de la foto.",
@@ -1731,8 +1731,8 @@ describe("paridad web ↔ apps nativas", () => {
       expect(progressApp, text).toContain(text);
     }
     expect(progressApp).toContain('progressHero(title: "Tu progreso empieza con tu primer entreno"');
-    expect(progressApp).toContain('Text("Tu último scan")');
-    expect(progressWeb).toContain(">Tu último scan<");
+    expect(progressApp).toContain('Text("Tu último escáner")');
+    expect(progressWeb).toContain(">Tu último escáner<");
   });
 
   it.skip("Biblioteca de ejercicios: misma entrada en la rutina, mismos filtros y mismas secciones de ficha, en la web y en la app", () => {
@@ -1935,7 +1935,7 @@ describe("paridad web ↔ apps nativas", () => {
     const editor = read("src/app/components/dashboard/PlanEditor.tsx");
     const app = read("native/Autopilot/Features/Train/PlanEditorView.swift");
     const sheet = read("native/Autopilot/Features/Home/RoutineDetailSheet.swift");
-    // Una sola fila en la app para «Editar mi rutina» y «Editar sesión».
+    // Una sola fila en la app para «Editar mi semana» y «Editar sesión».
     expect(app).toContain("struct PlanExerciseRow: View");
     expect(app).toContain("PlanExerciseRow(exercise: ex, index: index, total: exercises.count,");
     expect(app).toContain("SessionExercises(exercises: exercises,");
@@ -1987,7 +1987,7 @@ describe("paridad web ↔ apps nativas", () => {
     const app = read("native/Autopilot/Features/Account/AccountView.swift");
     const web = read("src/app/components/SettingsPanel.tsx");
     expect(app).not.toMatch(/if profileLoaded \{\s*hubRow\("crown"/);
-    expect(app).toContain('hubRow("crown", "Mi plan", to: .plan)');
+    expect(app).toContain('hubRow("crown", "Suscripción", to: .plan)');
     expect(app).toContain("SubscriptionBadge(name: planKnown ? planName : nil, paid: paid)");
     expect(app).toContain("CachedProfile.load(id)");
     expect(web).toContain("value: <SubscriptionBadge name={planName} paid={hasPaidAccess} />");
@@ -2020,7 +2020,7 @@ describe("paridad web ↔ apps nativas", () => {
     expect(existsSync(resolve(root, "native/Autopilot/Resources/brand-fallback.jpg"))).toBe(true);
   });
 
-  it("Hoy: el «+» de la cabecera, junto a la campana, lleva a «Entreno vacío», «Nueva rutina», «Mis rutinas», «Editar plan» y «Nutrición» en la web, el iPhone y el Mac", () => {
+  it("Hoy: el «+» de la cabecera, junto a la campana, lleva a «Entreno vacío», «Nueva rutina», «Mis rutinas», «Editar mi semana» y «Nutrición» en la web, el iPhone y el Mac", () => {
     // Entrenar y Ajustes son pestañas; el «+» de Hoy da acceso rápido a las acciones y a Nutrición.
     expect(swiftList("userTabs")).toContain("train");
     expect(swiftList("userSections")).toContain("train");
@@ -2028,7 +2028,7 @@ describe("paridad web ↔ apps nativas", () => {
     const menuWeb = read("src/app/components/dashboard/HomeQuickMenu.tsx");
     const components = read("native/Autopilot/Design/Components.swift");
     const menuApp = components.slice(components.indexOf("struct HomeQuickMenu"), components.indexOf("/// Barra de pestañas (como `FloatingMobileNav`"));
-    const order = ["Entreno vacío", "Nueva rutina", "Mis rutinas", "Editar plan", "Nutrición"];
+    const order = ["Entreno vacío", "Nueva rutina", "Mis rutinas", "Editar mi semana", "Nutrición"];
     const positions = (src: string) => order.map((label) => src.indexOf(`label: "${label}"`) >= 0 ? src.indexOf(`label: "${label}"`) : src.indexOf(`item("${label}"`));
     for (const [name, src] of [["web", menuWeb], ["app", menuApp]] as const) {
       const at = positions(src);
@@ -2125,7 +2125,7 @@ describe("paridad web ↔ apps nativas", () => {
       "Hoy", "Ayer", "Mañana", "Ver plan", "Entrenamiento", "Actividad", "Empezar", "Continuar", "Ver actividad", "Hecha",
       "Descanso", "Recuperar también forma parte del plan.", "Semana completa", "El lunes empieza otra vuelta.",
       "Ya cuenta en tu semana.", "Buen trabajo. Hoy toca recuperar.", "Descansa y vuelve con ",
-      "Sin sesiones", "Edita tu rutina para añadir tus sesiones.", "Editar plan",
+      "Sin sesiones", "Edita tu rutina para añadir tus sesiones.", "Editar mi semana",
       "Sesión ", "Completado ", "Empezar entrenamiento", "Continuar entreno", "Marcar actividad como hecha", "Ver mi progreso",
       "Añade ejercicios a esta sesión desde Entrenar.", "Libre",
       "Calorías", "Proteína", "Sesiones", "kcal al día", "g al día", "esta semana", "Por calcular", "Por planificar",
@@ -2301,6 +2301,8 @@ describe("paridad web ↔ apps nativas", () => {
     const app = read("native/Autopilot/Features/Train/TrainView.swift");
     expect(web).toContain("{allGroups.map((group, groupIndex) => {");
     expect(app).toContain("ForEach(mine) { routineCard($0) }");
+    // La del plan lleva los mismos tres puntos: cambiarla y guardarla con las tuyas.
+    for (const text of ["Guardar en mis rutinas", "En revisión · "]) { expect(web).toContain(text); expect(app).toContain(text); }
     for (const text of ["Rutinas propias", "En tu semana · ", "Poner en mi semana", "Publicar en la comunidad", "Actualizar en la comunidad", "Quitar de la comunidad", "En revisión: retirar", "Duplicar", "Borrar"]) { expect(web).toContain(text); expect(app).toContain(text); }
     expect(read("src/shared/lib/routineLibrary.ts")).toContain("`${routine.name} · ${clean(session.day_title) || `Sesión ${index + 1}`}`");
     expect(read("native/Autopilot/Core/Training.swift")).toContain('"\\(name(session)) · \\(title)"');
@@ -2565,7 +2567,7 @@ describe("paridad web ↔ apps nativas", () => {
   it("Ajustes: cada sección abierta lleva su nombre como título grande y «‹ Ajustes» para volver, con los mismos títulos que la app", () => {
     const titles = read("src/shared/lib/settingsPages.ts");
     const app = read("native/Autopilot/Features/Account/AccountView.swift");
-    for (const title of ["Perfil", "Tus datos y objetivo", "Mi plan", "Tu forma de entrenar", "Contraseña", "Privacidad y mis datos", "Legal", "Cuentas en este dispositivo"]) {
+    for (const title of ["Perfil", "Tus datos y objetivo", "Suscripción", "Tu forma de entrenar", "Contraseña", "Privacidad y mis datos", "Legal", "Cuentas en este dispositivo"]) {
       expect(titles, title).toContain(`"${title}"`);
       expect(app, title).toContain(`"${title}"`);
     }
@@ -2770,11 +2772,11 @@ describe("paridad web ↔ apps nativas", () => {
     expect(app).toContain('quietPill("Entreno vacío", icon: "play")');
     expect(app).toContain('quietPill("Ejercicios", icon: "book")');
     expect(app).toMatch(/\.frame\(height: 44\)\s*\.background\(RaisedFill\(shape: Capsule\(\)\)\)/);
-    // «Esta semana» con «Editar» (se lee «Editar plan») y lo hecho en tramos con la cuenta corta.
+    // «Esta semana» con «Editar» (se lee «Editar mi semana») y lo hecho en tramos con la cuenta corta.
     expect(web).toContain('<h3 id="entrenar-semana" className="type-title3">Esta semana</h3>');
     // Zona táctil de 44: en la web `min-h-11` en el botón; en la app, el marco y la forma dentro de la etiqueta.
-    expect(web).toMatch(/aria-label="Editar plan"[\s\S]{0,300}min-h-11[\s\S]{0,120}>\s*Editar\s*</);
-    expect(app).toContain('Button("Editar plan") { Haptics.tap(); onEditPlan() }');
+    expect(web).toMatch(/aria-label="Editar mi semana"[\s\S]{0,300}min-h-11[\s\S]{0,120}>\s*Editar\s*</);
+    expect(app).toContain('Button("Editar mi semana") { Haptics.tap(); onEditPlan() }');
     expect(web).toContain("{`${doneCount} de ${sessions.length}`}");
     expect(app).toContain('Text("\\(done) de \\(sessions.count)")');
     // Las sesiones en una sola tarjeta (sin tarjetas por fila ni listas anidadas), con el separador donde empieza el texto.

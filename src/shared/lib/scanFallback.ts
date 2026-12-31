@@ -19,7 +19,7 @@ export function estimateScanFromBiometrics(b: Bio) {
     estimated: true, confidence: 20,
     headline_diagnosis: "Estimación por tus datos: el análisis por foto no está disponible ahora mismo.",
     bottleneck: lose ? "Bajar grasa corporal para que se vea el músculo" : "Ganar masa muscular con progresión de cargas",
-    summary: "No hemos podido leer tus fotos en este momento, así que te damos una estimación orientativa con tu altura, peso y edad. Repite el scan más tarde para la lectura completa por foto.",
+    summary: "No hemos podido leer tus fotos en este momento, así que te damos una estimación orientativa con tu altura, peso y edad. Repite el escáner más tarde para la lectura completa por foto.",
     improvements: lose
       ? [{ label: "Déficit moderado de 300-500 kcal", priority: "Alta" }, { label: "Fuerza 3-4 días por semana", priority: "Alta" }, { label: "Proteína alta en cada comida", priority: "Media" }]
       : [{ label: "Superávit ligero de 200-300 kcal", priority: "Alta" }, { label: "Sube cargas cada semana", priority: "Alta" }, { label: "Duerme 7-9 horas", priority: "Media" }],

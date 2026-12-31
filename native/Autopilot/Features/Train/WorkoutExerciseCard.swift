@@ -805,7 +805,7 @@ struct TechniqueSheet: View {
                             Text("Músculos").eyebrow()
                             Text(muscles.primary.joined(separator: ", ")).font(.heading(24, relativeTo: .title2))
                             if !muscles.synergists.isEmpty {
-                                Text("Sinergistas: \(muscles.synergists.joined(separator: ", "))")
+                                Text("También trabajan: \(muscles.synergists.joined(separator: ", "))")
                                     .font(.apSubhead).foregroundStyle(Palette.muted)
                             }
                         }

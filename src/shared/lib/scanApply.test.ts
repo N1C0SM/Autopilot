@@ -13,7 +13,7 @@ const breakdown = [
 ];
 const balanced = [{ group: "Pecho", score: 8 }, { group: "Deltoides", score: 7.5 }];
 
-describe("lo que aplica un scan al plan", () => {
+describe("lo que aplica un escáner al plan", () => {
   it("no propone nada sin objetivo válido ni grupos atrasados; la intensidad sola no cuenta", () => {
     expect(buildScanPlanUpdates({})).toEqual({});
     expect(hasScanInferences({})).toBe(false);
@@ -41,7 +41,7 @@ describe("lo que aplica un scan al plan", () => {
       .toEqual({ specific_goal: "Mi prioridad: dominadas · Prioridad: hombros, pecho" });
   });
 
-  it("quita la prioridad de un scan anterior cuando ya no hay grupos atrasados", () => {
+  it("quita la prioridad de un escáner anterior cuando ya no hay grupos atrasados", () => {
     expect(buildScanPlanUpdates({ muscle_breakdown: balanced }, { specific_goal: "Pino · Prioridad: hombros" }))
       .toEqual({ specific_goal: "Pino" });
     expect(buildScanPlanUpdates({ muscle_breakdown: balanced }, { specific_goal: "Prioridad: hombros" }))
@@ -49,7 +49,7 @@ describe("lo que aplica un scan al plan", () => {
     expect(buildScanPlanUpdates({ muscle_breakdown: balanced }, { specific_goal: "Pino" })).toEqual({});
   });
 
-  it("un scan parcial no quita prioridades de grupos que no ha visto (si no caben, manda el scan nuevo)", () => {
+  it("un escáner parcial no quita prioridades de grupos que no ha visto (si no caben, manda el escáner nuevo)", () => {
     const front = [{ group: "Pecho", score: 8 }, { group: "Deltoides", score: 8 }];
     expect(buildScanPlanUpdates({ muscle_breakdown: front }, { specific_goal: "Prioridad: espalda, glúteos" })).toEqual({});
     expect(buildScanPlanUpdates({ muscle_breakdown: [{ group: "Pecho", score: 5 }] }, { specific_goal: "Prioridad: espalda, hombros" }))
@@ -73,7 +73,7 @@ describe("lo que aplica un scan al plan", () => {
     expect(userSpecificGoal("Prioridad: hombros")).toBe("");
   });
 
-  it("no cambia el material ni sustituye el objetivo concreto por el texto del scan", () => {
+  it("no cambia el material ni sustituye el objetivo concreto por el texto del escáner", () => {
     expect(buildScanPlanUpdates({ inferred_focus: "calistenia", inferred_specific_goals: ["Reducir grasa abdominal"] })).toEqual({});
   });
 
@@ -110,7 +110,7 @@ describe("lo que aplica un scan al plan", () => {
   });
 });
 
-describe("quién puede aplicar un scan a su plan", () => {
+describe("quién puede aplicar un escáner a su plan", () => {
   const plus = { payment_status: "paid", subscription_tier: "plus", subscription_status: "active" };
   const coach = { payment_status: "paid", subscription_tier: "coach", subscription_status: "active" };
 
@@ -196,8 +196,8 @@ const applied = { goal: "lose_weight", specific_goal: "Pino · Prioridad: hombro
 const restored = { goal: "gain_muscle", specific_goal: "Pino" };
 const httpError = (status: number, body: unknown = null) => ({ name: "FunctionsHttpError", context: new Response(body === null ? null : JSON.stringify(body), { status }) });
 
-describe("aplicar un scan al plan", () => {
-  it("no toca nada si el scan no propone cambios", async () => {
+describe("aplicar un escáner al plan", () => {
+  it("no toca nada si el escáner no propone cambios", async () => {
     const { client, writes, invoke } = fakeClient({});
     expect(await run(client, "u1", {})).toBe("no_changes");
     expect(writes).toEqual([]);
@@ -304,7 +304,7 @@ describe("aplicar un scan al plan", () => {
     expect(retry.invoke).toHaveBeenCalledTimes(1);
   });
 
-  it("sin «Reintentar», un scan ya guardado no vuelve a regenerar", async () => {
+  it("sin «Reintentar», un escáner ya guardado no vuelve a regenerar", async () => {
     const { client, invoke } = fakeClient({ onboarding: { id: "o1", intensity_level: 7, ...applied } });
     expect(await run(client, "u1", scan)).toBe("no_changes");
     expect(invoke).not.toHaveBeenCalled();
@@ -344,7 +344,7 @@ describe("aplicar un scan al plan", () => {
     expect(nothing).toMatchObject({ outcome: "no_changes", saved: applied });
   });
 
-  it("un reintento fallido conserva el plan de antes del scan para el siguiente", async () => {
+  it("un reintento fallido conserva el plan de antes del escáner para el siguiente", async () => {
     const p1 = { workouts: [1], macros: null };
     const first = await applyScanPlan(
       fakeClient({ invoke: async () => ({ data: null, error: { name: "FunctionsFetchError", context: new TypeError("Load failed") } }), plans: [p1, p1] }).client,
@@ -424,7 +424,7 @@ describe("aplicar un scan al plan", () => {
     expect(invoke).not.toHaveBeenCalled();
   });
 
-  it("manda el protocolo del scan a generate-plan para ajustar nutrición y ejercicios clave", async () => {
+  it("manda el protocolo del escáner a generate-plan para ajustar nutrición y ejercicios clave", async () => {
     const { client, writes, invoke } = fakeClient({});
     const res = await applyScanPlan(client, "u1", {
       protocol: { protein_g_per_kg: 2.2, calorie_adjustment_kcal: -300, key_lifts: ["Press militar", "Remo Pendlay"] },
@@ -452,7 +452,7 @@ describe("aplicar un scan al plan", () => {
     });
   });
 
-  it("no toca availability ni regenera cuando el scan solo recomienda días", async () => {
+  it("no toca availability ni regenera cuando el escáner solo recomienda días", async () => {
     const { client, writes, invoke } = fakeClient({
       onboarding: { id: "o1", goal: "gain_muscle", specific_goal: "Pino", availability: { hours: 60 } },
     });

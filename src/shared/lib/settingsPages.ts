@@ -6,7 +6,7 @@ export const SETTINGS_PAGE_TITLES: Record<string, string> = {
   "ajustes-perfil": "Perfil",
   "ajustes-amigos": "Amigos",
   "ajustes-datos": "Tus datos y objetivo",
-  "ajustes-plan": "Mi plan",
+  "ajustes-plan": "Suscripción",
   "ajustes-cuentas": "Cuentas en este dispositivo",
   "ajustes-entreno": "Tu forma de entrenar",
   "ajustes-apariencia": "Apariencia",

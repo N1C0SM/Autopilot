@@ -237,7 +237,7 @@ const MealsList = ({ meals, macros, onOpenProfile, userId, onMealsGenerated }: P
           done={nextIndex < 0}
           title={coverMeal.name}
           lines={[coverMeal.description, coverMacros && `${fmt(coverMacros.kcal)} kcal · ${coverMacros.protein} g de proteína`].filter(Boolean)}
-          photo={coverPhoto || emptyMealPhoto}
+          photo={coverPhoto}
           onOpen={() => { void hapticTap(); setSelectedMealName(coverMeal.name); }}
           action={nextIndex < 0 ? undefined : { label: "Marcar como hecha", check: true, run: () => toggle(coverMeal.name) }}
         />

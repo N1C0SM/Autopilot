@@ -26,7 +26,7 @@ const writeContext = (overrides: Record<string, unknown> = {}) => {
   );
 };
 
-describe("contexto del scan pendiente", () => {
+describe("contexto del escáner pendiente", () => {
   it("devuelve el resultado y las fotos mientras no caduca", () => {
     writeContext();
     expect(readPendingScanContext()).toMatchObject({

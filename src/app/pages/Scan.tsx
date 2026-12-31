@@ -751,7 +751,7 @@ const Scan = ({ inline = false, onOpenPlan, onStartWorkout, onPlanChanged }: { i
   const applyScanToPlan = async (r: Result, retry = false) => {
     if (!user || planApplyState === "applying") return;
     if (applyInFlight.current) {
-      toast.info("Espera a que termine de aplicarse el scan anterior");
+      toast.info("Espera a que termine de aplicarse el escáner anterior");
       return;
     }
     applyInFlight.current = true;
@@ -775,9 +775,9 @@ const Scan = ({ inline = false, onOpenPlan, onStartWorkout, onPlanChanged }: { i
       } else if (outcome === "kept") {
         setCanApplyPlan(false);
       } else if (outcome === "applied" || outcome === "nutrition_only") {
-        toast.success("El scan anterior se aplicó a tu plan");
+        toast.success("El escáner anterior se aplicó a tu plan");
       } else if (outcome === "failed" || outcome === "unknown") {
-        toast.info("No pudimos confirmar si el scan anterior se aplicó");
+        toast.info("No pudimos confirmar si el escáner anterior se aplicó");
       }
       return;
     }
@@ -803,14 +803,14 @@ const Scan = ({ inline = false, onOpenPlan, onStartWorkout, onPlanChanged }: { i
             : priorities
               ?? (hasKeyLifts ? "Tus ejercicios clave ya están en la rutina." : "Tu nuevo entrenamiento ya está en tu cuenta."),
           tone: "ok",
-        }, "Plan actualizado con tu scan");
+        }, "Plan actualizado con tu escáner");
         break;
       }
       case "nutrition_only":
-        done({ title: "Plan actualizado", description: "Tu entrenamiento sigue igual; tus macros se han ajustado al scan.", tone: "ok" }, "Macros ajustados con tu scan");
+        done({ title: "Plan actualizado", description: "Tu entrenamiento sigue igual; tus macros se han ajustado al scan.", tone: "ok" }, "Macros ajustados con tu escáner");
         break;
       case "unchanged":
-        done({ title: "Tu plan ya encajaba", description: "El plan ya reflejaba lo que propone el scan. No hacía falta cambiar nada.", tone: "ok" }, "Scan aplicado. Tu plan ya encajaba");
+        done({ title: "Tu plan ya encajaba", description: "El plan ya reflejaba lo que propone el scan. No hacía falta cambiar nada.", tone: "ok" }, "Escáner aplicado. Tu plan ya encajaba");
         break;
       case "unknown":
         done({ title: "No pudimos confirmarlo", description: "No sabemos si llegó a aplicarse. Revisa tu plan en unos minutos o reinténtalo.", tone: "warn" }, "No pudimos confirmar si se aplicó");
@@ -835,7 +835,7 @@ const Scan = ({ inline = false, onOpenPlan, onStartWorkout, onPlanChanged }: { i
         break;
       case "custom_kept":
         setPlanApplyState("idle");
-        toast.info("Hemos conservado tu rutina personalizada. El scan queda guardado.");
+        toast.info("Hemos conservado tu rutina personalizada. El escáner queda guardado.");
         break;
       case "kept":
         setPlanApplyState("idle");
@@ -1068,7 +1068,7 @@ const Scan = ({ inline = false, onOpenPlan, onStartWorkout, onPlanChanged }: { i
         .filter((p): p is string => !!p);
       if (paths.length > 0) {
         const { error: removeError } = await supabase.storage.from("progress-photos").remove(paths);
-        if (removeError) console.warn("No se pudieron borrar todas las fotos del scan", removeError);
+        if (removeError) console.warn("No se pudieron borrar todas las fotos del escáner", removeError);
       }
       // Las fotos de progreso que venían de estos scans ya no existen: quitar sus filas
       // para que Progreso → Físico no muestre tarjetas rotas.
@@ -1466,7 +1466,7 @@ const Scan = ({ inline = false, onOpenPlan, onStartWorkout, onPlanChanged }: { i
                 ) : (
                   <h1 data-nav-title className="type-large-title">Tu análisis físico</h1>
                 )}
-                <p className="mt-1 type-subhead text-muted-foreground">{result.basic ? "Scan básico · gratis" : "Análisis completo"}</p>
+                <p className="mt-1 type-subhead text-muted-foreground">{result.basic ? "Escáner básico · gratis" : "Análisis completo"}</p>
               </header>
 
               {/* El mismo resultado que la app y Progreso → Scan, en el mismo orden. */}
@@ -1498,7 +1498,7 @@ const Scan = ({ inline = false, onOpenPlan, onStartWorkout, onPlanChanged }: { i
                       {planApplyState === "applying" && (
                         <FindingRow
                           leading={<Spinner size="md" label="Aplicando" className="text-primary" />}
-                          title="Aplicando el scan a tu plan…"
+                          title="Aplicando el escáner a tu plan…"
                           description="Recalculando entrenamiento y nutrición con los datos del scan."
                         />
                       )}
@@ -1693,7 +1693,7 @@ const Scan = ({ inline = false, onOpenPlan, onStartWorkout, onPlanChanged }: { i
                     </Button>
                     {plans.plus && (
                       <Button variant="plain" className="w-full" onClick={() => { void hapticTap(); navigate(signupWithPlan); }}>
-                        Ver el scan completo con {plans.plusName}
+                        Ver el escáner completo con {plans.plusName}
                       </Button>
                     )}
                     <Button variant="plain" className="w-full" onClick={() => { void hapticTap(); reset(); }}>

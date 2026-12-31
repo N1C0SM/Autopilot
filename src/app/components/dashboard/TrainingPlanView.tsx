@@ -1,6 +1,6 @@
 import { SegmentThumb } from "@/shared/components/ui/tabs";
 import { Fragment, useEffect, useMemo, useState, type ReactNode, type SyntheticEvent } from "react";
-import { BookOpen, CalendarDays, Check, ChevronRight, Clock, Flame, Copy, EyeOff, MoreHorizontal, Trash2, Users, Pencil, Play, Plus } from "lucide-react";
+import { Bookmark, BookOpen, CalendarDays, Check, ChevronRight, Clock, Flame, Copy, EyeOff, MoreHorizontal, Trash2, Users, Pencil, Play, Plus } from "lucide-react";
 import { Button } from "@/shared/components/ui/button";
 import { ListRow } from "@/shared/components/ui/list";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/shared/components/ui/dropdown-menu";
@@ -51,6 +51,8 @@ interface Props {
   onAskOwn?: (ask: RoutineAsk) => void;
   /** Cuáles tienes publicadas; null si aún no se puede publicar. */
   community?: CommunityStatus | null;
+  /** Guarda la rutina del plan con las tuyas, con su nombre. */
+  onSaveWeek?: (name: string, days: DayPlan[]) => void;
   onDuplicateOwn?: (routine: LibraryRoutine) => void;
   /** Lo que va bajo las rutinas. */
   routines?: ReactNode;
@@ -143,7 +145,7 @@ const SessionRow = ({ number, plan, state, expanded, photo, muscles, summary, on
  */
 const TrainingPlanView = ({
   dayPlans, initialDay, doneThisWeek = [], doneToday = [], resumableDay = null, onOpenWorkout,
-  onEmptyWorkout, onOpenLibrary, onNewRoutine, onEditPlan, onPersonalize, routines, own, onEditOwn, onAskOwn, community, onDuplicateOwn,
+  onEmptyWorkout, onOpenLibrary, onNewRoutine, onEditPlan, onPersonalize, routines, own, onEditOwn, onAskOwn, community, onSaveWeek, onDuplicateOwn,
   userId, advice = true, onTemplateApplied,
 }: Props) => {
   // La rutina en orden: solo sesiones, sin días de la semana ni días de descanso.
@@ -368,7 +370,7 @@ const TrainingPlanView = ({
           <DropdownMenuContent align="end">
             {onEmptyWorkout && <DropdownMenuItem onSelect={() => { void hapticTap(); onEmptyWorkout(); }}><Play className="h-4 w-4" aria-hidden="true" />Entreno vacío</DropdownMenuItem>}
             {onOpenLibrary && <DropdownMenuItem onSelect={() => { void hapticTap(); onOpenLibrary(); }}><BookOpen className="h-4 w-4" aria-hidden="true" />Biblioteca de ejercicios</DropdownMenuItem>}
-            {onEditPlan && <DropdownMenuItem onSelect={() => { void hapticTap(); onEditPlan(); }}><Pencil className="h-4 w-4" aria-hidden="true" />Editar plan</DropdownMenuItem>}
+            {onEditPlan && <DropdownMenuItem onSelect={() => { void hapticTap(); onEditPlan(); }}><Pencil className="h-4 w-4" aria-hidden="true" />Editar mi semana</DropdownMenuItem>}
           </DropdownMenuContent>
         </DropdownMenu>
       </div>
@@ -407,7 +409,7 @@ const TrainingPlanView = ({
                 >
                   <span className="min-w-0 type-title3">{group.name}</span>
                   <ChevronRight className={cn("h-4 w-4 shrink-0 text-muted-foreground/70 transition-transform", isSelected && "rotate-90")} strokeWidth={2.5} aria-hidden="true" />
-                  <span aria-hidden="true" className="ml-auto shrink-0 type-subhead tabular-nums text-muted-foreground">{group.saved && group.inPlan ? "En tu semana · " : ""}{done} de {doable.length}</span>
+                  <span aria-hidden="true" className="ml-auto shrink-0 type-subhead tabular-nums text-muted-foreground">{group.saved && (community?.routines[group.saved.id] === "review" ? "En revisión · " : group.inPlan ? "En tu semana · " : "")}{done} de {doable.length}</span>
                 </button>
                 {group.saved && (
                   <DropdownMenu>
@@ -425,6 +427,15 @@ const TrainingPlanView = ({
                       <DropdownMenuItem onSelect={() => { void hapticTap(); onEditOwn?.(group.saved!); }}><Pencil className="h-4 w-4" aria-hidden="true" />Editar</DropdownMenuItem>
                       <DropdownMenuItem onSelect={() => onDuplicateOwn?.(group.saved!)}><Copy className="h-4 w-4" aria-hidden="true" />Duplicar</DropdownMenuItem>
                       <DropdownMenuItem className="text-destructive focus:text-destructive" onSelect={() => ask("delete", group.saved!)}><Trash2 className="h-4 w-4" aria-hidden="true" />Borrar</DropdownMenuItem>
+                    </DropdownMenuContent>
+                  </DropdownMenu>
+                )}
+                {!group.saved && (onEditPlan || onSaveWeek) && (
+                  <DropdownMenu>
+                    <DropdownMenuTrigger aria-label={`Más acciones de ${group.name}`} className="-mr-2 grid h-11 w-11 shrink-0 place-items-center rounded-[14px] text-foreground transition-opacity active:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"><MoreHorizontal className="h-5 w-5" aria-hidden="true" /></DropdownMenuTrigger>
+                    <DropdownMenuContent align="end">
+                      {onEditPlan && <DropdownMenuItem onSelect={() => { void hapticTap(); onEditPlan(); }}><Pencil className="h-4 w-4" aria-hidden="true" />Editar</DropdownMenuItem>}
+                      {onSaveWeek && <DropdownMenuItem onSelect={() => { void hapticTap(); onSaveWeek(group.name, group.days); }}><Bookmark className="h-4 w-4" aria-hidden="true" />Guardar en mis rutinas</DropdownMenuItem>}
                     </DropdownMenuContent>
                   </DropdownMenu>
                 )}
@@ -487,7 +498,7 @@ const TrainingPlanView = ({
           <p className="mt-1.5 max-w-[32ch] type-subhead text-muted-foreground">Edita tu rutina para añadir tus sesiones.</p>
           {onEditPlan && (
             <Button type="button" variant="secondary" className="mt-5" onClick={() => { void hapticTap(); onEditPlan(); }}>
-              Editar plan
+              Editar mi semana
             </Button>
           )}
         </div>
@@ -533,5 +544,5 @@ export default TrainingPlanView;
 function planRoutineName(names: string[]): string {
   const stem = (raw: string) => raw.trim().replace(/\s+([A-Za-z]|\d+)$/, "");
   const stems = new Set(names.map((n) => stem(n).toLocaleLowerCase("es")).filter(Boolean));
-  return stems.size === 1 && names[0] && stem(names[0]) ? stem(names[0]) : "Mi plan";
+  return stems.size === 1 && names[0] && stem(names[0]) ? stem(names[0]) : "Mi rutina";
 }

@@ -37,7 +37,7 @@ describe("postVerificationPath", () => {
     expect(postVerificationPath("https://evil.example", false)).toBe("/onboarding-choice");
   });
 
-  it("vuelve al scan cuando el alta viene del scan", () => {
+  it("vuelve al escáner cuando el alta viene del escáner", () => {
     expect(postVerificationPath(null, true)).toBe("/scan?from=signup");
   });
 

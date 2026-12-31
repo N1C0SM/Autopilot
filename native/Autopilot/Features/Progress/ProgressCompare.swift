@@ -151,13 +151,13 @@ struct CompareSummary: View {
                 } else {
                     Text(before.scanId == after.scanId && before.scanId != nil
                          ? "Las dos fotos son del mismo scan. Haz otro scan más adelante para ver qué ha cambiado."
-                         : "Esta foto no viene de un scan: compara dos fotos de scans para ver qué ha cambiado.")
+                         : "Esta foto no viene de un escáner: compara dos fotos de escáneres para ver qué ha cambiado.")
                         .font(.apSubhead).foregroundStyle(Palette.muted)
                         .fixedSize(horizontal: false, vertical: true)
                 }
                 improve(new)
             } else {
-                Text("Estas fotos no tienen análisis. Haz un scan para ver qué ha cambiado y qué mejorar.")
+                Text("Estas fotos no tienen análisis. Haz un escáner para ver qué ha cambiado y qué mejorar.")
                     .font(.apSubhead).foregroundStyle(Palette.muted)
                     .fixedSize(horizontal: false, vertical: true)
             }

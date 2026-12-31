@@ -18,7 +18,7 @@ export default function ScanPlusCard({ sections, onUpgrade }: { sections?: strin
     <section aria-labelledby="scan-plus-title" className="flex flex-col gap-2.5">
       <header>
         <h3 id="scan-plus-title" className="type-title3">Análisis completo (Plus)</h3>
-        <p className="mt-0.5 type-subhead text-muted-foreground">Este es tu scan básico. Desbloquea el análisis avanzado de tu físico con recomendaciones personalizadas:</p>
+        <p className="mt-0.5 type-subhead text-muted-foreground">Este es tu escáner básico. Desbloquea el análisis avanzado de tu físico con recomendaciones personalizadas:</p>
       </header>
       <ul className="overflow-hidden rounded-card bg-card">
         {items.map((item, i) => (
@@ -30,7 +30,7 @@ export default function ScanPlusCard({ sections, onUpgrade }: { sections?: strin
         ))}
       </ul>
       {onUpgrade && !isIOSNative()
-        ? <Button size="lg" variant="tinted" className="mt-1.5 w-full" onClick={() => { void hapticTap(); onUpgrade(); }}>Ver mi scan completo con Plus</Button>
+        ? <Button size="lg" variant="tinted" className="mt-1.5 w-full" onClick={() => { void hapticTap(); onUpgrade(); }}>Ver mi escáner completo con Plus</Button>
         : <p className="type-footnote font-semibold text-primary">Incluido en Plus</p>}
     </section>
   );

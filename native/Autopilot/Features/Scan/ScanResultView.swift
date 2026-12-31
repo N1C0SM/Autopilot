@@ -360,7 +360,7 @@ struct ScanResultView: View {
         return VStack(alignment: .leading, spacing: 10) {
             VStack(alignment: .leading, spacing: 2) {
                 Text("Análisis completo (Plus)").sectionKicker().accessibilityAddTraits(.isHeader)
-                Text("Este es tu scan básico. Desbloquea el análisis avanzado de tu físico con recomendaciones personalizadas:")
+                Text("Este es tu escáner básico. Desbloquea el análisis avanzado de tu físico con recomendaciones personalizadas:")
                     .font(.apSubhead).foregroundStyle(Palette.muted).fixedSize(horizontal: false, vertical: true)
             }
             VStack(spacing: 0) {
@@ -422,7 +422,7 @@ struct ScanResultView: View {
                         .padding(.horizontal, 16).surface(Radius.card)
                     }
                     let infos: [PanelRow?] = [
-                        bc.somatotype.map { PanelRow.info("Somatotipo", ScanFormat.sentence($0)) },
+                        bc.somatotype.map { PanelRow.info("Tipo de cuerpo", ScanFormat.sentence($0)) },
                         bc.frame_size.map { PanelRow.info("Estructura", ScanFormat.sentence($0)) },
                         bc.fat_distribution.map { PanelRow.info("Distribución de grasa", ScanFormat.sentence($0)) },
                     ]
@@ -431,7 +431,7 @@ struct ScanResultView: View {
                 }
             }
             if let groups = result.muscle_breakdown, !groups.isEmpty {
-                block("Lectura por grupo muscular") {
+                block("Músculo a músculo") {
                     let rows: [PanelRow] = groups.map { m in
                         PanelRow.meter(ScanFormat.sentence(m.group), "\(NumberText.decimal(m.score))/10", ScanFormat.fraction(m.score), m.score >= 7,
                                        (m.verdict?.isEmpty == false) ? m.verdict : nil)
@@ -442,11 +442,11 @@ struct ScanResultView: View {
             if let pr = result.proportions {
                 block("Proporciones y simetría") {
                     let candidates: [PanelRow?] = [
-                        pr.shoulder_to_waist_ratio.map { PanelRow.meter("Ratio hombro/cintura", NumberText.decimal($0, digits: 2), ScanFormat.fraction($0, max: 1.8), $0 >= 1.5, "Ideal ~1,60") },
-                        pr.v_taper_score.map { PanelRow.meter("V-taper", "\(NumberText.decimal($0))/10", ScanFormat.fraction($0), $0 >= 7, nil) },
+                        pr.shoulder_to_waist_ratio.map { PanelRow.meter("Hombros frente a cintura", NumberText.decimal($0, digits: 2), ScanFormat.fraction($0, max: 1.8), $0 >= 1.5, "Ideal ~1,60") },
+                        pr.v_taper_score.map { PanelRow.meter("Forma en V", "\(NumberText.decimal($0))/10", ScanFormat.fraction($0), $0 >= 7, nil) },
                         pr.symmetry_score.map { PanelRow.meter("Simetría", "\(NumberText.decimal($0))/10", ScanFormat.fraction($0), $0 >= 7, nil) },
-                        pr.upper_lower_balance.map { PanelRow.info("Balance", ScanFormat.sentence($0)) },
-                        pr.weakest_link.map { PanelRow.info("Eslabón más débil", ScanFormat.sentence($0)) },
+                        pr.upper_lower_balance.map { PanelRow.info("Equilibrio", ScanFormat.sentence($0)) },
+                        pr.weakest_link.map { PanelRow.info("Punto débil", ScanFormat.sentence($0)) },
                     ]
                     let rows = candidates.compactMap { $0 }
                     if !rows.isEmpty { panel(rows) }

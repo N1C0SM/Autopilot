@@ -214,7 +214,7 @@ struct AccountView: View {
             hubRow("target", "Tus datos y objetivo", to: .datos)
             // Siempre en su sitio (antes aparecía al llegar la ficha y empujaba las filas de debajo).
             // El plan va en una insignia; hasta saberlo, un hueco del mismo tamaño.
-            hubRow("crown", "Mi plan", to: .plan) {
+            hubRow("crown", "Suscripción", to: .plan) {
                 SubscriptionBadge(name: planKnown ? planName : nil, paid: paid)
             }
             hubRow("person.2", "Cuentas en este dispositivo", to: .cuentas)
@@ -490,6 +490,7 @@ struct AccountView: View {
                             set: { workoutView = $0 == 1 ? "focus" : "list"; UserDefaults.standard.set(workoutView, forKey: "workout-mode") }))
                     }
                     .padding(.vertical, 6)
+                    #if os(macOS)
                     VStack(alignment: .leading, spacing: 10) {
                         Text("Disposición de los ejercicios").font(.apBody)
                         SegmentedPill(options: ["En filas", "En columnas"], selection: Binding(
@@ -497,6 +498,7 @@ struct AccountView: View {
                             set: { workoutLayout = $0 == 1 ? "columns" : "rows"; UserDefaults.standard.set(workoutLayout, forKey: "workout-layout") }))
                     }
                     .padding(.vertical, 6)
+                    #endif
                     VStack(alignment: .leading, spacing: 10) {
                         Text("Descanso entre series").font(.apBody)
                         SegmentedPill(options: Self.rests.map(\.1), selection: Binding(
@@ -1787,7 +1789,7 @@ enum SettingsPage: String, Identifiable, Hashable {
         case .perfil: "Perfil"
         case .amigos: "Amigos"
         case .datos: "Tus datos y objetivo"
-        case .plan: "Mi plan"
+        case .plan: "Suscripción"
         case .entreno: "Tu forma de entrenar"
         case .apariencia: "Apariencia"
         case .contrasena: "Contraseña"
@@ -1819,7 +1821,7 @@ enum PlusPerks {
         "Registro de series, repeticiones y kg",
         "Historial, peso y récords",
         "Calorías y macros para tu objetivo",
-        "Scan básico: nota de tu físico y 2 mejoras",
+        "Escáner básico: nota de tu físico y 2 mejoras",
     ]
     static let all = [
         "Todo lo de Free",
@@ -2034,7 +2036,7 @@ struct PlusPurchase: View {
             if let message = store.message {
                 Text(message).font(.apFootnote).foregroundStyle(Palette.muted)
             }
-            Text("Se renueva cada mes hasta que lo canceles. Puedes cancelarlo cuando quieras en Ajustes › Mi plan o en los ajustes de tu cuenta de Apple.")
+            Text("Se renueva cada mes hasta que lo canceles. Puedes cancelarlo cuando quieras en Ajustes › Suscripción o en los ajustes de tu cuenta de Apple.")
                 .font(.apCaption).foregroundStyle(Palette.muted).multilineTextAlignment(.center)
                 .fixedSize(horizontal: false, vertical: true)
             HStack(spacing: 16) {

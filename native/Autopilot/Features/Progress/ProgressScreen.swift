@@ -567,7 +567,7 @@ struct ProgressPhotoViewer: View {
                         .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
-                .accessibilityLabel(photo.scanId != nil ? "Compartir el scan" : "Compartir la foto")
+                .accessibilityLabel(photo.scanId != nil ? "Compartir el escáner" : "Compartir la foto")
             }
             roundButton("trash", label: "Eliminar foto") { Haptics.warning(); confirmingDelete = true }
                 .disabled(deleting)
@@ -666,7 +666,7 @@ struct ProgressPhotoViewer: View {
         case .loading:
             BrandLoader().frame(maxWidth: .infinity).padding(.vertical, 24)
         case .noScan:
-            Text("Esta foto no tiene análisis. Las fotos que guarda cada scan muestran aquí sus resultados.")
+            Text("Esta foto no tiene análisis. Las fotos que guarda cada escáner muestran aquí sus resultados.")
                 .font(.apSubhead).foregroundStyle(Palette.muted).fixedSize(horizontal: false, vertical: true)
         case .failed:
             Text("No hemos podido cargar el análisis de esta foto.")
