@@ -261,7 +261,7 @@ enum HabitReminders {
 
     /// Quita todo lo programado (al apagarlo en Ajustes o al cerrar sesión).
     static func clear() {
-        let ids = (0...7).compactMap { Calendar.current.date(byAdding: .day, value: $0, to: Date()) }.map(id)
+        let ids = (0...30).compactMap { Calendar.current.date(byAdding: .day, value: $0, to: Date()) }.map(id)
         UNUserNotificationCenter.current().removePendingNotificationRequests(withIdentifiers: ids + ["streak-sat", "streak-sun", "habit-recap"])
     }
 
@@ -295,7 +295,7 @@ enum HabitReminders {
 
     static func welcome() async {
         UserDefaults.standard.set(true, forKey: "notifications-welcome")
-        let content = NoticeVoice.panther.content("Ya estoy pendiente de ti", "Te aviso antes de cada entreno y te mando a descansar cuando toque. Nada más, te lo prometo.")
+        let content = NoticeVoice.panther.content("Ya estoy pendiente de ti", "Te llamo para entrenar, te mando a descansar y te cuento cómo va tu semana. Una al día, como mucho.")
         try? await UNUserNotificationCenter.current().add(UNNotificationRequest(
             identifier: "welcome", content: content, trigger: UNTimeIntervalNotificationTrigger(timeInterval: 4, repeats: false)))
     }
@@ -379,7 +379,16 @@ enum HabitReminders {
         guard status == .authorized || status == .provisional else { return }
         let starts = UserDefaults.standard.array(forKey: startsKey) as? [Int] ?? []
         let items = plan(sessions: sessions.map(\.day), done: done, trained: trained, minute: minuteOfDay(starts: starts), skipWeekend: streak.atRisk)
-        await remindScan(userId: userId, busy: Set(items.map { LocalDate.string($0.date) }))
+        var busy = Set(items.map { LocalDate.string($0.date) })
+        // Hoy ya has entrenado: hoy no se te dice nada más.
+        if trained.contains(LocalDate.string()) { busy.insert(LocalDate.string()) }
+        if let day = await remindScan(userId: userId, busy: busy) { busy.insert(day) }
+        let ranking = await Friends.shared.ranking, eats = await NutritionAccess.shared.isOn
+        let meal = eats ? WidgetSnapshot.load().meals?.first { ["comida", "almuerzo"].contains($0.name.lowercased()) }?.dish : nil
+        for extra in extras(busy: busy, done: done.count, total: sessions.count, weekendTaken: streak.atRisk, weeks: streak.weeks, ranking: ranking, meal: meal) {
+            guard enabled, !Task.isCancelled else { return }
+            await add(id(extra.date), voice: extra.voice, title: extra.title, body: extra.body, at: extra.date)
+        }
         for item in items {
             let title: String, body: String
             switch item.kind {
@@ -397,16 +406,54 @@ enum HabitReminders {
         #endif
     }
 
-    /// A las cuatro semanas del último escáner, el primer día sin otro aviso.
-    private static func remindScan(userId: UUID, busy: Set<String>) async {
+    struct Extra { let date: Date; let voice: NoticeVoice; let title: String; let body: String }
+
+    /// Lo que da ganas de entrar, solo en los días sin otro aviso (sigue siendo uno al día): el viernes, cómo vas con tus amigos; el
+    /// domingo, tu semana; hasta dos días, qué toca comer (con Plus) y, si dejas de venir, dos veces y sin reproches.
+    static func extras(busy taken: Set<String>, done: Int, total: Int, weekendTaken: Bool, weeks: Int, ranking: [Ranked], meal: String?, now: Date = Date()) -> [Extra] {
+        let cal = Calendar.current, today = cal.startOfDay(for: now)
+        var out: [Extra] = [], meals = 0
+        func at(_ day: Date, _ hour: Int, _ minute: Int = 0) -> Date? { cal.date(bySettingHour: hour, minute: minute, second: 0, of: day).flatMap { $0 > now ? $0 : nil } }
+        let mine = ranking.first(where: \.is_me)?.workouts ?? 0
+        let ahead = ranking.filter { !$0.is_me && $0.workouts > mine }.max { $0.workouts < $1.workouts }
+        /// Lunes = 0. Lo de esta semana (tus días y los de tus amigos) no se cuenta la que viene.
+        let current = (cal.component(.weekday, from: today) + 5) % 7
+        for offset in 0...6 {
+            guard let day = cal.date(byAdding: .day, value: offset, to: today), !taken.contains(LocalDate.string(day)) else { continue }
+            let weekday = (current + offset) % 7, thisWeek = current + offset <= 6
+            if weekendTaken, thisWeek, weekday >= 5 { continue }
+            if weekday == 4, thisWeek, let ahead, let date = at(day, 18, 30) {
+                let days = ahead.workouts == 1 ? "1 día" : "\(ahead.workouts) días"
+                out.append(Extra(date: date, voice: .tortoise, title: "\(ahead.name) va por delante", body: "La última vez que miré llevaba \(days) y tú, \(mine). Hasta el domingo hay tiempo."))
+            } else if weekday == 6, thisWeek, done > 0, let date = at(day, 19) {
+                let streak = weeks > 1 ? " Y ya van \(weeks) semanas seguidas." : ""
+                out.append(done >= total
+                    ? Extra(date: date, voice: .tortoise, title: "Semana redonda", body: "\(total == 1 ? "Tu entreno, hecho" : "Tus \(total) entrenos, hechos").\(streak) Entra a ver lo que has levantado.")
+                    : Extra(date: date, voice: .panther, title: "Tu semana: \(done) de \(total)", body: "Eso ya está en el cuerpo.\(streak) Mira lo que toca el lunes."))
+            } else if let meal, meals < 2, let date = at(day, 13) {
+                meals += 1
+                out.append(Extra(date: date, voice: .panther, title: "Hoy, para comer: \(meal)", body: "Te lo dejo con sus cantidades. Márcalo cuando te lo acabes."))
+            }
+        }
+        // Se rehacen cada vez que abres la app: solo salen si llevas todo ese tiempo sin entrar.
+        for (days, title, body) in [(10, "Tu rutina te está esperando", "Está donde la dejaste, con tus kilos apuntados. Con 20 minutos vale para volver."),
+                                    (21, "¿Empezamos otra vez, suave?", "Menos peso el primer día y ya está. Yo te lo preparo.")] {
+            if let day = cal.date(byAdding: .day, value: days, to: today), let date = at(day, 18) { out.append(Extra(date: date, voice: .panther, title: title, body: body)) }
+        }
+        return out
+    }
+
+    /// A las cuatro semanas del último escáner, el primer día sin otro aviso; devuelve ese día.
+    private static func remindScan(userId: UUID, busy: Set<String>) async -> String? {
         guard let last = await MainActor.run(body: { HomeScanCard.lastDate(userId) }),
-              let due = Calendar.current.date(byAdding: .day, value: 28, to: last) else { return }
+              let due = Calendar.current.date(byAdding: .day, value: 28, to: last) else { return nil }
         for offset in 0...6 {
             guard let day = Calendar.current.date(byAdding: .day, value: offset, to: Date()), !busy.contains(LocalDate.string(day)),
                   let at = Calendar.current.date(bySettingHour: 11, minute: 0, second: 0, of: day), at > Date(), at >= due else { continue }
             await add(id(at), title: "A ver, que te mire", body: "Han pasado cuatro semanas. Hazte la foto y te digo qué ha cambiado.", at: at)
-            return
+            return LocalDate.string(at)
         }
+        return nil
     }
 
     /// La última marca del primer ejercicio de la sesión; sin historial, una frase neutra.

@@ -57,7 +57,7 @@ export const HELP_TOPICS: readonly HelpTopic[] = [
   { id: "sugerencias", question: "¿Cómo os digo una idea?", keys: ["suger", "idea para", "una idea", "propon", "feedback", "opinion", "quej", "no funciona", "algo falla", "un fallo", "un error"],
     answer: "En Ajustes, «Sugerencias». Escríbelo como te salga: lo leemos todo.", steps: [] },
   { id: "avisos", question: "¿Me avisas para entrenar?", keys: ["avis", "notific", "recordat", "recuerd", "alarma"],
-    answer: "En el iPhone, sí: si te toca entrenar o descansar. En Ajustes, «Privacidad y mis datos», las enciendes o las apagas.", steps: ["Yo te aviso"] },
+    answer: "En el iPhone, sí: si te toca entrenar o descansar, y cómo va tu semana. En Ajustes, «Privacidad y mis datos», las enciendes o las apagas.", steps: ["Yo te aviso"] },
   { id: "ajustes", question: "¿Cómo cambio mi objetivo?", keys: ["objetivo", "ajustes", "configur", "dias a la semana", "dias por semana", "cuantos dias", "perfil", "mi nombre", "altura", "mi peso", "peso corporal", "cuanto peso yo", "modo oscuro", "modo claro", "apariencia", "icono", "contrasena", "perder peso", "ganar musculo", "material", "lesion"],
     answer: "En Ajustes: toca tu foto, arriba en Hoy. Ahí cambias objetivo, días, peso, aspecto y contraseña.", steps: ["Todo se cambia en Ajustes"] },
   { id: "comida", question: "¿Qué tengo que comer?", keys: ["comer", "comida", "como hoy", "nutricion", "dieta", "caloria", "proteina", "macro", "alerg", "receta", "desayun", "cena", "menu"],

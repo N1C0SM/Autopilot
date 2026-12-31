@@ -97,13 +97,11 @@ enum Haptics {
     static func play(_ id: String) {
         stop()
         guard id != "ninguno", let name = file(id), let next = try? AVAudioPlayer(contentsOf: folder.appendingPathComponent(name)) else { return }
-        #if os(iOS)
-        try? AVAudioSession.sharedInstance().setCategory(.playback, options: [.mixWithOthers, .duckOthers])
-        try? AVAudioSession.sharedInstance().setActive(true)
-        #endif
         player = next
-        next.play()
         Task {
+            await session(on: true)
+            guard player === next else { return }
+            next.play()
             try? await Task.sleep(for: .seconds(next.duration + 0.2))
             if player === next { stop() }
         }
@@ -112,8 +110,25 @@ enum Haptics {
     static func stop() {
         guard player != nil else { return }
         player?.stop(); player = nil
+        Task { await session(on: false) }
+    }
+
+    /// Encender y apagar el audio puede tardar: en su propia cola, en orden, y nunca en el hilo de la pantalla.
+    private static let audioQueue = DispatchQueue(label: "app.autopilotplan.audio", qos: .userInitiated)
+    private static func session(on: Bool) async {
         #if os(iOS)
-        try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
+        await withCheckedContinuation { (done: CheckedContinuation<Void, Never>) in
+            audioQueue.async {
+                let audio = AVAudioSession.sharedInstance()
+                if on {
+                    try? audio.setCategory(.playback, options: [.mixWithOthers, .duckOthers])
+                    try? audio.setActive(true)
+                } else {
+                    try? audio.setActive(false, options: .notifyOthersOnDeactivation)
+                }
+                done.resume()
+            }
+        }
         #endif
     }
 

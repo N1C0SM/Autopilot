@@ -545,7 +545,7 @@ struct AccountView: View {
     private var noticesSection: some View {
         group("Notificaciones") {
             #if os(iOS)
-            toggleRow("Avisarme de entrenar", "Solo si tienes una sesión pendiente o tu racha peligra. Y en tu día libre, que descanses.",
+            toggleRow("Recibir notificaciones", "Tus entrenos, tu descanso, tu racha y cómo va tu semana. Una al día, como mucho.",
                       Binding(get: { trainingReminders }, set: { setTrainingReminders($0) }))
             if noticesBlocked {
                 Button {
