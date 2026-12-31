@@ -11,6 +11,8 @@ import type { DayPlan, GymExerciseEntry } from "@/shared/types/training";
 import { ExerciseThumb } from "@/app/components/ExerciseMedia";
 import { useExerciseImage } from "@/shared/lib/exerciseLightMedia";
 import { COMMUNITY_ROUTINES } from "@/shared/lib/communityRoutines";
+import { publishProblems } from "@/shared/lib/publishRules";
+import { fetchRoutineLimits } from "@/shared/lib/routineRules";
 import { twinRoutine } from "@/shared/lib/routineShares";
 import { authorLine } from "@/shared/lib/communityPublishing";
 import { cn } from "@/shared/lib/utils";
@@ -64,11 +66,14 @@ const CommunityRoutines = ({ userId, own = [], onApplied, onSaved }: {
   const loadTemplates = useCallback(async () => {
     // Manda la tabla (Admin → Rutinas); los programas de la casa solo cubren que no exista, esté vacía o falle la red.
     let plain: Template[] | null = null;
+    const rules = fetchRoutineLimits().catch(() => null);
     for (const columns of ["id,name,description,days,cover_url,author_name", "id,name,description,days,cover_url", "id,name,description,days"]) {
       const { data, error } = await templateDb.from("routine_templates").select(columns).eq("is_public", true).order("name");
       if (!error) { plain = data; break; }
     }
-    setTemplates(plain?.length ? plain : COMMUNITY_ROUTINES);
+    // Sin excepciones: lo que no cumple las reglas de Admin no sale, sea de quien sea.
+    const now = await rules;
+    setTemplates((plain?.length ? plain : COMMUNITY_ROUTINES).filter((item) => !now?.live || publishProblems(item.name, item.days, now.limits).length === 0));
     setLoading(false);
   }, []);
   useEffect(() => { void loadTemplates(); }, [loadTemplates]);

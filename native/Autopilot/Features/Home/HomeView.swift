@@ -327,7 +327,7 @@ struct HomeView: View {
                 guard !Task.isCancelled else { return }
                 withAnimation(Self.daySlide) { selectedDate = day.key }
                 // Al acabar el deslizamiento, la vecina vuelve a ser ella misma. No retrasa nada: ya se ve el día elegido.
-                try? await Task.sleep(for: .milliseconds(400))
+                try? await Task.sleep(for: .milliseconds(560))
                 guard !Task.isCancelled else { return }
                 dayJump = nil
             }
@@ -448,7 +448,7 @@ struct HomeView: View {
         }
     }
 
-    private static let daySlide = Animation.smooth(duration: 0.35)
+    private static let daySlide = Animation.smooth(duration: 0.5)
 
     /// La página que toca: durante un salto, la vecina del destino hasta que empieza a deslizarse.
     private var pagerKey: String {
@@ -471,7 +471,7 @@ struct HomeView: View {
                         .containerRelativeFrame(.horizontal)
                         // Al deslizar, la que se va se encoge y se apaga con el dedo, y la que llega crece.
                         .scrollTransition(.interactive, axis: .horizontal) { [reduceMotion] view, phase in
-                            view.scaleEffect(reduceMotion ? 1 : 1 - abs(phase.value) * 0.08).opacity(1 - abs(phase.value) * 0.35)
+                            view.scaleEffect(reduceMotion ? 1 : 1 - abs(phase.value) * 0.05).opacity(1 - abs(phase.value) * 0.25)
                         }
                         .accessibilityHidden(day.key != selected.key)
                 }

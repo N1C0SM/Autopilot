@@ -32,7 +32,7 @@ type TemplateDef = {
 const TEMPLATES: TemplateDef[] = [
   {
     name: "scan-diagnosis",
-    label: "Scan Diagnosis (resultado del AI scan)",
+    label: "Resultado del escáner",
     placeholders: ["name", "headline", "summary", "monthsWithPlan", "monthsWithoutPlan", "SCAN_IMAGE_URL", "cardImageUrl", "photoUrl", "reportUrl"],
     sampleData: {
       name: "Nico",
@@ -56,7 +56,7 @@ const TEMPLATES: TemplateDef[] = [
   },
   {
     name: "mini-plan",
-    label: "Mini Plan (plan gratis post-onboarding)",
+    label: "Plan gratis",
     placeholders: ["insight", "mistake", "action", "ctaUrl"],
     sampleData: {
       insight: "Tu mayor bloqueo es la constancia, no el plan.",
@@ -67,7 +67,7 @@ const TEMPLATES: TemplateDef[] = [
   },
   {
     name: "payment-reminder",
-    label: "Payment Reminder (recordatorio de pago)",
+    label: "Recordatorio de pago",
     placeholders: ["name", "customMessage", "checkoutUrl"],
     sampleData: {
       name: "Nico",
@@ -77,7 +77,7 @@ const TEMPLATES: TemplateDef[] = [
   },
   {
     name: "renewal-no-answer",
-    label: "Renovación sin respuesta (Transformación 12 semanas)",
+    label: "Renovación sin respuesta",
     placeholders: ["name", "cycleEndDate", "manageUrl"],
     sampleData: {
       name: "Nico",
@@ -426,13 +426,13 @@ export default function EmailTemplatesEditor() {
             id="email-template"
             value={selected}
             onChange={(e) => { void hapticSelection(); setSelected(e.target.value); }}
-            className="field w-full"
+            className="field w-full min-w-0 truncate"
           >
             {TEMPLATES.map(t => <option key={t.name} value={t.name}>{t.label}</option>)}
           </select>
           <div className="mt-4 space-y-2">
             <p className="type-footnote text-muted-foreground">Variables disponibles. Pulsa una para insertarla en el editor.</p>
-            <div className="flex flex-wrap gap-2">
+            <div className="-mx-4 flex gap-2 overflow-x-auto px-4 py-1.5 [scrollbar-width:none]">
               {current.placeholders.map(p => {
                 const raw = current.sampleData?.[p];
                 const val = raw === undefined || raw === null ? "—" : String(raw);
@@ -445,7 +445,7 @@ export default function EmailTemplatesEditor() {
                     onClick={() => { void hapticTap(); insertVariable(p); }}
                     title={`Insertar {{${p}}} — valor actual: ${val}`}
                     aria-label={`Insertar {{${p}}}, valor actual: ${val}`}
-                    className="relative inline-flex h-[34px] max-w-full items-center gap-2 rounded-full bg-secondary px-3 type-footnote transition-colors active:bg-accent before:absolute before:inset-x-0 before:-inset-y-[5px] before:content-['']"
+                    className="relative inline-flex h-[34px] max-w-[80%] shrink-0 items-center gap-2 rounded-full bg-secondary px-3 type-footnote transition-colors active:bg-accent before:absolute before:inset-x-0 before:-inset-y-[5px] before:content-['']"
                   >
                     <code className="shrink-0 font-mono">{`{{${p}}}`}</code>
                     <span className="min-w-0 truncate text-muted-foreground">{display}</span>

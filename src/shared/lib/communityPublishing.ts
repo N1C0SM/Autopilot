@@ -21,6 +21,7 @@ export async function fetchCommunityStatus(client: Client): Promise<CommunitySta
 const REASONS: Record<string, string> = {
   name_required: "Pon tu nombre en Ajustes para publicarla: es el autor que se verá.",
   too_many: "Ya tienes 10 rutinas publicadas. Quita alguna para publicar otra.",
+  rules_broken: "No cumple las reglas de la Comunidad: revisa las series de cada sesión.",
   invalid_routine: "Cada sesión necesita al menos un ejercicio para publicarla.",
 };
 export const publishError = (message?: string) => {

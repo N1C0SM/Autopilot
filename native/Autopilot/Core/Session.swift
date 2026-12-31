@@ -98,7 +98,7 @@ final class SessionModel: ObservableObject {
                 return true
             }
             return false
-        case .expired, .wrong:
+        case .expired, .wrong, .gone:
             return false
         }
     }
@@ -243,8 +243,10 @@ final class SessionModel: ObservableObject {
     }
 
     func signOut() async {
+        // La cuenta se lee antes: al cerrar la sesión ya no se sabe cuál era y su tarjeta se quedaba en «¿Quién entrena?».
+        let leaving = userIdString
         try? await Backend.client.auth.signOut(scope: .local)
-        if let id = userIdString { accounts.forget(id) }
+        if let leaving { accounts.forget(leaving) }
         // Nada de la persona que sale se queda en el disco del aparato.
         Snapshots.clear()
         HabitReminders.clear()

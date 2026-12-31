@@ -9,7 +9,8 @@ import { supabase } from "@/shared/integrations/supabase/client";
 import { hapticNotify, hapticTap } from "@/shared/lib/native";
 import { useLightMedia } from "@/shared/lib/exerciseLightMedia";
 import { COMMUNITY_ROUTINES, withoutAnimation, type CommunityRoutine } from "@/shared/lib/communityRoutines";
-import { publishProblems, REVIEW_REASONS } from "@/shared/lib/publishRules";
+import { limitsLine, publishProblems, REVIEW_REASONS } from "@/shared/lib/publishRules";
+import { useRoutineLimits } from "@/shared/lib/routineRules";
 import RoutineEditor from "@/app/components/dashboard/RoutineEditor";
 import type { RoutineSessionDraft } from "@/shared/lib/customRoutines";
 import type { DayPlan } from "@/shared/types/training";
@@ -35,6 +36,12 @@ const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one :
  */
 const AdminRoutines = () => {
   const { map } = useLightMedia();
+  const limits = useRoutineLimits();
+  /** Todo lo que impide que salga en Comunidad: las reglas y las animaciones que faltan. */
+  const blockers = (name: string, days: DayPlan[]) => {
+    const missing = withoutAnimation(days, map);
+    return [...publishProblems(name, days, limits), ...(missing.length ? [`Sin animación: ${missing.join(", ")}.`] : [])];
+  };
   const [items, setItems] = useState<Template[] | null>(null);
   const [failed, setFailed] = useState(false);
   const [editing, setEditing] = useState<Template | null>(null);
@@ -79,9 +86,9 @@ const AdminRoutines = () => {
       day: session.day, type: "gimnasio", routine_name: name, day_title: session.title || null, custom: true, exercises: session.exercises,
       muscle_focus: [...new Set(session.exercises.map((exercise) => exercise.muscle_group).filter(Boolean))].join(", "),
     }) as unknown as DayPlan);
-    const missing = withoutAnimation(days, map);
-    return store({ ...editing, name, days, description: about.trim() || null, cover_url: cover, is_public: editing.is_public && missing.length === 0 },
-      missing.length ? `Guardada en borrador: falta la animación de ${missing.join(", ")}` : `«${name}» guardada`);
+    const wrong = blockers(name, days);
+    return store({ ...editing, name, days, description: about.trim() || null, cover_url: cover, is_public: editing.is_public && wrong.length === 0 },
+      wrong.length ? `Guardada en borrador. ${wrong.join(" ")}` : `«${name}» guardada`);
   };
 
   const upload = async (file: File | undefined) => {
@@ -117,8 +124,7 @@ const AdminRoutines = () => {
   const startReview = (item: Template, accept: boolean) => { void hapticTap(); setNote(""); setReview({ item, accept }); };
 
   const row = (item: Template) => {
-    const missing = withoutAnimation(item.days, map);
-    const doubts = item.in_review ? publishProblems(item.name, item.days) : [];
+    const wrong = blockers(item.name, item.days);
     const count = item.days.reduce((total, day) => total + (day.exercises?.length ?? 0), 0);
     return (
       <li key={item.id} className="flex items-center gap-3 py-3 pl-4 pr-2">
@@ -130,8 +136,8 @@ const AdminRoutines = () => {
             <span className="block type-headline">{item.name}</span>
             <span className="block type-footnote tabular-nums text-muted-foreground">{plural(item.days.length, "sesión", "sesiones")} · {plural(count, "ejercicio", "ejercicios")}</span>
             {item.author_name && <span className="block type-footnote text-muted-foreground">Por {item.author_name}</span>}
-            {missing.length > 0 && <span className="block type-footnote text-destructive">Sin animación: {missing.join(", ")}</span>}
-            {doubts.map((doubt) => <span key={doubt} className="block type-footnote text-destructive">{doubt}</span>)}
+            {item.is_public && wrong.length > 0 && <span className="block type-footnote font-semibold text-destructive">No sale en Comunidad hasta arreglarla.</span>}
+            {wrong.map((doubt) => <span key={doubt} className="block type-footnote text-destructive">{doubt}</span>)}
           </span>
         </button>
         <DropdownMenu>
@@ -139,11 +145,11 @@ const AdminRoutines = () => {
           <DropdownMenuContent align="end">
             <DropdownMenuItem onSelect={() => open(item)}>Editar</DropdownMenuItem>
             {item.in_review ? <>
-              <DropdownMenuItem disabled={missing.length > 0} onSelect={() => startReview(item, true)}>Aceptar</DropdownMenuItem>
+              <DropdownMenuItem disabled={wrong.length > 0} onSelect={() => startReview(item, true)}>Aceptar</DropdownMenuItem>
               <DropdownMenuItem onSelect={() => startReview(item, false)}>Rechazar</DropdownMenuItem>
             </> : item.is_public
               ? <DropdownMenuItem onSelect={() => void store({ ...item, is_public: false }, `«${item.name}» ha pasado a borrador`)}>Pasar a borrador</DropdownMenuItem>
-              : <DropdownMenuItem disabled={missing.length > 0} onSelect={() => void store({ ...item, is_public: true }, `«${item.name}» ya está en Comunidad`)}>Publicar en Comunidad</DropdownMenuItem>}
+              : <DropdownMenuItem disabled={wrong.length > 0} onSelect={() => void store({ ...item, is_public: true }, `«${item.name}» ya está en Comunidad`)}>Publicar en Comunidad</DropdownMenuItem>}
             <DropdownMenuItem className="text-destructive" onSelect={() => setDeleting(item)}>Eliminar</DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>
@@ -161,7 +167,8 @@ const AdminRoutines = () => {
   return (
     <div className="mx-auto max-w-[680px] space-y-6">
       <div className="space-y-3">
-        <p className="type-subhead text-muted-foreground">Las rutinas de Comunidad. En borrador solo las ves tú; para publicar una, todos sus ejercicios necesitan animación.</p>
+        <p className="type-subhead text-muted-foreground">Las rutinas de Comunidad. En borrador solo las ves tú; para publicar una, tuya o de cualquiera, tiene que cumplir tus reglas.</p>
+        <p className="type-footnote text-muted-foreground">{limitsLine(limits)} Un nombre que encaje con sus ejercicios y todos con animación.</p>
         <Button type="button" variant="hero" disabled={!items} onClick={() => open(blank())}>Nueva rutina</Button>
       </div>
       {failed

@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Check, Plus } from "lucide-react";
 import { toast } from "sonner";
 import { ListGroup, ListRow } from "@/shared/components/ui/list";
-import { forgetAccount, listAccounts, prepareAnotherAccount, switchToAccount, type SavedAccount } from "@/shared/lib/accounts";
+import { forgetAccount, listAccounts, openAccountPicker, prepareAnotherAccount, switchToAccount, type SavedAccount } from "@/shared/lib/accounts";
 import { supportsMultipleAccounts } from "@/shared/lib/platform";
 import { clearAnonScanId } from "@/shared/lib/scanAttribution";
 import { clearPendingScanContext } from "@/shared/lib/pendingScan";
@@ -30,14 +30,16 @@ export default function AccountSwitcher({ currentId }: { currentId: string }) {
   const switchTo = async (account: SavedAccount) => {
     if (busy || account.id === currentId) return;
     void hapticSelection();
+    if (account.expired) { openAccountPicker(account.id); return; }
     setBusy(true);
     clearSharedDrafts();
-    const result = account.expired ? "expired" : await switchToAccount(account.id);
+    const result = await switchToAccount(account.id);
     if (result === "ok") { window.location.assign("/dashboard"); return; }
     setBusy(false);
     if (result === "offline") { toast.error("Sin conexión. Inténtalo de nuevo cuando vuelvas a tener internet."); return; }
-    await prepareAnotherAccount();
-    window.location.assign(`/login?email=${encodeURIComponent(account.email)}`);
+    setAccounts(listAccounts());
+    if (result === "gone") { toast.error("Esa cuenta ya no existe. La hemos quitado."); return; }
+    openAccountPicker(account.id);
   };
 
   const addAccount = async () => {

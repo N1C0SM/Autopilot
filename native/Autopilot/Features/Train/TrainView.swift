@@ -420,7 +420,7 @@ struct TrainView: View {
     private func publishRoutine(_ key: String) async {
         let days = sessions(key)
         guard let first = days.first else { return }
-        let problems = PublishRules.problems(name: CustomRoutines.name(first), days: days)
+        let problems = PublishRules.problems(name: CustomRoutines.name(first), days: days, limits: await RoutineLimits.load())
         if !problems.isEmpty { Haptics.warning(); communityFailure = "Antes de publicarla: " + problems.joined(separator: " "); return }
         let missing = RoutineTemplate(id: UUID(), name: "", description: nil, days: days).withoutAnimation
         if !missing.isEmpty {

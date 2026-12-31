@@ -87,6 +87,7 @@ struct AdminUserFullDetail: View {
         defer { deleting = false }
         do {
             try await Backend.client.functions.invoke("admin-delete-user", options: .init(body: ["target_user_id": userId]))
+            AccountStore.shared.forget(userId.lowercased())
             Haptics.success()
             dismiss()
         } catch {

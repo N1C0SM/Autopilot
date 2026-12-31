@@ -16,7 +16,8 @@ struct SavedAccount: Codable, Identifiable, Equatable {
     var requirePassword: Bool = false
 }
 
-enum SwitchResult { case ok, offline, expired, wrong }
+/// `gone`: la cuenta ya no existe (se eliminó desde otro sitio).
+enum SwitchResult { case ok, offline, expired, wrong, gone }
 
 @MainActor
 final class AccountStore: ObservableObject {
@@ -201,6 +202,8 @@ final class AccountStore: ObservableObject {
             }
             // Solo un fallo real de red es "sin conexión"; cualquier otro rechazo pide volver a entrar.
             if Self.isNetworkError(error) { return .offline }
+            // La cuenta se eliminó desde otro sitio: su tarjeta desaparece.
+            if String(describing: error).contains("user_not_found") { forget(id); return .gone }
             markExpired(id)
             return .expired
         }

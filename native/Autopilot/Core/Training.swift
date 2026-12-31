@@ -382,6 +382,7 @@ struct CommunityStatus: Decodable {
             if text.contains("duplicate_routine") { return (nil, "Ya hay una igual en la comunidad.") }
             if text.contains("name_required") { return (nil, nameNeeded) }
             if text.contains("too_many") { return (nil, "Ya tienes 10 rutinas publicadas. Quita alguna para publicar otra.") }
+            if text.contains("rules_broken") { return (nil, "No cumple las reglas de la Comunidad: revisa las series de cada sesión.") }
             if text.contains("invalid_routine") { return (nil, "Cada sesión necesita al menos un ejercicio para publicarla.") }
             return (nil, "No se pudo publicar. Comprueba la conexión e inténtalo de nuevo.")
         }
@@ -394,8 +395,68 @@ struct CommunityStatus: Decodable {
     static let nameNeeded = "Pon tu nombre en Ajustes para publicarla: es el autor que se verá."
 }
 
-/// Lo que tiene que cumplir una rutina para publicarse en la Comunidad: nombres que digan algo y ejercicios que
-/// encajen con ellos (`publishRules.ts` en la web; mismos textos y mismas reglas, cambiar las dos a la vez).
+/// Los límites de Admin → Reglas que se pueden medir en una rutina (`RoutineLimits` y `routineRules.ts` en la web).
+struct RoutineLimits {
+    var sets = 12...20, series = 2...5, reps = 4...25, rest = 45...180
+    /// Los sirve la base: solo entonces se esconde en Comunidad lo que no las cumple.
+    var live = false
+
+    init() {}
+
+    init(row: [String: AnyJSON], live: Bool) {
+        func int(_ key: String, _ base: Int) -> Int {
+            switch row[key] { case .integer(let i) where i > 0: i; case .double(let d) where d > 0: Int(d); default: base }
+        }
+        func text(_ key: String, _ base: String) -> String { if case .string(let s) = row[key] { return s }; return base }
+        func range(_ values: [Int], _ base: ClosedRange<Int>) -> ClosedRange<Int> { values.isEmpty ? base : values.min()!...values.max()! }
+        let low = int("min_sets_per_session", 12)
+        sets = low...max(low, int("max_sets_per_session", 20))
+        let least = min(int("series_p1_min", 3), int("series_p2_min", 3), int("series_p3_min", 2))
+        series = least...max(least, int("series_p1_max", 5), int("series_p2_max", 4), int("series_p3_max", 3))
+        reps = range([text("reps_fuerza", "4-8"), text("reps_hipertrofia", "8-15"), text("reps_resistencia", "15-25")].flatMap(Self.digits), reps)
+        rest = range([text("rest_fuerza", "180s"), text("rest_hipertrofia", "90s"), text("rest_resistencia", "45s")].compactMap(Self.seconds), rest)
+        self.live = live
+    }
+
+    static func digits(_ text: String) -> [Int] { text.split { !("0"..."9").contains($0) }.compactMap { Int($0) } }
+    /// Segundos de «90s» o «2 min»; nil si no se entiende.
+    static func seconds(_ text: String) -> Int? {
+        let n = digits(text)
+        return n.count == 1 ? n[0] * (text.lowercased().contains("min") ? 60 : 1) : nil
+    }
+
+    static func load() async -> RoutineLimits {
+        if let row: [String: AnyJSON] = try? await Backend.client.rpc("get_routine_rules").execute().value { return RoutineLimits(row: row, live: true) }
+        // Sin la función todavía: el admin puede leer la tabla; los demás, los valores de partida del motor.
+        let rows: [[String: AnyJSON]]? = try? await Backend.client.from("training_rules").select().limit(1).execute().value
+        return RoutineLimits(row: rows?.first ?? [:], live: false)
+    }
+
+    var line: String {
+        "De \(sets.lowerBound) a \(sets.upperBound) series por sesión, de \(series.lowerBound) a \(series.upperBound) por ejercicio, de \(reps.lowerBound) a \(reps.upperBound) repeticiones y de \(rest.lowerBound) a \(rest.upperBound) s de descanso."
+    }
+
+    func problems(_ label: String, _ exercises: [GymExercise]) -> [String] {
+        var out: [String] = []
+        let total = exercises.reduce(0) { $0 + $1.series }
+        func who(_ list: [GymExercise]) -> String { list.map(\.name).joined(separator: ", ") }
+        if !sets.contains(total) { out.append("«\(label)» suma \(total) series: entre \(sets.lowerBound) y \(sets.upperBound) por sesión.") }
+        let badSeries = exercises.filter { !series.contains($0.series) }
+        if !badSeries.isEmpty { out.append("En «\(label)», entre \(series.lowerBound) y \(series.upperBound) series por ejercicio: \(who(badSeries)).") }
+        // Lo que va por tiempo («30s») o «al fallo» no se mide en repeticiones.
+        let badReps = exercises.filter { e in
+            let text = "\(e.reps)"
+            return !text.contains(where: \.isLetter) && Self.digits(text).contains { !reps.contains($0) }
+        }
+        if !badReps.isEmpty { out.append("En «\(label)», entre \(reps.lowerBound) y \(reps.upperBound) repeticiones: \(who(badReps)).") }
+        let badRest = exercises.filter { e in Self.seconds("\(e.rest)").map { !rest.contains($0) } ?? false }
+        if !badRest.isEmpty { out.append("En «\(label)», entre \(rest.lowerBound) y \(rest.upperBound) s de descanso: \(who(badRest)).") }
+        return out
+    }
+}
+
+/// Lo que tiene que cumplir una rutina para estar en la Comunidad, sea de Autopilot o de cualquiera: los límites de
+/// Admin → Reglas, nombres que digan algo y ejercicios que encajen con ellos (`publishRules.ts` en la web; mismos textos y mismas reglas, cambiar las dos a la vez).
 enum PublishRules {
     private static let acronyms = ["ppl", "ul", "fb", "hiit", "hit", "wod", "emom", "amrap", "gvt", "rpe"]
     private static let empty = ["hola", "test", "prueba", "pruebas", "rutina", "mi rutina", "nueva rutina", "sin nombre", "sesion", "entreno", "ejercicio", "dia", "nombre", "xd", "jaja", "nada", "ojo"]
@@ -450,7 +511,7 @@ enum PublishRules {
     }
 
     /// Lo que falta para poder publicarla, dicho para arreglarlo; vacío si está lista.
-    static func problems(name: String, days: [DayPlan]) -> [String] {
+    static func problems(name: String, days: [DayPlan], limits: RoutineLimits) -> [String] {
         var out: [String] = []
         let lower = name.lowercased()
         if isEmptyName(name) { out.append("Ponle un nombre que diga qué es, como «Torso y pierna» o «Push de fuerza».") }
@@ -463,7 +524,7 @@ enum PublishRules {
             if exercises.count < 3 { out.append("«\(label)» necesita al menos 3 ejercicios.") }
             var seen: Set<String> = []
             if let twice = exercises.first(where: { !seen.insert(plain($0.name)).inserted }) { out.append("«\(label)» repite \(twice.name).") }
-            if exercises.contains(where: { !(1...10).contains($0.series) }) { out.append("En «\(label)», entre 1 y 10 series por ejercicio.") }
+            out += limits.problems(label, exercises)
             if !title.isEmpty, let wrong = mismatch(title, exercises) { out.append(wrong) }
         }
         if !isEmptyName(name), let wrong = mismatch(name, days.flatMap { $0.exercises ?? [] }), !out.contains(wrong) { out.append(wrong) }
@@ -1174,6 +1235,7 @@ enum TrainingRepo {
     /// Rutinas predefinidas (plantillas comunes a todos los usuarios), leídas de `routine_templates`.
     static func routineTemplates() async -> [RoutineTemplate] {
         // Con autor y portada; si una columna aún no existe en la base, se lee sin ella (nunca se pierde la lista).
+        async let rules = RoutineLimits.load()
         var rows: [RoutineTemplate]?
         for columns in ["id, name, description, days, cover_url, author_name", "id, name, description, days, cover_url", "id, name, description, days"] where rows == nil {
             rows = try? await Backend.client.from("routine_templates")
@@ -1181,7 +1243,9 @@ enum TrainingRepo {
         }
         // Manda la tabla (Admin → Rutinas); los programas de la app solo cubren que no exista, esté vacía o falle la red.
         let stored = rows ?? []
-        return stored.isEmpty ? Self.builtinTemplates : stored
+        // Sin excepciones: lo que no cumple las reglas de Admin no sale, sea de quien sea.
+        let limits = await rules
+        return (stored.isEmpty ? Self.builtinTemplates : stored).filter { !limits.live || PublishRules.problems(name: $0.name, days: $0.days, limits: limits).isEmpty }
     }
 
     /// Todas, también los borradores (solo admin, por RLS); `nil` si la tabla no responde.
@@ -1248,18 +1312,18 @@ enum TrainingRepo {
         ex("Press inclinado con mancuernas", "Pecho", 3, "8-10", "90s"),
         ex("Elevación lateral con mancuernas", "Hombros", 3, "10-12", "60s"),
         ex("Elevación lateral unilateral en polea", "Hombros", 3, "12-15", "60s"),
-        ex("Aperturas en polea", "Pecho", 3, "12-15", "60s"),
+        ex("Aperturas en polea", "Pecho", 2, "12-15", "60s"),
         ex("Extensión de tríceps en polea", "Tríceps", 3, "10-12", "60s"),
-        ex("Extensión de tríceps por encima de la cabeza", "Tríceps", 3, "10-12", "60s"),
+        ex("Extensión de tríceps por encima de la cabeza", "Tríceps", 2, "10-12", "60s"),
     ]
     private static let pull: [GymExercise] = [
         ex("Jalón al pecho", "Espalda", 4, "8-10", "120s"),
         ex("Remo en máquina", "Espalda", 3, "8-10", "90s"),
         ex("Remo unilateral en polea", "Espalda", 3, "10-12", "90s"),
         ex("Pullover en polea", "Espalda", 3, "12-15", "60s"),
-        ex("Pájaros en máquina", "Hombros", 3, "12-15", "60s"),
+        ex("Pájaros en máquina", "Hombros", 2, "12-15", "60s"),
         ex("Curl de bíceps en polea", "Bíceps", 3, "10-12", "60s"),
-        ex("Curl martillo", "Bíceps", 3, "10-12", "60s"),
+        ex("Curl martillo", "Bíceps", 2, "10-12", "60s"),
     ]
     private static let legs: [GymExercise] = [
         ex("Prensa", "Piernas", 4, "6-8", "180s"),
@@ -1271,7 +1335,7 @@ enum TrainingRepo {
     ]
     private static let upperA: [GymExercise] = [
         ex("Press banca", "Pecho", 4, "6-8", "120s"),
-        ex("Jalón al pecho", "Espalda", 4, "8-10", "120s"),
+        ex("Jalón al pecho", "Espalda", 3, "8-10", "120s"),
         ex("Press inclinado con mancuernas", "Pecho", 3, "8-10", "90s"),
         ex("Remo unilateral en polea", "Espalda", 3, "10-12", "90s"),
         ex("Elevación lateral unilateral en polea", "Hombros", 3, "12-15", "60s"),
@@ -1290,9 +1354,9 @@ enum TrainingRepo {
         ex("Remo en máquina", "Espalda", 4, "8-10", "90s"),
         ex("Press inclinado en máquina", "Pecho", 3, "10-12", "90s"),
         ex("Pullover en polea", "Espalda", 3, "12-15", "60s"),
-        ex("Pájaros en polea", "Hombros", 3, "12-15", "60s"),
-        ex("Curl martillo", "Bíceps", 3, "10-12", "60s"),
-        ex("Extensión de tríceps por encima de la cabeza", "Tríceps", 3, "10-12", "60s"),
+        ex("Pájaros en polea", "Hombros", 2, "12-15", "60s"),
+        ex("Curl martillo", "Bíceps", 2, "10-12", "60s"),
+        ex("Extensión de tríceps por encima de la cabeza", "Tríceps", 2, "10-12", "60s"),
     ]
     private static let lowerB: [GymExercise] = [
         ex("Hip thrust", "Glúteos", 4, "8-10", "120s"),
@@ -1357,9 +1421,9 @@ enum TrainingRepo {
                 ex("Aperturas en polea", "Pecho", 3, "12-15", "60s"), ex("Pullover en polea", "Espalda", 3, "12-15", "60s")]),
             day("Martes", "Arnold Split (6 días)", "Hombros y brazos", "Hombros, bíceps y tríceps", [
                 ex("Elevación lateral con mancuernas", "Hombros", 4, "10-12", "60s"), ex("Elevación lateral unilateral en polea", "Hombros", 4, "12-15", "60s"),
-                ex("Pájaros en máquina", "Hombros", 3, "12-15", "60s"), ex("Curl de bíceps en polea", "Bíceps", 3, "10-12", "60s"),
-                ex("Extensión de tríceps en polea", "Tríceps", 3, "10-12", "60s"), ex("Curl martillo", "Bíceps", 3, "10-12", "60s"),
-                ex("Extensión de tríceps por encima de la cabeza", "Tríceps", 3, "10-12", "60s")]),
+                ex("Pájaros en máquina", "Hombros", 2, "12-15", "60s"), ex("Curl de bíceps en polea", "Bíceps", 3, "10-12", "60s"),
+                ex("Extensión de tríceps en polea", "Tríceps", 3, "10-12", "60s"), ex("Curl martillo", "Bíceps", 2, "10-12", "60s"),
+                ex("Extensión de tríceps por encima de la cabeza", "Tríceps", 2, "10-12", "60s")]),
             day("Miércoles", "Arnold Split (6 días)", "Pierna", "Piernas", legs),
             day("Jueves", "Arnold Split (6 días)", "Pecho y espalda", "Pecho y espalda", [
                 ex("Press inclinado en máquina", "Pecho", 4, "8-10", "90s"), ex("Remo unilateral en polea", "Espalda", 4, "8-10", "90s"),

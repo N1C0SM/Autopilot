@@ -1,3 +1,4 @@
+import { forgetAccount } from "@/shared/lib/accounts";
 import { useAuth } from "@/shared/contexts/AuthContext";
 import { generatePlanGuarded } from "@/shared/lib/planShield";
 import { getSportSchedules, getCustomActivities } from "@/shared/lib/availability";
@@ -338,6 +339,7 @@ const UserDetail = ({ profile, onBack, onUpdate, onDelete, restricted = false, i
       return;
     }
     toast.success("Usuario eliminado correctamente");
+    forgetAccount(profile.user_id);
     onDelete?.(profile.user_id);
     onBack();
   };
@@ -1107,6 +1109,7 @@ function StaffDetail({ profile, onBack, onDelete, kind, restricted, deleting, se
       return;
     }
     toast.success(`${kind === "admin" ? "Administrador" : "Entrenador"} eliminado`);
+    forgetAccount(profile.user_id);
     onDelete?.(profile.user_id);
     onBack();
   };

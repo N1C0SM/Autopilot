@@ -365,7 +365,7 @@ const HomeOverview = ({
       if (!moved) return;
       const next = week[selected.index + (dx < 0 ? 1 : -1)];
       if (next && Math.abs(dx) > 60) { selectDay(next, dx); return; }
-      e.currentTarget.style.transition = "transform 0.35s cubic-bezier(0.32, 0.72, 0, 1), opacity 0.35s";
+      e.currentTarget.style.transition = "transform 0.5s cubic-bezier(0.32, 0.72, 0, 1), opacity 0.5s";
       settle(e.currentTarget);
     },
     onTouchCancel: (e: TouchEvent<HTMLDivElement>) => { settle(e.currentTarget); },
@@ -423,7 +423,7 @@ const HomeOverview = ({
           style={slideFrom ? { "--tw-enter-translate-x": `calc(${slideFrom === "right" ? "" : "-1 * "}(100% - ${slideStart}px))` } as CSSProperties : undefined}
           className={cn(
             "touch-pan-y",
-            slideFrom && "day-in animate-in fade-in-50 zoom-in-90 motion-reduce:animate-none",
+            slideFrom && "day-in animate-in fade-in-50 zoom-in-95 motion-reduce:animate-none",
             slideFrom === "right" && "slide-in-from-right-full",
             slideFrom === "left" && "slide-in-from-left-full",
           )}

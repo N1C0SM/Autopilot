@@ -2339,9 +2339,10 @@ describe("paridad web ↔ apps nativas", () => {
     expect(read("native/Autopilot/Features/Train/ActiveWorkout.swift")).toContain("content.sound = RestAlarm.notificationSound");
     const rules = read("src/shared/lib/publishRules.ts"), core = read("native/Autopilot/Core/Training.swift");
     for (const text of ["Ponle un nombre que diga qué es, como «Torso y pierna» o «Push de fuerza».", "necesita al menos 3 ejercicios.", "no encaja: la mayoría de sus ejercicios trabajan otra cosa.", "no tiene ningún ejercicio de ", "un nombre que diga qué se trabaja.",
+      "series por ejercicio: ", " s de descanso: ", " por sesión.", " repeticiones: ",
       "El nombre no dice qué se entrena.", "Los ejercicios no encajan con el nombre.", "Le faltan ejercicios para ser una sesión completa.", "Ya hay una muy parecida en la Comunidad."]) { expect(rules).toContain(text); expect(core).toContain(text); }
     const admin = read("src/app/components/admin/AdminRoutines.tsx"), adminApp = read("native/Autopilot/Features/Admin/AdminExercises.swift");
-    for (const text of ["Le llega un aviso con lo que escribas, para que pueda arreglarla.", "Aceptar y publicar", "Rechazar y avisar", "Por qué no se publica"]) { expect(admin).toContain(text); expect(adminApp).toContain(text); }
+    for (const text of ["Le llega un aviso con lo que escribas, para que pueda arreglarla.", "Aceptar y publicar", "Rechazar y avisar", "Por qué no se publica", "No sale en Comunidad hasta arreglarla."]) { expect(admin).toContain(text); expect(adminApp).toContain(text); }
   });
 
   it("Admin → Biblioteca: el catálogo base se importa, redacta y publica igual en la web y en la app", () => {

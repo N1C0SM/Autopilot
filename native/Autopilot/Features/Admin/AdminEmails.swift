@@ -6,10 +6,10 @@ import Supabase
 /// HTML y vista previa. Guarda en `email_template_overrides`; el diseño por defecto llega de `render-email-template`.
 struct AdminEmailsView: View {
     private static let templates: [(name: String, label: String, placeholders: [String])] = [
-        ("scan-diagnosis", "Scan Diagnosis (resultado del AI scan)", ["name", "headline", "summary", "monthsWithPlan", "monthsWithoutPlan", "SCAN_IMAGE_URL", "cardImageUrl", "photoUrl", "reportUrl"]),
-        ("mini-plan", "Mini Plan (plan gratis post-onboarding)", ["insight", "mistake", "action", "ctaUrl"]),
-        ("payment-reminder", "Payment Reminder (recordatorio de pago)", ["name", "customMessage", "checkoutUrl"]),
-        ("renewal-no-answer", "Renovación sin respuesta (Transformación 12 semanas)", ["name", "cycleEndDate", "manageUrl"]),
+        ("scan-diagnosis", "Resultado del escáner", ["name", "headline", "summary", "monthsWithPlan", "monthsWithoutPlan", "SCAN_IMAGE_URL", "cardImageUrl", "photoUrl", "reportUrl"]),
+        ("mini-plan", "Plan gratis", ["insight", "mistake", "action", "ctaUrl"]),
+        ("payment-reminder", "Recordatorio de pago", ["name", "customMessage", "checkoutUrl"]),
+        ("renewal-no-answer", "Renovación sin respuesta", ["name", "cycleEndDate", "manageUrl"]),
     ]
 
     @State private var selected = "scan-diagnosis"
@@ -70,14 +70,19 @@ struct AdminEmailsView: View {
                     }
                     VStack(alignment: .leading, spacing: 8) {
                         Text("Variables").font(.apFootnote).foregroundStyle(Palette.muted)
-                        FlowRow(spacing: 8) {
-                            ForEach(current.placeholders, id: \.self) { p in
-                                AdminChip(title: "{{\(p)}}", monospaced: true) {
-                                    html += "{{\(p)}}"; Haptics.tap()
+                        // En una sola fila que se desliza hasta el borde de la pantalla.
+                        ScrollView(.horizontal) {
+                            HStack(spacing: 8) {
+                                ForEach(current.placeholders, id: \.self) { p in
+                                    AdminChip(title: "{{\(p)}}", monospaced: true) {
+                                        html += "{{\(p)}}"; Haptics.tap()
+                                    }
+                                    .fixedSize()
+                                    .accessibilityLabel("Insertar la variable \(p)")
                                 }
-                                .accessibilityLabel("Insertar la variable \(p)")
                             }
                         }
+                        .scrollIndicators(.hidden).contentMargins(.horizontal, 20, for: .scrollContent).padding(.horizontal, -20)
                     }
                     VStack(alignment: .leading, spacing: 6) {
                         Text("HTML").font(.apFootnote).foregroundStyle(Palette.muted)

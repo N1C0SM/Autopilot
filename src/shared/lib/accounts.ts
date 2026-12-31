@@ -102,7 +102,7 @@ export function forgetAccount(id: string) {
   if (getDefaultAccountId() === id) setDefaultAccountId(null);
 }
 
-export type SwitchResult = "ok" | "offline" | "expired";
+export type SwitchResult = "ok" | "offline" | "expired" | "gone";
 
 /**
  * Entra en otra cuenta guardada. Las cuentas no caducan solas: sin conexión no se
@@ -121,6 +121,8 @@ export async function switchToAccount(id: string): Promise<SwitchResult> {
     }
     // Solo un fallo real de red es "sin conexión"; cualquier otro rechazo pide volver a entrar.
     if (isNetworkError(error)) return "offline";
+    // La cuenta se eliminó desde otro sitio: su tarjeta desaparece.
+    if ((error as { code?: string } | null)?.code === "user_not_found") { forgetAccount(id); return "gone"; }
     markExpired(id);
     return "expired";
   } catch (e) {
@@ -196,8 +198,9 @@ export async function prepareAnotherAccount() {
 
 /** Abre «¿Quién entrena?» desde cualquier sitio (avatar mantenido, menú del Mac). */
 export const OPEN_ACCOUNT_PICKER = "autopilot:open-account-picker";
-export function openAccountPicker() {
-  window.dispatchEvent(new Event(OPEN_ACCOUNT_PICKER));
+export function openAccountPicker(id?: string) {
+  // Con una cuenta, pide directamente su contraseña (sesión caducada).
+  window.dispatchEvent(new CustomEvent(OPEN_ACCOUNT_PICKER, { detail: id }));
 }
 
 // ── Cuenta predeterminada ──────────────────────────────────────────────

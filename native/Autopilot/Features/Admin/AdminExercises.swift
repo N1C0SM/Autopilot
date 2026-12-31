@@ -1291,7 +1291,15 @@ struct AdminRoutinesView: View {
     @State private var notice: String?
     /// La que se acepta o se rechaza.
     @State private var review: RoutineReview?
+    /// Las reglas de Admin → Reglas: mandan en todas, de Autopilot o de cualquiera.
+    @State private var limits = RoutineLimits()
     @ObservedObject private var media = LightMedia.shared
+
+    /// Todo lo que impide que salga en Comunidad: las reglas y las animaciones que faltan.
+    private func blockers(_ template: RoutineTemplate) -> [String] {
+        let missing = template.withoutAnimation
+        return PublishRules.problems(name: template.name, days: template.days, limits: limits) + (missing.isEmpty ? [] : ["Sin animación: \(missing.joined(separator: ", "))."])
+    }
 
     var body: some View {
         ScrollView {
@@ -1305,7 +1313,7 @@ struct AdminRoutinesView: View {
                 .padding(20)
             } else {
                 VStack(alignment: .leading, spacing: 24) {
-                    AdminPaneHeader("Las rutinas de Comunidad. En borrador solo las ves tú; para publicar una, todos sus ejercicios necesitan animación.") {
+                    AdminPaneHeader("Las rutinas de Comunidad. En borrador solo las ves tú; para publicar una, tuya o de cualquiera, tiene que cumplir tus reglas.\n\n\(limits.line) Un nombre que encaje con sus ejercicios y todos con animación.") {
                         Button("Nueva rutina") { open(RoutineTemplate(id: UUID(), name: "", description: nil, days: [], is_public: false)) }
                             .buttonStyle(.pill).frame(maxWidth: 260)
                     }
@@ -1355,7 +1363,7 @@ struct AdminRoutinesView: View {
     }
 
     private func row(_ template: RoutineTemplate) -> some View {
-        let missing = template.withoutAnimation
+        let wrong = blockers(template)
         let count = template.days.reduce(0) { $0 + ($1.exercises?.count ?? 0) }
         return HStack(spacing: 14) {
             Button { Haptics.tap(); open(template) } label: {
@@ -1366,14 +1374,12 @@ struct AdminRoutinesView: View {
                         Text("\(DayPlan.countLabel(template.days.count, "sesión", "sesiones")) · \(DayPlan.countLabel(count, "ejercicio", "ejercicios"))")
                             .font(.apFootnote.monospacedDigit()).foregroundStyle(Palette.muted)
                         if template.author_name != nil { Text(template.authorLine).font(.apFootnote).foregroundStyle(Palette.muted) }
-                        if !missing.isEmpty {
-                            Text("Sin animación: \(missing.joined(separator: ", "))").font(.apFootnote).foregroundStyle(Palette.destructive)
+                        if !wrong.isEmpty, template.is_public != false {
+                            Text("No sale en Comunidad hasta arreglarla.").font(.apFootnote.weight(.semibold)).foregroundStyle(Palette.destructive)
                                 .fixedSize(horizontal: false, vertical: true)
                         }
-                        if template.in_review == true {
-                            ForEach(PublishRules.problems(name: template.name, days: template.days), id: \.self) { doubt in
-                                Text(doubt).font(.apFootnote).foregroundStyle(Palette.destructive).fixedSize(horizontal: false, vertical: true)
-                            }
+                        ForEach(wrong, id: \.self) { doubt in
+                            Text(doubt).font(.apFootnote).foregroundStyle(Palette.destructive).fixedSize(horizontal: false, vertical: true)
                         }
                     }
                     .multilineTextAlignment(.leading).frame(maxWidth: .infinity, alignment: .leading)
@@ -1384,10 +1390,10 @@ struct AdminRoutinesView: View {
             Menu {
                 Button("Editar", systemImage: "pencil") { open(template) }
                 if template.in_review == true {
-                    Button("Aceptar", systemImage: "checkmark") { review = RoutineReview(template: template, accept: true) }.disabled(!missing.isEmpty)
+                    Button("Aceptar", systemImage: "checkmark") { review = RoutineReview(template: template, accept: true) }.disabled(!wrong.isEmpty)
                     Button("Rechazar", systemImage: "xmark") { review = RoutineReview(template: template, accept: false) }
                 } else if template.is_public == false {
-                    Button("Publicar en Comunidad", systemImage: "person.2") { Task { await publish(template, true) } }.disabled(!missing.isEmpty)
+                    Button("Publicar en Comunidad", systemImage: "person.2") { Task { await publish(template, true) } }.disabled(!wrong.isEmpty)
                 } else {
                     Button("Pasar a borrador", systemImage: "eye.slash") { Task { await publish(template, false) } }
                 }
@@ -1407,7 +1413,9 @@ struct AdminRoutinesView: View {
     private func open(_ template: RoutineTemplate) { about = template.description ?? ""; notice = nil; editing = template }
 
     private func load() async {
+        async let rules = RoutineLimits.load()
         let list = await TrainingRepo.allTemplates()
+        limits = await rules
         failed = list == nil
         items = list ?? items
         fetched = true
@@ -1425,10 +1433,10 @@ struct AdminRoutinesView: View {
             plan.day_title = day.title.nilIfEmpty
             return plan
         }
-        let missing = next.withoutAnimation
-        if !missing.isEmpty { next.is_public = false }
+        let wrong = blockers(next)
+        if !wrong.isEmpty { next.is_public = false }
         guard await TrainingRepo.saveTemplate(next) else { return false }
-        notice = missing.isEmpty ? nil : "«\(name)» se queda en borrador: falta la animación de \(missing.joined(separator: ", "))."
+        notice = wrong.isEmpty ? nil : "«\(name)» se queda en borrador. \(wrong.joined(separator: " "))"
         await load()
         return true
     }

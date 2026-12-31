@@ -28,18 +28,18 @@ const push: Row[] = [
   ["Press inclinado con mancuernas", "Pecho", 3, "8-10", "90s"],
   ["Elevación lateral con mancuernas", "Hombros", 3, "10-12", "60s"],
   ["Elevación lateral unilateral en polea", "Hombros", 3, "12-15", "60s"],
-  ["Aperturas en polea", "Pecho", 3, "12-15", "60s"],
+  ["Aperturas en polea", "Pecho", 2, "12-15", "60s"],
   ["Extensión de tríceps en polea", "Tríceps", 3, "10-12", "60s"],
-  ["Extensión de tríceps por encima de la cabeza", "Tríceps", 3, "10-12", "60s"],
+  ["Extensión de tríceps por encima de la cabeza", "Tríceps", 2, "10-12", "60s"],
 ];
 const pull: Row[] = [
   ["Jalón al pecho", "Espalda", 4, "8-10", "120s"],
   ["Remo en máquina", "Espalda", 3, "8-10", "90s"],
   ["Remo unilateral en polea", "Espalda", 3, "10-12", "90s"],
   ["Pullover en polea", "Espalda", 3, "12-15", "60s"],
-  ["Pájaros en máquina", "Hombros", 3, "12-15", "60s"],
+  ["Pájaros en máquina", "Hombros", 2, "12-15", "60s"],
   ["Curl de bíceps en polea", "Bíceps", 3, "10-12", "60s"],
-  ["Curl martillo", "Bíceps", 3, "10-12", "60s"],
+  ["Curl martillo", "Bíceps", 2, "10-12", "60s"],
 ];
 const legs: Row[] = [
   ["Prensa", "Piernas", 4, "6-8", "180s"],
@@ -51,7 +51,7 @@ const legs: Row[] = [
 ];
 const upperA: Row[] = [
   ["Press banca", "Pecho", 4, "6-8", "120s"],
-  ["Jalón al pecho", "Espalda", 4, "8-10", "120s"],
+  ["Jalón al pecho", "Espalda", 3, "8-10", "120s"],
   ["Press inclinado con mancuernas", "Pecho", 3, "8-10", "90s"],
   ["Remo unilateral en polea", "Espalda", 3, "10-12", "90s"],
   ["Elevación lateral unilateral en polea", "Hombros", 3, "12-15", "60s"],
@@ -70,9 +70,9 @@ const upperB: Row[] = [
   ["Remo en máquina", "Espalda", 4, "8-10", "90s"],
   ["Press inclinado en máquina", "Pecho", 3, "10-12", "90s"],
   ["Pullover en polea", "Espalda", 3, "12-15", "60s"],
-  ["Pájaros en polea", "Hombros", 3, "12-15", "60s"],
-  ["Curl martillo", "Bíceps", 3, "10-12", "60s"],
-  ["Extensión de tríceps por encima de la cabeza", "Tríceps", 3, "10-12", "60s"],
+  ["Pájaros en polea", "Hombros", 2, "12-15", "60s"],
+  ["Curl martillo", "Bíceps", 2, "10-12", "60s"],
+  ["Extensión de tríceps por encima de la cabeza", "Tríceps", 2, "10-12", "60s"],
 ];
 const lowerB: Row[] = [
   ["Hip thrust", "Glúteos", 4, "8-10", "120s"],
@@ -148,11 +148,11 @@ export const COMMUNITY_ROUTINES: CommunityRoutine[] = [
     ["Martes", "Hombros y brazos", "Hombros, bíceps y tríceps", [
       ["Elevación lateral con mancuernas", "Hombros", 4, "10-12", "60s"],
       ["Elevación lateral unilateral en polea", "Hombros", 4, "12-15", "60s"],
-      ["Pájaros en máquina", "Hombros", 3, "12-15", "60s"],
+      ["Pájaros en máquina", "Hombros", 2, "12-15", "60s"],
       ["Curl de bíceps en polea", "Bíceps", 3, "10-12", "60s"],
       ["Extensión de tríceps en polea", "Tríceps", 3, "10-12", "60s"],
-      ["Curl martillo", "Bíceps", 3, "10-12", "60s"],
-      ["Extensión de tríceps por encima de la cabeza", "Tríceps", 3, "10-12", "60s"],
+      ["Curl martillo", "Bíceps", 2, "10-12", "60s"],
+      ["Extensión de tríceps por encima de la cabeza", "Tríceps", 2, "10-12", "60s"],
     ]],
     ["Miércoles", "Pierna", "Piernas", legs],
     ["Jueves", "Pecho y espalda", "Pecho y espalda", [

@@ -9,6 +9,7 @@ struct WhoIsTrainingView: View {
     @State private var wrong = false
     @State private var busy = false
     @State private var message: String?
+    @State private var forgot = false
     /// Foco del campo de contraseña de la hoja: se pide al abrir, salvo con VoiceOver (que navega
     /// a su ritmo y un foco automático le haría perder el hilo).
     @FocusState private var passwordFocused: Bool
@@ -119,6 +120,9 @@ struct WhoIsTrainingView: View {
                 Button("Abrir siempre con esta cuenta") { accounts.setDefault(account.id) }
                     .disabled(account.requirePassword || account.expired)
             }
+            if account.id != session.userIdString {
+                Button("Quitar de este dispositivo", systemImage: "trash", role: .destructive) { Haptics.tap(); accounts.forget(account.id) }
+            }
         }
     }
 
@@ -126,7 +130,8 @@ struct WhoIsTrainingView: View {
         VStack(spacing: 20) {
             AvatarView(name: account.name, url: account.avatar, size: 72)
             Text(account.name).font(.inter(size: 22, weight: .bold)).tracking(-0.4).accessibilityAddTraits(.isHeader)
-            Text("Introduce tu contraseña para continuar.").font(.apSubhead).foregroundStyle(Palette.muted)
+            Text(account.expired ? "Tu sesión ha caducado. Introduce tu contraseña." : "Introduce tu contraseña para continuar.")
+                .font(.apSubhead).foregroundStyle(Palette.muted).multilineTextAlignment(.center)
             PillField(label: "Contraseña", text: $password, secure: true, contentType: .password)
                 .focused($passwordFocused)
                 .submitLabel(.go)
@@ -138,11 +143,13 @@ struct WhoIsTrainingView: View {
             Button("Entrar") { Task { await unlock(account) } }.buttonStyle(.pill).disabled(password.isEmpty || busy)
                 .keyboardShortcut(.defaultAction)
                 .accessibilityHint("Desbloquea la cuenta en este dispositivo")
+            Button("¿Olvidaste la contraseña?") { Haptics.tap(); forgot = true }.font(.apSubhead).foregroundStyle(Palette.muted).frame(minHeight: 44)
             Button("Cancelar") { asking = nil }.font(.apSubhead).foregroundStyle(Palette.muted).frame(minHeight: 44)
         }
         .padding(28)
         .frame(minWidth: 320)
-        .presentationDetents([.medium])
+        .sheet(isPresented: $forgot) { ForgotPasswordSheet(email: account.email) }
+        .presentationDetents([.medium, .large])
         .presentationBackground(Palette.card)
         .onAppear { if !A11y.voiceOver { passwordFocused = true } }
     }
@@ -150,16 +157,16 @@ struct WhoIsTrainingView: View {
     private func choose(_ account: SavedAccount) async {
         Haptics.selection()
         message = nil
-        if account.requirePassword && !account.expired { password = ""; wrong = false; asking = account; return }
-        if account.id == session.userIdString && !account.expired { session.showPicker = false; return }
+        // Caducada: solo falta su contraseña, el correo ya se sabe.
+        if account.requirePassword || account.expired { password = ""; wrong = false; asking = account; return }
+        if account.id == session.userIdString { session.showPicker = false; return }
         busy = true
         defer { busy = false }
         switch await accounts.switchTo(account.id) {
         case .ok: Haptics.success(); await session.switched()
         case .offline: message = "Sin conexión. Inténtalo de nuevo cuando vuelvas a tener internet."
-        default:
-            UserDefaults.standard.set(account.email, forKey: "last-login")
-            session.addAnotherAccount()
+        case .gone: message = "Esa cuenta ya no existe. La hemos quitado."
+        case .expired, .wrong: password = ""; wrong = false; asking = accounts.accounts.first { $0.id == account.id } ?? account
         }
     }
 

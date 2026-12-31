@@ -1,5 +1,6 @@
 import { avatarSrc } from "@/shared/lib/avatarChoices";
 import { useEffect, useRef, useState } from "react";
+import { Link } from "react-router-dom";
 import { Lock, Plus, Pencil, Star, X } from "lucide-react";
 import { toast } from "sonner";
 import { useAuth } from "@/shared/contexts/AuthContext";
@@ -68,7 +69,11 @@ export default function WhoIsTraining() {
   // Cambio rápido: mantener el avatar o, en el Mac, Cuenta → Cambiar de usuario.
   useEffect(() => {
     if (!supportsMultipleAccounts()) return;
-    const show = () => { setAccounts(listAccounts()); setEditing(false); setOpen(true); };
+    const show = (event: Event) => {
+      const list = listAccounts(), id = (event as CustomEvent<string | undefined>).detail;
+      setAccounts(list); setEditing(false); setOpen(true);
+      setAsking(list.find((a) => a.id === id) ?? null); setPassword(""); setWrong(false);
+    };
     window.addEventListener(OPEN_ACCOUNT_PICKER, show);
     return () => window.removeEventListener(OPEN_ACCOUNT_PICKER, show);
   }, []);
@@ -86,17 +91,18 @@ export default function WhoIsTraining() {
       return;
     }
     void hapticSelection();
-    if (a.requirePassword && !a.expired) { setAsking(a); setPassword(""); setWrong(false); return; }
+    // Caducada: solo falta su contraseña, el correo ya se sabe.
+    if (a.requirePassword || a.expired) { setAsking(a); setPassword(""); setWrong(false); return; }
     if (a.id === user?.id) { setOpen(false); return; }
     setBusy(a.id);
     clearSharedDrafts();
-    const result = a.expired ? "expired" : await switchToAccount(a.id);
+    const result = await switchToAccount(a.id);
     if (result === "ok") { window.location.assign("/dashboard"); return; }
     setBusy(null);
     if (result === "offline") { toast.error("Sin conexión. Inténtalo de nuevo cuando vuelvas a tener internet."); return; }
-    // La cuenta sigue en la lista: se vuelve a entrar con el correo ya escrito.
-    await prepareAnotherAccount();
-    window.location.assign(`/login?email=${encodeURIComponent(a.email)}`);
+    setAccounts(listAccounts());
+    if (result === "gone") { toast.error("Esa cuenta ya no existe. La hemos quitado."); return; }
+    setAsking(a); setPassword(""); setWrong(false);
   };
 
   const unlock = async () => {
@@ -147,7 +153,7 @@ export default function WhoIsTraining() {
         {asking ? asking.name : editing ? "Gestionar cuentas" : "¿Quién entrena?"}
       </h1>
       <p className="mx-auto mt-2 max-w-[34ch] text-center text-[15px] text-foreground/75">
-        {asking ? "Introduce tu contraseña para continuar."
+        {asking ? (asking.expired ? "Tu sesión ha caducado. Introduce tu contraseña." : "Introduce tu contraseña para continuar.")
           : editing ? "Quita las cuentas que ya no usen este dispositivo."
           : "Elige tu cuenta. Marca una como predeterminada y entrará sola al abrir la app."}
       </p>
@@ -164,7 +170,8 @@ export default function WhoIsTraining() {
           <button type="submit" disabled={!password || !!busy} className="btn-gold mt-5 h-12 w-full rounded-full bg-primary type-headline text-primary-foreground transition-[opacity,transform] duration-150 disabled:opacity-40 active:scale-[0.98]">
             {busy ? "Entrando…" : "Entrar"}
           </button>
-          <button type="button" onClick={() => setAsking(null)} className="mt-3 min-h-11 type-subhead text-muted-foreground active:opacity-60">Elegir otra cuenta</button>
+          <Link to="/forgot-password" onClick={() => setOpen(false)} className="mt-3 inline-flex min-h-11 items-center type-subhead text-muted-foreground active:opacity-60">¿Olvidaste la contraseña?</Link>
+          <button type="button" onClick={() => setAsking(null)} className="min-h-11 type-subhead text-muted-foreground active:opacity-60">Elegir otra cuenta</button>
         </form>
       ) : <>
       <ul className="mt-8 flex w-full flex-col gap-2.5">

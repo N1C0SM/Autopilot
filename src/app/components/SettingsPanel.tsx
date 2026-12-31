@@ -1,3 +1,4 @@
+import { forgetAccount } from "@/shared/lib/accounts";
 import { AVATARS, avatarSrc, type AvatarId } from "@/shared/lib/avatarChoices";
 import { OPEN_PLUS_WELCOME, OPEN_TOUR } from "@/shared/lib/plusWelcome";
 import { FOOD_COPY, FOOD_LIKES, readAllergies, readLikes, writeLikes } from "@/shared/lib/foodPrefs";
@@ -649,6 +650,9 @@ const SettingsPanel = ({ onUpgrade, adminMode = false, page: controlledPage, onP
       setDeleting(false);
       return;
     }
+    // Que no quede en «¿Quién entrena?» ni salude en el acceso.
+    forgetAccount(user.id);
+    try { localStorage.removeItem("autopilot:last-login"); } catch { /* sin almacenamiento */ }
     await signOut();
     navigate("/");
     toast.success("Cuenta eliminada permanentemente");

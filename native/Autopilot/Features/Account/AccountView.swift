@@ -1106,6 +1106,9 @@ struct AccountView: View {
         case .offline:
             Haptics.error()
             show("Sin conexión: no se ha cambiado de cuenta.")
+        case .gone:
+            Haptics.error()
+            show("Esa cuenta ya no existe. La hemos quitado.")
         case .expired, .wrong:
             unlocking = target
         }
@@ -1190,6 +1193,9 @@ struct AccountView: View {
         do {
             _ = try await Backend.client.functions.invoke("delete-account")
             if let id = session.userId { CachedProfile.forget(id) }
+            // Que no quede en «¿Quién entrena?» ni su correo en el acceso.
+            if let id = session.userIdString { AccountStore.shared.forget(id) }
+            UserDefaults.standard.removeObject(forKey: "last-login")
             await session.signOut()
         } catch { Haptics.error(); show("Error al eliminar la cuenta. Inténtalo de nuevo.") }
     }
