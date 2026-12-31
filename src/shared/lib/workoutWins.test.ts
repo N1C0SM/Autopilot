@@ -43,7 +43,7 @@ describe("rankingLine", () => {
     expect(rankingLine(list(3, 1))).toBe("Vas primero, con 2 días de ventaja.");
     expect(rankingLine(list(3, 3))).toBe("Vas primero, empatas con Diego.");
     expect(rankingLine(list(0, 0))).toBe("Nadie ha entrenado aún. Quien empiece se pone arriba.");
-    expect(weekLeft(new Date("2026-12-29T12:00:00"))).toBe("Quedan 4 días");
+    expect(weekLeft(new Date("2026-12-31T12:00:00"))).toBe("Quedan 4 días");
     expect(weekLeft(new Date("2027-01-03T12:00:00"))).toBe("Acaba hoy");
   });
 });

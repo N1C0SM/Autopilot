@@ -31,7 +31,7 @@ export function Medal({ item, progress, small = false }: { item: HabitAchievemen
           </svg>
         )}
       <Icon className={small ? "h-3.5 w-3.5" : "h-[18px] w-[18px]"} strokeWidth={2.25} />
-      <span className={cn("type-figure leading-none", small ? (achievementBadge(item).length > 4 ? "text-[12px]" : "text-[15px]") : "text-[21px]")}>{achievementBadge(item)}</span>
+      <span className={cn("type-figure leading-none", small ? (achievementBadge(item).length > 5 ? "text-[9px]" : achievementBadge(item).length > 4 ? "text-[12px]" : "text-[15px]") : "text-[21px]")}>{achievementBadge(item)}</span>
     </span>
   );
 }

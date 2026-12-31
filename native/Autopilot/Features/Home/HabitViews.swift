@@ -1049,7 +1049,7 @@ struct AchievementMedal: View {
                 VStack(spacing: side * 0.02) {
                     Image(systemName: symbol).font(.system(size: side * 0.2, weight: .semibold))
                     Text(HabitRules.badge(achievement)).font(.system(size: side * 0.25, weight: .bold))
-                        .lineLimit(1).minimumScaleFactor(0.6)
+                        .lineLimit(1).minimumScaleFactor(0.45)
                 }
                 .foregroundStyle(done ? Color.black.opacity(0.82) : Palette.muted)
                 .padding(.horizontal, side * 0.14)
