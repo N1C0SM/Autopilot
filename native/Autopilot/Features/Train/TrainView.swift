@@ -290,7 +290,7 @@ struct TrainView: View {
         .overlay(alignment: .bottomTrailing) {
             Menu {
                 Button { Haptics.selection(); Task { await addToOwnRoutines(t) } } label: { Label("Guardar en Mis rutinas", systemImage: "bookmark") }
-                Button { Haptics.selection(); Task { await applyTemplate(t) } } label: { Label("Aplicar al plan", systemImage: "checkmark.circle") }
+                Button { Haptics.selection(); Task { await applyTemplate(t) } } label: { Label("Poner en mi semana", systemImage: "checkmark.circle") }
                 Button {
                     Haptics.selection()
                     var hidden = UserDefaults.standard.stringArray(forKey: "hidden_templates") ?? []
@@ -383,7 +383,7 @@ struct TrainView: View {
                   guard !days.isEmpty else { return }
                   // Con su misma clave si la tiene: pasa a ser tuya sin salir repetida.
                   _ = CustomRoutines.addRoutine(userId: uid, name: group.name, days: days, routine_id: group.days.compactMap(\.routine_id).first ?? UUID().uuidString)
-                  routines = CustomRoutines.mine(userId: uid); Haptics.success(); A11y.announce("\(group.name) está en Rutinas propias")
+                  routines = CustomRoutines.mine(userId: uid); Haptics.success(); A11y.announce("\(group.name) está en Mis rutinas")
               })
     }
 
@@ -449,7 +449,7 @@ struct TrainView: View {
         }
     }
 
-    /// «Aplicar al plan»: tu semana pasa a ser esta rutina (antes solo la marcaba, sin tocar el plan).
+    /// «Poner en mi semana»: tu semana pasa a ser esta rutina (antes solo la marcaba, sin tocar el plan).
     private func applyRoutine(_ rid: String) async {
         guard let userId = session.userId, let uid = session.userIdString else { return }
         let days = CustomRoutines.mine(userId: uid).filter { ($0.routine_id ?? CustomRoutines.routineKey($0)) == rid }
@@ -614,7 +614,7 @@ private struct CommunityRoutineDetail: View {
             }
             // Siempre a mano, por larga que sea la rutina.
             .safeAreaInset(edge: .bottom, spacing: 0) {
-                BottomGoldAction(title: "Aplicar al plan", symbol: nil) { onApply(); dismiss() }.tourTarget("apply")
+                BottomGoldAction(title: "Poner en mi semana", symbol: nil) { onApply(); dismiss() }.tourTarget("apply")
             }
             .screenBackground()
             .toolbar {
@@ -1013,13 +1013,8 @@ struct RoutineListView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
-            ForEach(routineGroups.filter { $0.ownKey == nil }) { routineCard($0) }
-            // Todas las tuyas, juntas: primero la que está en tu semana.
-            let mine = routineGroups.filter { $0.ownKey != nil } + own
-            if !mine.isEmpty {
-                Text("Rutinas propias").font(.apTitle2).accessibilityAddTraits(.isHeader).padding(.top, 10)
-                ForEach(mine) { routineCard($0) }
-            }
+            // Una sola lista: primero lo que está en tu semana; luego las demás, sean guardadas de Comunidad o hechas por ti.
+            ForEach(routineGroups + own) { routineCard($0) }
         }
         .sheet(item: $detail) { ex in
             // Sin foto, la ficha abre con la silueta de su músculo (nunca un hueco).

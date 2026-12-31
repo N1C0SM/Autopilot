@@ -170,7 +170,7 @@ export const TOUR_HINTS: Record<string, string> = {
   "newRoutine": "Toca el «+»",
   "addExercise": "Toca «Añadir ejercicios»",
   "trainTab": "Toca «Comunidad»",
-  "apply": "Toca «Aplicar al plan»",
+  "apply": "Toca «Poner en mi semana»",
   "scanStart": "Toca el botón de escanear"
 };
 /** Lo que dice la pantera cuando lo haces. */

@@ -402,7 +402,7 @@ struct AppTour: View {
              title: "También te lo digo", detail: "Con Plus miro lo que has hecho y te pongo los kilos que tocan.", reply: "¡Entonces lo quiero!", plus: true),
     ]
     /// Lo que hay que tocar en cada paso, dicho en corto (`TOUR_HINTS` en la web).
-    static let hints: [String: String] = ["day": "Desliza la tarjeta", "today": "Toca el día de hoy", "streak": "Toca la llama", "start": "Toca «Empezar»", "kg0": "Toca el 60", "check0": "Toca la casilla", "help": "Toca la interrogación", "rest": "Toca el descanso", "num1": "Toca el 2", "kind-warmup": "Toca «Calentamiento»", "addSet": "Toca «Añadir serie»", "addSession": "Toca «Añadir la primera sesión»", "newRoutine": "Toca el «+»", "addExercise": "Toca «Añadir ejercicios»", "trainTab": "Toca «Comunidad»", "apply": "Toca «Aplicar al plan»", "scanStart": "Toca el botón de escanear"]
+    static let hints: [String: String] = ["day": "Desliza la tarjeta", "today": "Toca el día de hoy", "streak": "Toca la llama", "start": "Toca «Empezar»", "kg0": "Toca el 60", "check0": "Toca la casilla", "help": "Toca la interrogación", "rest": "Toca el descanso", "num1": "Toca el 2", "kind-warmup": "Toca «Calentamiento»", "addSet": "Toca «Añadir serie»", "addSession": "Toca «Añadir la primera sesión»", "newRoutine": "Toca el «+»", "addExercise": "Toca «Añadir ejercicios»", "trainTab": "Toca «Comunidad»", "apply": "Toca «Poner en mi semana»", "scanStart": "Toca el botón de escanear"]
     /// Lo que dice la pantera cuando lo haces (`TOUR_PRAISE`).
     static let praise = ["¡Muy bien!", "¡Eso es!", "¡Así se hace!", "¡Perfecto!"]
     /// Lo principal, para quien entra por primera vez (`TOUR_CORE`); el resto se le pregunta a la pantera.
@@ -1176,7 +1176,7 @@ struct HelpTopic: Identifiable {
         HelpTopic(id: "crear", question: "¿Puedo crear mi rutina?", keys: ["crear", "creo", "nueva rutina", "rutina nueva", "propia", "hacer una rutina", "hacer mi rutina", "hago una rutina", "rutina mia", "portada"],
                   answer: "Sí. En Entreno, el «+». Le pones nombre y foto, añades sesiones y ejercicios, y la pones en tu semana.", steps: ["Crea la tuya", "Mete tus ejercicios"]),
         HelpTopic(id: "publicar", question: "¿Puedo publicar mi rutina?", keys: ["public", "publi", "publ", "subir mi rutina", "subir rutina", "subo mi rutina", "compartir mi rutina", "compartir rutina"],
-                  answer: "Sí. En «Rutinas propias», toca los tres puntos de la tuya y «Publicar en la comunidad». La revisamos y sale con tu nombre.", steps: ["Crea la tuya", "Usa una ya hecha"]),
+                  answer: "Sí. En «Mis rutinas», toca los tres puntos de la tuya y «Publicar en la comunidad». La revisamos y sale con tu nombre.", steps: ["Crea la tuya", "Usa una ya hecha"]),
         HelpTopic(id: "comunidad", question: "¿Hay rutinas ya hechas?", keys: ["comunidad", "ya hecha", "hechas", "plantilla", "push pull", "ppl", "full body", "torso pierna", "rutinas de otr", "copiar una rutina"],
                   answer: "Sí. En Entreno, «Comunidad». Ábrela, mírala y con un toque la pones en tu semana.", steps: ["Usa una ya hecha", "Ponla en tu semana"]),
         HelpTopic(id: "tecnica", question: "¿Cómo se hace un ejercicio?", keys: ["como se hace", "como hago el", "como hago la", "como hacer el", "como hacer la", "tecnica", "video", "gif", "animacion", "biblioteca", "lista de ejercicios", "todos los ejercicios", "que musculo trabaja"],

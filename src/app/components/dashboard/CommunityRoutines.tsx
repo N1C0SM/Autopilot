@@ -108,7 +108,7 @@ const CommunityRoutines = ({ userId, onApplied }: { userId: string; onApplied: (
     setBusy(false);
     if (!ok) { void hapticNotify("error"); toast.error("No se pudo guardar la rutina."); return; }
     void hapticNotify("success");
-    toast.success(`«${selected.name}» añadida a tus rutinas guardadas`);
+    toast.success(`«${selected.name}» está en Mis rutinas`);
     setSelected(null);
   };
 
@@ -144,7 +144,7 @@ const CommunityRoutines = ({ userId, onApplied }: { userId: string; onApplied: (
               <ul className="mt-2 divide-y divide-border">{(day.exercises ?? []).map((exercise, exerciseIndex) => <RoutineExercise key={`${exercise.exercise_id}-${exerciseIndex}`} exercise={exercise} />)}</ul>
             </section>)}
           </div>
-          <div className="grid gap-2 sm:grid-cols-2"><Button type="button" disabled={busy} onClick={() => void apply()}><Check className="h-4 w-4" aria-hidden="true" />{busy ? "Guardando…" : "Aplicar al plan"}</Button><Button type="button" variant="secondary" disabled={busy} onClick={() => void save()}><BookOpen className="h-4 w-4" aria-hidden="true" />Guardar como propia</Button></div>
+          <div className="grid gap-2 sm:grid-cols-2"><Button type="button" disabled={busy} onClick={() => void apply()}><Check className="h-4 w-4" aria-hidden="true" />{busy ? "Guardando…" : "Poner en mi semana"}</Button><Button type="button" variant="secondary" disabled={busy} onClick={() => void save()}><BookOpen className="h-4 w-4" aria-hidden="true" />Guardar en Mis rutinas</Button></div>
         </DialogContent>}
       </Dialog>
     </section>

@@ -995,7 +995,7 @@ const Dashboard = () => {
                   const routine = routineFromWeek(days, name, days.find((day) => day.routine_id)?.routine_id || crypto.randomUUID());
                   if (!routine) { toast.message("No tiene sesiones de gimnasio que guardar."); return; }
                   if (!library.available || !(await saveLibrary(client, user.id, [...library.routines, routine]))) { toast.error("No se pudo guardar. Inténtalo de nuevo."); return; }
-                  toast.success(`«${name}» está en Rutinas propias`);
+                  toast.success(`«${name}» está en Mis rutinas`);
                   setLibraryVersion((value) => value + 1);
                 } : undefined}
                 onDuplicateOwn={async (routine) => {

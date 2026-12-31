@@ -467,7 +467,7 @@ struct RoutinesPreview: View {
         if !routines.isEmpty {
             VStack(alignment: .leading, spacing: 12) {
                 HStack(alignment: .firstTextBaseline) {
-                    Text("Rutinas propias").font(.apTitle3).accessibilityAddTraits(.isHeader)
+                    Text("Mis rutinas").font(.apTitle3).accessibilityAddTraits(.isHeader)
                     Spacer(minLength: 8)
                     Button("Ver todas") { Haptics.tap(); onOpen() }
                         .font(.apSubhead.weight(.semibold)).foregroundStyle(Palette.gold)

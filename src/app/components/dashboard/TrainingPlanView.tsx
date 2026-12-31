@@ -164,7 +164,7 @@ const TrainingPlanView = ({
     if (plan) plan.name = planRoutineName(plan.days.map((d) => d.routine_name?.trim() || sessionTitle(d)));
     return [...groups.values()];
   }, [sessions]);
-  /** Todas, con la misma pinta: la del plan y, en «Rutinas propias», las tuyas (la de tu semana, primero). */
+  /** Todas en una lista: primero lo que está en tu semana; luego las demás, guardadas de Comunidad o hechas por ti. */
   const allGroups = useMemo(() => {
     const byId = new Map((own ?? []).map((routine) => [routine.id, routine]));
     const inPlan = new Set(sessions.map((session) => session.routine_id).filter(Boolean));
@@ -505,15 +505,7 @@ const TrainingPlanView = ({
       {trainTab === "plan" ? <>
 
       {opened ? renderRoutine(opened) : allGroups.length > 0 ? (
-        <div className="space-y-6">
-          {allGroups.some((group) => !group.saved) && <ul aria-label="Mis rutinas" className="grid gap-3 lg:grid-cols-2">{allGroups.filter((group) => !group.saved).map(renderCard)}</ul>}
-          {allGroups.some((group) => group.saved) && (
-            <section className="space-y-3">
-              <h2 className="type-title2">Rutinas propias</h2>
-              <ul aria-label="Rutinas propias" className="grid gap-3 lg:grid-cols-2">{allGroups.filter((group) => group.saved).map(renderCard)}</ul>
-            </section>
-          )}
-        </div>
+        <ul aria-label="Mis rutinas" className="grid gap-3 lg:grid-cols-2">{allGroups.map(renderCard)}</ul>
       ) : (
         // Plan sin sesiones: tarjeta sin borde con su icono en dorado y el siguiente paso (como la app).
         <div className="flex min-h-[190px] flex-col items-center justify-center rounded-sheet bg-card px-5 py-6 text-center">
