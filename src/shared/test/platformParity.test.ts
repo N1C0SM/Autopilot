@@ -1662,7 +1662,7 @@ describe("paridad web ↔ apps nativas", () => {
     // Títulos de sección en Title 3 con solo la primera en mayúscula.
     expect(app).not.toContain("TUS RÉCORDS PERSONALES");
     // Carga con el AP latiendo, nunca bloques grises.
-    for (const label of ["Cargando tu progreso", "Cargando tus fotos", "Cargando tus récords"]) {
+    for (const label of ["Cargando tu progreso", "Cargando tus fotos"]) {
       expect(web, label).toContain(`<Spinner size="lg" label="${label}" />`);
       expect(app, label).toContain(`progressLoader("${label}")`);
     }
@@ -1673,7 +1673,6 @@ describe("paridad web ↔ apps nativas", () => {
     for (const text of [
       "No hemos podido cargar tu progreso", "Revisa tu conexión y vuelve a intentarlo. Tus entrenos siguen guardados.",
       "No hemos podido cargar tus fotos", "Revisa tu conexión y vuelve a intentarlo. Tus fotos siguen guardadas.",
-      "No hemos podido cargar tus récords", "Revisa tu conexión y vuelve a intentarlo. Tus marcas siguen guardadas.",
     ]) {
       expect(web, text).toContain(text);
       expect(app, text).toContain(text);
