@@ -22,6 +22,18 @@ final class SessionModel: ObservableObject {
     var userId: UUID? { session?.user.id }
     var userIdString: String? { session?.user.id.uuidString.lowercased() }
 
+    /// La sesión guardada abre la app en el primer fotograma, sin pasar por la red: el token se renueva por detrás. Solo
+    /// espera quien tiene que elegir cuenta, poner la contraseña o entrar en otra predeterminada.
+    init() {
+        guard let cached = Backend.client.auth.currentSession else { return }
+        let id = cached.user.id.uuidString.lowercased()
+        if accounts.accounts.contains(where: { $0.id == id && $0.requirePassword }) { return }
+        if let def = accounts.defaultAccount, def.id != id, !def.requirePassword, !def.expired { return }
+        session = cached
+        applyCachedRole(for: cached.user.id)
+        ready = true
+    }
+
     func start() async {
         // El arranque nunca se queda en el icono: si la sesión o el cambio a la cuenta predeterminada
         // tardan (red lenta, token por refrescar), a los 1,5 s se abre con lo que ya hay en el móvil
@@ -239,7 +251,13 @@ final class SessionModel: ObservableObject {
         // Si no se puede leer la sesión nueva, se prefiere pedir entrada a dejar en pantalla los
         // datos de la cuenta anterior (con `try?` queda `nil` → LoginView).
         session = try? await Backend.client.auth.session
-        await loadRole()
+        // Con el rol recordado se entra ya y la comprobación va detrás; solo una cuenta nueva en este iPhone espera.
+        if let id = userId, UserDefaults.standard.string(forKey: Self.roleKey(id)) != nil {
+            applyCachedRole(for: id)
+            Task { await loadRole() }
+        } else {
+            await loadRole()
+        }
         showPicker = false
     }
 }

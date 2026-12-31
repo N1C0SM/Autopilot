@@ -9,6 +9,15 @@ struct AutopilotApp: App {
     init() {
         // El medidor de gráficos de Apple (iPhone en modo desarrollador) se pintaba encima de la cara de la pantera.
         setenv("MTL_HUD_ENABLED", "0", 1)
+        // Antes del primer fotograma: registrarlos después repintaba la pantalla recién abierta.
+        InterFont.register()
+        FigureFont.register()
+        #if os(iOS)
+        // El tramo activo del control segmentado: neutro, como en iOS.
+        let segments = UISegmentedControl.appearance()
+        segments.selectedSegmentTintColor = UIColor(Palette.segment)
+        segments.setTitleTextAttributes([.foregroundColor: UIColor(Palette.foreground)], for: .selected)
+        #endif
         #if os(iOS)
         UNUserNotificationCenter.current().delegate = NoticePresenter.shared
         // Botones de la Live Activity con la pantalla del entreno cerrada (o la app sin abrir).
@@ -56,14 +65,6 @@ struct AutopilotApp: App {
                 .buttonStyle(.borderless)
                 #endif
                 .task {
-                    InterFont.register()
-                    #if os(iOS)
-                    // El tramo activo del control segmentado: neutro, como en iOS.
-                    let segments = UISegmentedControl.appearance()
-                    segments.selectedSegmentTintColor = UIColor(Palette.segment)
-                    segments.setTitleTextAttributes([.foregroundColor: UIColor(Palette.foreground)], for: .selected)
-                    #endif
-                    FigureFont.register()
                     await session.start()
                     // Entrenos terminados sin conexión: se suben al abrir (y al volver la red, solos).
                     await PendingWorkouts.shared.flush()
