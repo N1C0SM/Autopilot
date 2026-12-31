@@ -4,7 +4,7 @@ import MealsList from "@/app/components/dashboard/MealsList";
 import { useMealPhoto } from "@/shared/hooks/useSessionCover";
 
 const mocks = vi.hoisted(() => ({
-  hapticTap: vi.fn(),
+  hapticTap: vi.fn(), hapticNotify: vi.fn(),
   isNative: vi.fn().mockReturnValue(false),
   invoke: vi.fn(),
 }));

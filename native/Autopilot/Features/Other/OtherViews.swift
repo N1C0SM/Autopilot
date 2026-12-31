@@ -1735,7 +1735,7 @@ struct NutritionView: View {
             }
             if hasMeals {
                 EmptyView()
-            } else if needsSetup, let id = session.userId {
+            } else if needsSetup, session.userId != nil {
                 // Primera vez con Plus: una invitación; las preguntas van en su hoja, no en medio de la pantalla.
                 MealCover(title: NutritionSetupView.title, lines: [NutritionSetupView.detail],
                           action: ("Empezar", nil, { Haptics.tap(); setupOpen = true }))
