@@ -44,3 +44,12 @@ describe("getWorkoutSetInputError", () => {
     expect(getWorkoutSetInputError({ reps: 8, weight: "-5" })).toContain("carga");
   });
 });
+
+it("las repeticiones del plan, escritas como texto, dejan la serie lista para marcar de un toque", async () => {
+  const { createWorkoutSetLogs: create, getWorkoutSetInputError: problem } = await import("./workoutSet");
+  for (const [text, first] of [["6-12", 6], ["10", 10], ["20-40s", 20], [12, 12], ["", 10]] as const) {
+    const [set] = create([{ name: "Remo", series: 1, reps: text, weight: "40" }]).Remo;
+    expect(set.reps).toBe(first);
+    expect(problem(set)).toBeNull();
+  }
+});

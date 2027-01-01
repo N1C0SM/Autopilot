@@ -56,6 +56,7 @@ import { hapticImpact, hapticNotify, hapticSelection, hapticSignature, hapticTap
 import {
   addWorkoutSetDrop,
   createWorkoutSetLogs,
+  firstReps,
   resolveConfirmWeight,
   formatWorkoutSetSummary,
   getWorkoutSetDropInputError,
@@ -772,7 +773,7 @@ const WorkoutTracker = ({ advice = true, userId, dayPlans, initialDay, autoStart
     setExerciseLogs((logs) => {
       const current = logs[name] || [];
       const last = current[current.length - 1];
-      return { ...logs, [name]: [...current, { weight: last?.weight ?? ex.weight ?? "", reps: last?.reps ?? ex.reps, done: false }] };
+      return { ...logs, [name]: [...current, { weight: last?.weight ?? ex.weight ?? "", reps: firstReps(last?.reps ?? ex.reps), done: false }] };
     });
     void hapticTap();
   };
@@ -821,7 +822,10 @@ const WorkoutTracker = ({ advice = true, userId, dayPlans, initialDay, autoStart
   };
 
   const toggleSetDone = (exerciseName: string, setIndex: number, restSeconds?: number, suggestedWeight?: string) => {
-    const rawSet = exerciseLogs[exerciseName]?.[setIndex];
+    const saved = exerciseLogs[exerciseName]?.[setIndex];
+    // Un entreno a medias de antes podía llevar las repeticiones como texto («6-12»).
+    const texty = typeof saved?.reps === "string";
+    const rawSet = texty ? { ...saved, reps: firstReps(saved.reps) } : saved;
     const wasDone = rawSet?.done;
     if (!rawSet) return;
     // Un toque: si el peso está vacío, se usa el que se ve sugerido en gris.
@@ -836,6 +840,7 @@ const WorkoutTracker = ({ advice = true, userId, dayPlans, initialDay, autoStart
         return;
       }
     }
+    if (texty) updateSet(exerciseName, setIndex, "reps", rawSet.reps);
     if (ghost) updateSet(exerciseName, setIndex, "weight", resolved);
     updateSet(exerciseName, setIndex, "done", !wasDone);
     if (!wasDone) void hapticSignature();

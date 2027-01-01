@@ -59,11 +59,14 @@ export function setWorkoutSetWarmup(set: WorkoutSetLog, warmup: boolean): Workou
   return next;
 }
 
+/** Las repeticiones del plan vienen como texto («6-12», «10», «20-40s»): la serie empieza por la primera cifra (`GymExercise.firstReps` en la app). */
+export const firstReps = (reps: unknown): number => Number(String(reps ?? "").match(/\d+/)?.[0] ?? 0) || 10;
+
 export function createWorkoutSetLogs(
   exercises: Array<{
     name: string;
     series: number;
-    reps: number;
+    reps: number | string;
     weight?: string | null;
     set_kinds?: Array<"warmup" | "normal" | "failure" | "drop"> | null;
     /** Bajadas del dropset por serie, tal como se programaron en el plan. */
@@ -80,7 +83,7 @@ export function createWorkoutSetLogs(
       const canReuse = previous?.done && Number.isInteger(previous.reps) && previous.reps > 0;
       const target = exercise.set_targets?.[index];
       const planWeight = target?.weight ?? exercise.weight;
-      const planReps = target ? Number(target.reps.match(/\d+/)?.[0] ?? 0) || exercise.reps : exercise.reps;
+      const planReps = firstReps(target?.reps ?? exercise.reps);
       const drops = canReuse ? getWorkoutSetDrops(previous) : [];
       const log: WorkoutSetLog = {
         reps: canReuse ? previous.reps : planReps,
