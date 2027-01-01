@@ -160,18 +160,19 @@ extension StreakStore {
         let center = UNUserNotificationCenter.current()
         let ids = ["streak-sat", "streak-sun"]
         center.removePendingNotificationRequests(withIdentifiers: ids)
-        guard info.atRisk, HabitReminders.enabled else { return }
+        guard info.atRisk, NoticeTopic.streak.isOn else { return }
         center.getNotificationSettings { settings in
             guard settings.authorizationStatus == .authorized || settings.authorizationStatus == .provisional else { return }
             let weeks = info.weeks
-            let last = info.freezeAvailable ? "Un entreno hoy y te guardas el comodín de este mes." : "Último día para salvar tu racha de \(weeks) \(weeks == 1 ? "semana" : "semanas"). ¿Hoy toca?"
-            let first = info.freezeAvailable ? "Llevas \(weeks) \(weeks == 1 ? "semana" : "semanas"). Entrena este fin de semana y no gastas el comodín." : "Tu racha de \(weeks) \(weeks == 1 ? "semana" : "semanas") se apaga mañana. Un entreno y sigue viva."
+            let streak = "Racha de \(weeks) \(weeks == 1 ? "semana" : "semanas")"
+            let last = info.freezeAvailable ? "\(streak). Último día: entrena y no gastes el comodín." : "\(streak). Hoy es el último día para salvarla."
+            let first = info.freezeAvailable ? "\(streak). Entrena este fin de semana y no gastes el comodín." : "\(streak). Acaba mañana. Entrena hoy."
             let plan: [(String, Int, Int, Int, String)] = [
                 (ids[0], 7, 10, 30, first),
                 (ids[1], 1, 18, 0, last),
             ]
             for (id, weekday, hour, minute, body) in plan {
-                let content = NoticeVoice.panther.content("Que se te pasa la semana", body)
+                let content = NoticeVoice.panther.content("Esta semana no has entrenado", body, topic: .streak)
                 var date = DateComponents(); date.weekday = weekday; date.hour = hour; date.minute = minute
                 center.add(UNNotificationRequest(identifier: id, content: content,
                                                  trigger: UNCalendarNotificationTrigger(dateMatching: date, repeats: false)))
@@ -186,10 +187,42 @@ extension StreakStore {
 /// hora antes de tu hora habitual; y en el día libre que sigue a uno de entreno, por la mañana, que descanses.
 /// Uno al día como mucho, nunca si ya has entrenado, y si dejas de abrir la app se agotan solos (no se repiten).
 /// Solo iPhone: con el Mac abierto llegarían dos veces.
-/// Quién habla en los avisos: la pantera te llama a entrenar y la tortuga te manda descansar, como una madre: con cariño,
-/// pendiente de ti y sin reproches. Su cara va al lado.
+/// Qué avisos quieres: cada uno se enciende y se apaga en Ajustes → Privacidad y mis datos → Notificaciones.
+enum NoticeTopic: String, CaseIterable, Identifiable {
+    case train, friends, streak, meals, scan
+    var id: String { rawValue }
+    var key: String { "notice-topic-\(rawValue)" }
+    /// Encendido salvo que lo apagues, y solo si recibes notificaciones.
+    var isOn: Bool { HabitReminders.enabled && (UserDefaults.standard.object(forKey: key) as? Bool ?? true) }
+    var title: String {
+        switch self {
+        case .train: "Entreno y descanso"
+        case .friends: "Amigos y chat"
+        case .streak: "Racha y semana"
+        case .meals: "Comidas"
+        case .scan: "Escáner"
+        }
+    }
+    var detail: String {
+        switch self {
+        case .train: "Qué toca hoy y cuándo parar."
+        case .friends: "Mensajes, solicitudes y quién va por delante."
+        case .streak: "Si vas a perder la racha y cómo acaba tu semana."
+        case .meals: "Qué toca comer a mediodía."
+        case .scan: "Cuando toca repetirlo, a las cuatro semanas."
+        }
+    }
+    /// De qué va un aviso de la cuenta. `nil`: tu rutina revisada o algo del panel, que llegan siempre.
+    static func of(account type: String?) -> NoticeTopic? {
+        guard let type else { return nil }
+        return type.hasPrefix("friend_") || type.hasPrefix("group_") ? .friends : nil
+    }
+}
+
+/// Cómo hablan los avisos (dueño, 01-01-2027): una orden corta y un dato. Sin mimos, sin preguntas y sin bromas. La cara de la
+/// pantera va al lado, salvo en lo que te dice una persona o la cuenta (`account`).
 enum NoticeVoice {
-    case panther, tortoise
+    case panther, account
 
     /// Que el aviso sea un mensaje suyo, con su cara en grande, pide un permiso que Apple solo da a la cuenta de desarrollador
     /// de pago (`com.apple.developer.usernotifications.communication` en App.entitlements). Con ella: añadirlo y poner `true`.
@@ -216,17 +249,18 @@ enum NoticeVoice {
         #endif
     }
 
-    func content(_ title: String, _ body: String) -> UNNotificationContent {
+    func content(_ title: String, _ body: String, topic: NoticeTopic? = nil) -> UNNotificationContent {
         let content = UNMutableNotificationContent()
         content.title = title
         content.body = body
         content.sound = .default
-        content.threadIdentifier = "habit"
+        content.threadIdentifier = topic?.rawValue ?? "habit"
+        if let topic { content.userInfo = ["topic": topic.rawValue] }
         #if os(iOS)
-        let name = self == .panther ? "cara-pantera" : "cara-tortuga"
-        guard let data = UIImage(named: name)?.jpegData(compressionQuality: 0.9) else { return content }
+        let name = "cara-pantera"
+        guard self == .panther, let data = UIImage(named: name)?.jpegData(compressionQuality: 0.9) else { return content }
         // Un mensaje suyo: el sistema pone su nombre de título y su cara en grande.
-        let who = self == .panther ? "Pantera" : "Tortuga"
+        let who = "Pantera"
         let sender = INPerson(personHandle: INPersonHandle(value: name, type: .unknown), nameComponents: nil, displayName: who,
                               image: INImage(imageData: data), contactIdentifier: nil, customIdentifier: name)
         let intent = INSendMessageIntent(recipients: nil, outgoingMessageType: .outgoingMessageText, content: body, speakableGroupName: nil,
@@ -241,7 +275,7 @@ enum NoticeVoice {
             message?.subtitle = title
             if let spoken = try? message?.updating(from: intent) { return spoken }
         }
-        if self == .panther, UserDefaults.standard.string(forKey: Self.iconKey) == "AppIconPantera" { return content }
+        if UserDefaults.standard.string(forKey: Self.iconKey) == "AppIconPantera" { return content }
         // La cara, como imagen a la derecha. Cada aviso lleva su copia: el sistema se queda con el archivo.
         let file = FileManager.default.temporaryDirectory.appendingPathComponent("\(name)-\(UUID().uuidString).jpg")
         if (try? data.write(to: file)) != nil, let face = try? UNNotificationAttachment(identifier: name, url: file) { content.attachments = [face] }
@@ -273,8 +307,8 @@ enum HabitReminders {
         UNUserNotificationCenter.current().removePendingNotificationRequests(withIdentifiers: [id(Date()), "streak-sat", "streak-sun"])
     }
 
-    private static func add(_ identifier: String, voice: NoticeVoice = .panther, title: String, body: String, at date: Date) async {
-        let content = voice.content(title, body)
+    private static func add(_ identifier: String, topic: NoticeTopic, title: String, body: String, at date: Date) async {
+        let content = NoticeVoice.panther.content(title, body, topic: topic)
         let when = Calendar.current.dateComponents([.year, .month, .day, .hour, .minute], from: date)
         try? await UNUserNotificationCenter.current().add(UNNotificationRequest(
             identifier: identifier, content: content, trigger: UNCalendarNotificationTrigger(dateMatching: when, repeats: false)))
@@ -295,7 +329,7 @@ enum HabitReminders {
 
     static func welcome() async {
         UserDefaults.standard.set(true, forKey: "notifications-welcome")
-        let content = NoticeVoice.panther.content("Ya estoy pendiente de ti", "Te llamo para entrenar, te mando a descansar y te cuento cómo va tu semana. Una al día, como mucho.")
+        let content = NoticeVoice.panther.content("Notificaciones activadas", "Te diré qué toca cada día. Elige cuáles quieres en Ajustes, «Privacidad y mis datos».")
         try? await UNUserNotificationCenter.current().add(UNNotificationRequest(
             identifier: "welcome", content: content, trigger: UNTimeIntervalNotificationTrigger(timeInterval: 4, repeats: false)))
     }
@@ -307,7 +341,7 @@ enum HabitReminders {
         await NoticeVoice.rememberIcon()
         let center = UNUserNotificationCenter.current()
         guard (try? await center.requestAuthorization(options: [.alert, .sound])) == true else { return false }
-        var text = (title: "Venga, que hoy toca entrenar", body: "Ya te lo tengo todo preparado. Entra, calienta bien y bebe agua.")
+        var text = (title: "Hoy toca entrenar", body: "La sesión está lista. Entra y empieza.")
         if let userId, let sessions = TrainingRepo.instantPlan(userId: userId)?.filter({ $0.exercises?.isEmpty == false }), !sessions.isEmpty {
             let monday = StreakInfo.mondayKey(Date())
             let done = Set((TrainingRepo.cachedCompletions(userId: userId, since: monday) ?? []).filter { $0.date >= monday }.map(\.day))
@@ -320,9 +354,9 @@ enum HabitReminders {
         } catch { return false }
     }
 
-    /// Lo que te dice la pantera antes de una sesión: tres formas, según el día.
+    /// Lo que se te manda antes de una sesión: tres formas, según el día.
     private static func training(userId: UUID, _ session: DayPlan, turn: Int) async -> (title: String, body: String) {
-        let title = ["Venga, que hoy toca \(session.sessionName)", "¿Bolsa lista? \(session.sessionName)", "Cariño, toca \(session.sessionName)"][turn % 3]
+        let title = ["Hoy toca \(session.sessionName)", "Entrena: \(session.sessionName)", "\(session.sessionName). Empieza ya."][turn % 3]
         return (title, await message(userId: userId, next: session, turn: turn))
     }
 
@@ -367,9 +401,19 @@ enum HabitReminders {
         return out
     }
 
+    /// Lo último que se programó, para rehacerlo al encender o apagar uno en Ajustes.
+    @MainActor private static var again: (() async -> Void)?
+    @MainActor static func refresh() async { await again?() }
+
     /// Rehace los avisos con lo último que se sabe. Nunca pide permiso.
     static func reschedule(userId: UUID, sessions: [DayPlan], done: Set<String>, trained: Set<String>, streak: StreakInfo) async {
         #if os(iOS)
+        await MainActor.run {
+            again = {
+                StreakStore.scheduleReminder(streak)
+                await reschedule(userId: userId, sessions: sessions, done: done, trained: trained, streak: streak)
+            }
+        }
         await NoticeVoice.rememberIcon()
         let center = UNUserNotificationCenter.current()
         let old = await center.pendingNotificationRequests().map(\.identifier).filter { $0.hasPrefix("habit-") }
@@ -378,7 +422,9 @@ enum HabitReminders {
         let status = await center.notificationSettings().authorizationStatus
         guard status == .authorized || status == .provisional else { return }
         let starts = UserDefaults.standard.array(forKey: startsKey) as? [Int] ?? []
-        let items = plan(sessions: sessions.map(\.day), done: done, trained: trained, minute: minuteOfDay(starts: starts), skipWeekend: streak.atRisk)
+        // Con la racha en peligro, el fin de semana ya lleva su aviso (si lo quieres).
+        let weekendTaken = streak.atRisk && NoticeTopic.streak.isOn
+        let items = NoticeTopic.train.isOn ? plan(sessions: sessions.map(\.day), done: done, trained: trained, minute: minuteOfDay(starts: starts), skipWeekend: weekendTaken) : []
         var busy = Set(items.map { LocalDate.string($0.date) })
         // Hoy ya has entrenado: hoy no se te dice nada más.
         if trained.contains(LocalDate.string()) { busy.insert(LocalDate.string()) }
@@ -386,12 +432,12 @@ enum HabitReminders {
         // Lo de tus amigos, si aún no se ha leído en esta apertura.
         let board = await Friends.shared.board, faces = await Friends.shared.known
         let ranking: [Ranked]
-        if let board { ranking = board.ranking(.week, faces) } else { ranking = await Ranked.load() }
-        let eats = await NutritionAccess.shared.isOn
+        if !NoticeTopic.friends.isOn { ranking = [] } else if let board { ranking = board.ranking(.week, faces) } else { ranking = await Ranked.load() }
+        let eats = await NutritionAccess.shared.isOn && NoticeTopic.meals.isOn
         let meal = eats ? WidgetSnapshot.load().meals?.first { ["comida", "almuerzo"].contains($0.name.lowercased()) }?.dish : nil
-        for extra in extras(busy: busy, done: done.count, total: sessions.count, weekendTaken: streak.atRisk, weeks: streak.weeks, ranking: ranking, meal: meal) {
-            guard enabled, !Task.isCancelled else { return }
-            await add(id(extra.date), voice: extra.voice, title: extra.title, body: extra.body, at: extra.date)
+        for extra in extras(busy: busy, done: NoticeTopic.streak.isOn ? done.count : 0, total: sessions.count, weekendTaken: weekendTaken, weeks: streak.weeks, ranking: ranking, meal: meal) {
+            guard extra.topic.isOn, !Task.isCancelled else { return }
+            await add(id(extra.date), topic: extra.topic, title: extra.title, body: extra.body, at: extra.date)
         }
         for item in items {
             let title: String, body: String
@@ -400,20 +446,20 @@ enum HabitReminders {
                 let session = sessions[index], turn = Calendar.current.component(.day, from: item.date)
                 (title, body) = await training(userId: userId, session, turn: turn)
             case .rest:
-                title = "Hoy descansas, que te lo digo yo"
-                body = "El músculo crece cuando paras. Come bien y acuéstate pronto."
+                title = "Hoy, descanso"
+                body = "Nada de pesas. Come bien y duerme: el músculo crece cuando paras."
             }
             // Apagado o sesión cerrada mientras se leía la última marca: no se programa nada más.
-            guard enabled, !Task.isCancelled else { return }
-            await add(id(item.date), voice: item.kind == .rest ? .tortoise : .panther, title: title, body: body, at: item.date)
+            guard NoticeTopic.train.isOn, !Task.isCancelled else { return }
+            await add(id(item.date), topic: .train, title: title, body: body, at: item.date)
         }
         #endif
     }
 
-    struct Extra { let date: Date; let voice: NoticeVoice; let title: String; let body: String }
+    struct Extra { let date: Date; let topic: NoticeTopic; let title: String; let body: String }
 
     /// Lo que da ganas de entrar, solo en los días sin otro aviso (sigue siendo uno al día): el viernes, cómo vas con tus amigos; el
-    /// domingo, tu semana; hasta dos días, qué toca comer (con Plus) y, si dejas de venir, dos veces y sin reproches.
+    /// domingo, tu semana; hasta dos días, qué toca comer (con Plus) y, si dejas de venir, dos veces.
     static func extras(busy taken: Set<String>, done: Int, total: Int, weekendTaken: Bool, weeks: Int, ranking: [Ranked], meal: String?, now: Date = Date()) -> [Extra] {
         let cal = Calendar.current, today = cal.startOfDay(for: now)
         var out: [Extra] = [], meals = 0
@@ -428,33 +474,33 @@ enum HabitReminders {
             if weekendTaken, thisWeek, weekday >= 5 { continue }
             if weekday == 4, thisWeek, let ahead, let date = at(day, 18, 30) {
                 let days = ahead.workouts == 1 ? "1 día" : "\(ahead.workouts) días"
-                out.append(Extra(date: date, voice: .tortoise, title: "\(ahead.name) va por delante", body: "La última vez que miré llevaba \(days) y tú, \(mine). Hasta el domingo hay tiempo."))
+                out.append(Extra(date: date, topic: .friends, title: "\(ahead.name) va por delante", body: "Llevaba \(days) y tú, \(mine). Entrena antes del domingo."))
             } else if weekday == 6, thisWeek, done > 0, let date = at(day, 19) {
-                let streak = weeks > 1 ? " Y ya van \(weeks) semanas seguidas." : ""
+                let streak = weeks > 1 ? " \(weeks) semanas seguidas." : "", left = total - done
                 out.append(done >= total
-                    ? Extra(date: date, voice: .tortoise, title: "Semana redonda", body: "\(total == 1 ? "Tu entreno, hecho" : "Tus \(total) entrenos, hechos").\(streak) Entra a ver lo que has levantado.")
-                    : Extra(date: date, voice: .panther, title: "Tu semana: \(done) de \(total)", body: "Eso ya está en el cuerpo.\(streak) Mira lo que toca el lunes."))
+                    ? Extra(date: date, topic: .streak, title: "Semana completa", body: "\(done) de \(total) entrenos.\(streak) Mira lo que has levantado.")
+                    : Extra(date: date, topic: .streak, title: "Tu semana: \(done) de \(total)", body: "\(left == 1 ? "Queda 1 entreno" : "Quedan \(left) entrenos") sin hacer.\(streak) El lunes, otra vez."))
             } else if let meal, meals < 2, let date = at(day, 13) {
                 meals += 1
-                out.append(Extra(date: date, voice: .panther, title: "Hoy, para comer: \(meal)", body: "Te lo dejo con sus cantidades. Márcalo cuando te lo acabes."))
+                out.append(Extra(date: date, topic: .meals, title: "Para comer: \(meal)", body: "Mira las cantidades y márcalo al terminar."))
             }
         }
         // Se rehacen cada vez que abres la app: solo salen si llevas todo ese tiempo sin entrar.
-        for (days, title, body) in [(10, "Tu rutina te está esperando", "Está donde la dejaste, con tus kilos apuntados. Con 20 minutos vale para volver."),
-                                    (21, "¿Empezamos otra vez, suave?", "Menos peso el primer día y ya está. Yo te lo preparo.")] {
-            if let day = cal.date(byAdding: .day, value: days, to: today), let date = at(day, 18) { out.append(Extra(date: date, voice: .panther, title: title, body: body)) }
+        for (days, title, body) in [(10, "Vuelve a entrenar", "Diez días sin entrar. Tu rutina sigue ahí, con tus kilos. Haz una sesión hoy."),
+                                    (21, "Retoma la rutina", "Tres semanas sin entrar. Baja el peso y haz la primera sesión.")] {
+            if let day = cal.date(byAdding: .day, value: days, to: today), let date = at(day, 18) { out.append(Extra(date: date, topic: .train, title: title, body: body)) }
         }
         return out
     }
 
     /// A las cuatro semanas del último escáner, el primer día sin otro aviso; devuelve ese día.
     private static func remindScan(userId: UUID, busy: Set<String>) async -> String? {
-        guard let last = await MainActor.run(body: { HomeScanCard.lastDate(userId) }),
+        guard NoticeTopic.scan.isOn, let last = await MainActor.run(body: { HomeScanCard.lastDate(userId) }),
               let due = Calendar.current.date(byAdding: .day, value: 28, to: last) else { return nil }
         for offset in 0...6 {
             guard let day = Calendar.current.date(byAdding: .day, value: offset, to: Date()), !busy.contains(LocalDate.string(day)),
                   let at = Calendar.current.date(bySettingHour: 11, minute: 0, second: 0, of: day), at > Date(), at >= due else { continue }
-            await add(id(at), title: "A ver, que te mire", body: "Han pasado cuatro semanas. Hazte la foto y te digo qué ha cambiado.", at: at)
+            await add(id(at), topic: .scan, title: "Repite el escáner", body: "Han pasado cuatro semanas. Hazte las fotos y compara.", at: at)
             return LocalDate.string(at)
         }
         return nil
@@ -462,16 +508,16 @@ enum HabitReminders {
 
     /// La última marca del primer ejercicio de la sesión; sin historial, una frase neutra.
     private static func message(userId: UUID, next: DayPlan, turn: Int) async -> String {
-        let fallback = "Ya te lo tengo todo preparado. Entra, calienta bien y bebe agua."
+        let fallback = "La sesión está lista. Entra y empieza."
         guard let exercise = next.exercises?.first?.name else { return fallback }
         func kg(_ set: SetLog) -> Double { Double(set.weight.replacingOccurrences(of: ",", with: ".")) ?? 0 }
         let sets = (await TrainingRepo.previousSets(userId: userId, exercises: [exercise])[exercise] ?? [])
             .filter { $0.done && $0.isWarmup != true && $0.reps > 0 }
         guard let best = sets.max(by: { (kg($0), $0.reps) < (kg($1), $1.reps) }) else { return fallback }
         let mark = kg(best) > 0 ? "\(best.weight) kg × \(best.reps)" : "\(best.reps) repeticiones"
-        return ["La última vez hiciste \(mark) en \(exercise). Hoy un poquito más, que te conozco. Y llévate agua.",
-                "En \(exercise) te quedaste en \(mark). Come algo antes y no empieces sin calentar.",
-                "Empiezas por \(exercise), y tu marca es \(mark). Ve con cabeza y luego me cuentas."][turn % 3]
+        return ["\(exercise): la última vez, \(mark). Supéralo.",
+                "Empiezas por \(exercise). Calienta y ve a por más de \(mark).",
+                "Marca a batir en \(exercise): \(mark)."][turn % 3]
     }
 }
 
@@ -508,8 +554,10 @@ enum NoticeAlerts {
         guard let known = store.stringArray(forKey: slot) else { store.set(ids, forKey: slot); return }
         let fresh = notices.filter { !$0.read && !known.contains($0.id.uuidString) }
         store.set(ids, forKey: slot)
-        for notice in fresh.prefix(3).reversed() {
-            let content = NoticeVoice.panther.content(notice.title, notice.message ?? "")
+        // Lo que has apagado se queda en «Últimos avisos», sin sonar.
+        guard HabitReminders.enabled else { return }
+        for notice in fresh.filter({ NoticeTopic.of(account: $0.type)?.isOn ?? true }).prefix(3).reversed() {
+            let content = NoticeVoice.account.content(notice.title, notice.message ?? "", topic: NoticeTopic.of(account: notice.type))
             try? await UNUserNotificationCenter.current().add(UNNotificationRequest(identifier: "notice-\(notice.id.uuidString)", content: content, trigger: nil))
         }
     }

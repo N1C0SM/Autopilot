@@ -1378,7 +1378,7 @@ const SettingsPanel = ({ onUpgrade, kcal, adminMode = false, page: controlledPag
       {/* Privacy & Data (RGPD) */}
       <div id="ajustes-privacidad"       className={`order-8 flex scroll-mt-20 flex-col gap-6${hideForAdmin}${only("ajustes-privacidad", "ajustes-legal")}`}>
         {!adminMode && user && page === "ajustes-privacidad" && (
-          <ListGroup header="Notificaciones" footer="Recibirlas en el móvil se enciende y se apaga en la app del iPhone.">
+          <ListGroup header="Notificaciones" footer="En la app del iPhone eliges cuáles te llegan al móvil.">
             <NoticesRow userId={user.id} />
           </ListGroup>
         )}

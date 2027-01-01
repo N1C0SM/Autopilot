@@ -572,8 +572,14 @@ struct AccountView: View {
     private var noticesSection: some View {
         group("Notificaciones") {
             #if os(iOS)
-            toggleRow("Recibir notificaciones", "Tus entrenos, tu descanso, tu racha y cómo va tu semana. Una al día, como mucho.",
+            toggleRow("Recibir notificaciones", trainingReminders ? "Elige cuáles." : "No te llega ninguna.",
                       Binding(get: { trainingReminders }, set: { setTrainingReminders($0) }))
+            if trainingReminders {
+                // «Comidas», solo si la app te las prepara.
+                ForEach(NoticeTopic.allCases.filter { $0 != .meals || NutritionAccess.shared.isOn }) { topic in
+                    toggleRow(topic.title, topic.detail, topicBinding(topic))
+                }
+            }
             if noticesBlocked {
                 Button {
                     if let url = URL(string: UIApplication.openNotificationSettingsURLString) { UIApplication.shared.open(url) }
@@ -609,17 +615,29 @@ struct AccountView: View {
         }
     }
     @State private var noticesBlocked = false
+    /// Los avisos tocados en esta pantalla; los demás se leen de lo guardado.
+    @State private var topicsOff: [NoticeTopic: Bool] = [:]
     @State private var testingMedals = false
 
     #if os(iOS)
+    /// Uno de los avisos: cambia al tocar y se rehace lo programado.
+    private func topicBinding(_ topic: NoticeTopic) -> Binding<Bool> {
+        Binding(get: { topicsOff[topic].map(!) ?? topic.isOn }, set: { on in
+            Haptics.selection()
+            UserDefaults.standard.set(on, forKey: topic.key)
+            topicsOff[topic] = !on
+            Task { await HabitReminders.refresh() }
+        })
+    }
+
     /// Encender pide el permiso si falta; si está denegado, se queda apagado y se dice dónde darlo.
     private func setTrainingReminders(_ on: Bool) {
         Haptics.selection()
-        trainingReminders = on
+        withAnimation(.smooth(duration: 0.3)) { trainingReminders = on }
         guard on else { HabitReminders.clear(); return }
         Task {
             let granted = (try? await UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound])) ?? false
-            if granted { await HabitReminders.welcome() } else {
+            if granted { await HabitReminders.welcome(); await HabitReminders.refresh() } else {
                 trainingReminders = false
                 noticesBlocked = true
                 show("Activa las notificaciones de Autopilot en los Ajustes del iPhone")
