@@ -13,7 +13,7 @@ import { useLightMedia } from "@/shared/lib/exerciseLightMedia";
 import { ATTACH_COPY, IMAGE_COPY, chatRoutineLine, sendImage } from "@/shared/lib/groupChat";
 import { hapticNotify, hapticTap } from "@/shared/lib/native";
 import { buildRecentSessions, calendarPlans, type SessionLogRow } from "@/shared/lib/recentSessions";
-import { fetchLibrary, groupLibrary, type LibraryRoutine } from "@/shared/lib/routineLibrary";
+import { fetchLibrary, groupLibrary, planRoutineName, type LibraryRoutine } from "@/shared/lib/routineLibrary";
 import { routineSessions } from "@/shared/lib/routineOrder";
 import { routinePrint, shareRoutineWithGroup } from "@/shared/lib/routineShares";
 import type { ScanResultData } from "@/shared/lib/scanResultFormat";
@@ -50,7 +50,11 @@ async function lastScan(userId: string, light: boolean): Promise<Blob | null> {
 async function myRoutines(userId: string): Promise<LibraryRoutine[]> {
   const [library, plans] = await Promise.all([fetchLibrary(supabase as unknown as Parameters<typeof fetchLibrary>[0], userId), planOf(userId)]);
   const seen = new Set<string>();
-  return [...groupLibrary(routineSessions(plans).filter((p) => p.type === "gimnasio" && p.exercises?.length)), ...library.routines].filter((routine) => {
+  const week = routineSessions(plans).filter((p) => p.type === "gimnasio" && p.exercises?.length);
+  // Las sesiones del autopiloto (sin `routine_id`) son días de una misma rutina, como en Mis rutinas.
+  const auto = week.filter((p) => !p.routine_id).map((p) => ({ ...p, day_title: p.day_title?.trim() || p.routine_name?.trim() || undefined }));
+  const own = auto.length ? [{ id: "", name: planRoutineName(auto.map((p) => p.day_title ?? "")), sessions: auto }] : [];
+  return [...own, ...groupLibrary(week.filter((p) => p.routine_id)), ...library.routines].filter((routine) => {
     const print = routinePrint(routine.sessions);
     return !!print && !seen.has(print) && !!seen.add(print);
   });

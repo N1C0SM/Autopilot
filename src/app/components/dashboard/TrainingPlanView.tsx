@@ -7,7 +7,7 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigge
 import type { CommunityStatus } from "@/shared/lib/communityPublishing";
 import type { RoutineAsk } from "@/app/components/dashboard/RoutineLibrary";
 import { twinRoutine, withFriends, type RoutineFriend, type SharedRoutine } from "@/shared/lib/routineShares";
-import { ownSessions, type LibraryRoutine } from "@/shared/lib/routineLibrary";
+import { planRoutineName, ownSessions, type LibraryRoutine } from "@/shared/lib/routineLibrary";
 import { cn } from "@/shared/lib/utils";
 import { hapticSelection, hapticTap } from "@/shared/lib/native";
 import type { DayPlan } from "@/shared/types/training";
@@ -589,9 +589,3 @@ const TrainingPlanView = ({
 
 export default TrainingPlanView;
 
-/** Nombre de la rutina del plan generado: «Full body A/B/C» → «Full body»; si no comparten nombre, «Mi plan». */
-function planRoutineName(names: string[]): string {
-  const stem = (raw: string) => raw.trim().replace(/\s+([A-Za-z]|\d+)$/, "");
-  const stems = new Set(names.map((n) => stem(n).toLocaleLowerCase("es")).filter(Boolean));
-  return stems.size === 1 && names[0] && stem(names[0]) ? stem(names[0]) : "Mi rutina";
-}

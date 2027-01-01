@@ -2617,7 +2617,12 @@ struct ChatDraft: View {
         await CustomRoutines.pullLibrary(userId: userId)
         let week = (await plans ?? []).filter { $0.isGym && !($0.exercises ?? []).isEmpty }
         var out: [Own] = [], seen: Set<String> = []
-        for source in [week, CustomRoutines.mine(userId: userId.uuidString)] {
+        // Las sesiones del autopiloto (sin `routine_id`) son días de una misma rutina, como en Mis rutinas.
+        let auto = week.filter { $0.routine_id == nil }.map { plan in var copy = plan; copy.day_title = plan.day_title?.nilIfEmpty ?? plan.routine_name?.nilIfEmpty; return copy }
+        if !auto.isEmpty, seen.insert(CustomRoutines.print(auto.map { $0.exercises ?? [] })).inserted {
+            out.append(Own(id: "", name: RoutineGroupName.forPlan(auto.map { $0.day_title ?? $0.sessionName }), days: auto))
+        }
+        for source in [week.filter { $0.routine_id != nil }, CustomRoutines.mine(userId: userId.uuidString)] {
             let keys = source.map(CustomRoutines.routineKey).reduce(into: [String]()) { if !$0.contains($1) { $0.append($1) } }
             for key in keys {
                 let days = source.filter { CustomRoutines.routineKey($0) == key }, mark = CustomRoutines.print(days.map { $0.exercises ?? [] })

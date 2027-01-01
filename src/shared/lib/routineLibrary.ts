@@ -114,6 +114,13 @@ export function libraryMeta(routine: LibraryRoutine): string {
   return `${n} ${n === 1 ? "sesión" : "sesiones"}${days.length ? ` · ${days.join(", ")}` : ""}`;
 }
 
+/** Nombre de la rutina del plan generado: «Full body A/B/C» → «Full body»; si no comparten nombre, «Mi plan». */
+export function planRoutineName(names: string[]): string {
+  const stem = (raw: string) => raw.trim().replace(/\s+([A-Za-z]|\d+)$/, "");
+  const stems = new Set(names.map((n) => stem(n).toLocaleLowerCase("es")).filter(Boolean));
+  return stems.size === 1 && names[0] && stem(names[0]) ? stem(names[0]) : "Mi rutina";
+}
+
 type Client = {
   from: (table: "training_plan") => {
     select: (cols: string) => { eq: (c: string, v: string) => { maybeSingle: () => PromiseLike<{ data: Record<string, unknown> | null; error: unknown }> } };
