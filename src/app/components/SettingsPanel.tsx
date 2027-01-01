@@ -12,6 +12,7 @@ import { FoodPicker } from "@/app/components/FoodPicker";
 import { MedalTester } from "@/app/components/habit/MedalReveal";
 import RestSoundSettings from "@/app/components/settings/RestSoundSettings";
 import PlanCard from "@/app/components/settings/PlanCard";
+import PlusOffer from "@/app/components/settings/PlusOffer";
 import NoticesRow from "@/app/components/NoticesRow";
 import AccountSwitcher from "@/app/components/AccountSwitcher";
 import LinkedAccounts from "@/app/components/settings/LinkedAccounts";
@@ -135,7 +136,9 @@ const SaveAction = ({ inBar, state, changed, label, onSave }: { inBar: boolean; 
   return <Button size="lg" className="w-full lg:w-auto lg:min-w-[200px] lg:self-end" disabled={state === "saving"} onClick={onSave}>{text(label)}</Button>;
 };
 
-const SettingsPanel = ({ onUpgrade, adminMode = false, page: controlledPage, onPageChange }: {
+const SettingsPanel = ({ onUpgrade, kcal, adminMode = false, page: controlledPage, onPageChange }: {
+  /** Las calorías del día, para la oferta de Plus. */
+  kcal?: number | null;
   onUpgrade?: (plan: "training" | "full") => void;
   adminMode?: boolean;
   /** Sección abierta controlada desde fuera: el panel pone su título grande y el botón de volver. */
@@ -1323,11 +1326,11 @@ const SettingsPanel = ({ onUpgrade, adminMode = false, page: controlledPage, onP
         <CancelPlusSheet open={confirmingCancel} busy={cancelling} onOpenChange={setConfirmingCancel} onCancel={(reason, message) => void cancelSubscription(reason, message)} />
         {hasPaidAccess && !campaign && <PlanCard title="Plan Free" current={false} status="Lo que conservas si cancelas" perks={TIERS.free.features} />}
         {offersPlus && (
-          <PlanCard title={`Plan ${plans.plusName}`} current={false} status={`7 días gratis, después ${euro(plans.plusPrice)} al mes`} perks={TIERS.training.features}>
+          <PlusOffer userId={user?.id} name={plans.plusName} price={plans.plusPrice} kcal={kcal} friends={social.friends.map((friend) => friend.name)}>
             <Button size="lg" className="w-full" onClick={() => { void hapticTap(); onUpgrade?.("training"); }}>
               Probar {plans.plusName} 7 días gratis
             </Button>
-          </PlanCard>
+          </PlusOffer>
         )}
       </div>}
 

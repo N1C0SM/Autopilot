@@ -9,17 +9,15 @@ const PlanDifferences = () => {
   type Value = boolean | string;
   /** Una fila por característica y el valor de cada plan en la MISMA fila (antes se emparejaban
    *  por posición y, como las listas no iban en el mismo orden, la tabla mezclaba cosas). */
-  type Group = "Entrenamiento" | "Nutrición" | "Análisis" | "Acompañamiento";
+  type Group = "Entrenamiento" | "Nutrición" | "Tu físico" | "Amigos" | "Acompañamiento";
+  /** Donde los dos planes dan algo, se dice QUÉ da cada uno: un «sí» y un «no» no cuentan qué cambia al pagar. */
   const rows: { text: string; group: Group; free: Value; plus: Value; coach: Value }[] = [
-    { text: "Rutina según tu objetivo, días y material", group: "Entrenamiento", free: true, plus: true, coach: true },
-    { text: "Registro de series, repeticiones y kg", group: "Entrenamiento", free: true, plus: true, coach: true },
-    { text: "Historial, peso y récords", group: "Entrenamiento", free: true, plus: true, coach: true },
-    { text: "Progresión de cargas automática", group: "Entrenamiento", free: false, plus: true, coach: true },
+    { text: "Rutina, registro, historial y récords", group: "Entrenamiento", free: true, plus: true, coach: true },
+    { text: "Los kilos de cada serie", group: "Entrenamiento", free: "Los de la última vez", plus: "Los que tocan hoy", coach: "Los que tocan hoy" },
     { text: "Calorías y macros para tu objetivo", group: "Nutrición", free: true, plus: true, coach: true },
-    { text: "Comidas de cada día según tus gustos", group: "Nutrición", free: false, plus: true, coach: true },
-    { text: "Escáner corporal con IA", group: "Análisis", free: "Básico", plus: "Completo", coach: "Completo" },
-    { text: "Composición, músculos, postura y protocolo del escáner", group: "Análisis", free: false, plus: true, coach: true },
-    { text: "Ranking y músculos con tus amigos", group: "Análisis", free: false, plus: true, coach: true },
+    { text: "Qué comer cada día, con lo que te gusta", group: "Nutrición", free: false, plus: true, coach: true },
+    { text: "Escáner con una foto", group: "Tu físico", free: "Tu nota y 2 mejoras", plus: "Músculo a músculo y qué hacer", coach: "Músculo a músculo y qué hacer" },
+    { text: "Entrenar con amigos", group: "Amigos", free: "Grupos y rutinas", plus: "Y quién va ganando", coach: "Y quién va ganando" },
     { text: "Revisión humana de tu plan", group: "Acompañamiento", free: false, plus: false, coach: true },
   ];
   const plans = [
@@ -29,8 +27,8 @@ const PlanDifferences = () => {
   ].filter(Boolean) as { key: "free" | "plus" | "coach"; name: string; price: number; tagline: string }[];
   // Una fila que ningún plan visible incluye es de un plan oculto: no se anuncia.
   const visibleRows = rows.filter((r) => plans.some((pl) => r[pl.key] !== false));
-  const cell = (v: Value, compact = false) => typeof v === "string"
-    ? <span className={`type-subhead font-semibold ${v === "Básico" ? "text-foreground" : "text-primary"}`}>{v}</span>
+  const cell = (v: Value, paid: boolean, compact = false) => typeof v === "string"
+    ? <span className={`text-balance text-center ${compact ? "type-footnote" : "type-subhead"} ${paid ? "font-semibold text-foreground" : "text-muted-foreground"}`}>{v}</span>
     : v
       ? <><Check className={`${compact ? "h-4 w-4" : "h-5 w-5"} shrink-0 text-primary`} aria-hidden="true" /><span className={compact ? "sr-only" : "type-subhead font-medium"}>Sí</span></>
       : <><X className={`${compact ? "h-4 w-4" : "h-5 w-5"} shrink-0 text-muted-foreground/50`} aria-hidden="true" /><span className={compact ? "sr-only" : "type-subhead text-muted-foreground"}>No</span></>;
@@ -50,7 +48,7 @@ const PlanDifferences = () => {
         <div className="mt-10 md:hidden">
           <div
             className="grid items-end gap-x-3 border-b border-border pb-3"
-            style={{ gridTemplateColumns: `1fr repeat(${plans.length}, minmax(0, 4.5rem))` }}
+            style={{ gridTemplateColumns: `1fr repeat(${plans.length}, minmax(0, 6rem))` }}
           >
             <p className="type-footnote text-muted-foreground">Incluido en</p>
             {plans.map((pl) => (
@@ -63,7 +61,7 @@ const PlanDifferences = () => {
             ))}
           </div>
 
-          {(["Entrenamiento", "Nutrición", "Análisis", "Acompañamiento"] as const).map((group) => {
+          {(["Entrenamiento", "Nutrición", "Tu físico", "Amigos", "Acompañamiento"] as const).map((group) => {
             const groupRows = visibleRows.filter((r) => r.group === group);
             if (!groupRows.length) return null;
             return (
@@ -73,12 +71,12 @@ const PlanDifferences = () => {
                   <div
                     key={row.text}
                     className="grid items-center gap-x-3 border-b border-border/60 py-3 last:border-b-0"
-                    style={{ gridTemplateColumns: `1fr repeat(${plans.length}, minmax(0, 4.5rem))` }}
+                    style={{ gridTemplateColumns: `1fr repeat(${plans.length}, minmax(0, 6rem))` }}
                   >
                     <p className="type-subhead text-foreground">{row.text}</p>
                     {plans.map((pl) => (
                       <div key={pl.key} className="flex justify-center">
-                        {cell(row[pl.key], true)}
+                        {cell(row[pl.key], pl.price > 0, true)}
                       </div>
                     ))}
                   </div>
@@ -116,7 +114,7 @@ const PlanDifferences = () => {
                     <td className="py-4 pr-6 type-subhead text-foreground">{row.text}</td>
                     {plans.map((pl) => (
                       <td key={pl.key} className="py-4 text-center">
-                        <div className="flex items-center justify-center gap-2">{cell(row[pl.key])}</div>
+                        <div className="flex items-center justify-center gap-2">{cell(row[pl.key], pl.price > 0)}</div>
                       </td>
                     ))}
                   </tr>

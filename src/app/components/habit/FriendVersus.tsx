@@ -77,7 +77,7 @@ export default function FriendVersus({ id, ranks, social, onBack }: { id: string
       {free ? (
         <section aria-label={name} className="space-y-5">
           <div className="flex flex-col items-center gap-2"><FriendFace name={name} url={face(id)} size={84} /><h3 className="max-w-full truncate type-title2">{name}</h3>{together}</div>
-          <SocialPlusCard where="versus" />
+          <SocialPlusCard where="versus" names={[name]} />
         </section>
       ) : found === null ? <div className="flex min-h-60 items-center justify-center"><Spinner /></div> : (
         <section aria-label={`Tú contra ${name}`}>

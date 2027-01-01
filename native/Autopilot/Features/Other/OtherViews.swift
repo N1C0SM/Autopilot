@@ -1017,10 +1017,12 @@ private struct SpeechBubble: View {
 /// Lo que incluye Plus, en una tarjeta de filas; con `shown`, aparecen de una en una.
 struct PlusPerkList: View {
     var shown = PlusWelcome.perks.count
+    /// Con tus datos, en la oferta de Plus; si no, los textos de siempre.
+    var facts = PlusFacts()
 
     var body: some View {
         VStack(spacing: 0) {
-            ForEach(Array(PlusWelcome.perks.enumerated()), id: \.offset) { i, perk in
+            ForEach(Array(facts.perks.enumerated()), id: \.offset) { i, perk in
                 HStack(spacing: 12) {
                     RoundIcon(symbol: perk.symbol, size: 40)
                     VStack(alignment: .leading, spacing: 2) {
@@ -1036,6 +1038,61 @@ struct PlusPerkList: View {
         }
         .padding(.horizontal, 16).padding(.vertical, 6)
         .surface(Radius.card)
+    }
+}
+
+/// Lo tuyo, para que la oferta de Plus hable de ti y no en general (`plusPerks.ts` en la web: mismos textos).
+struct PlusFacts: Equatable {
+    struct Last: Equatable { let name: String; let weight: String; let reps: Int }
+    var kcal: Int?
+    var last: Last?
+    var score: Double?
+    var friends: [String] = []
+
+    private static func first(_ name: String) -> String { String(name.split(separator: " ").first ?? "tu amigo") }
+
+    /// «Tú contra Nico y Ana»: hasta dos nombres; a partir de tres, cuántos sois.
+    static func rivals(_ friends: [String]) -> String? {
+        switch friends.count {
+        case 0: nil
+        case 1: "Tú contra \(first(friends[0]))"
+        case 2: "Tú contra \(first(friends[0])) y \(first(friends[1]))"
+        default: "Tú contra tus \(friends.count) amigos"
+        }
+    }
+
+    var perks: [(symbol: String, title: String, detail: String)] {
+        let own: [String?] = [
+            kcal.map { "Tus \(NumberText.grouped(Double($0))) kcal, en comidas con lo que te gusta" },
+            score.map { "Tu \(NumberText.decimal($0)), músculo a músculo, y qué hacer para subirlo" },
+            last.map { "Última vez, \($0.name): \($0.weight) kg × \($0.reps). Te digo cuánto toca hoy" },
+            Self.rivals(friends).map { "\($0): quién entrena más y quién gana en cada músculo" },
+        ]
+        return zip(PlusWelcome.perks, own).map { perk, mine in (symbol: perk.symbol, title: perk.title, detail: mine ?? perk.detail) }
+    }
+
+    /// Lo que ya está en el móvil (calorías, nota, amigos) y, de la red, tu última serie con kilos.
+    @MainActor static func load(_ userId: UUID?) async -> PlusFacts {
+        guard let userId else { return PlusFacts() }
+        var facts = PlusFacts()
+        facts.kcal = Snapshots.load(TodaySnapshot.self, HomeView.latestKey(userId))?.calories
+        facts.score = HomeScanCard.lastScore(userId)
+        if !Friends.shared.loaded { await Friends.shared.load(userId) }
+        facts.friends = Friends.shared.friends.map { $0.shown(Friends.shared.faces) }
+        for log in (await ProgressModel.allLogs(userId: userId) ?? []).reversed() {
+            let sets = (log.sets_completed ?? []).filter { $0.done && $0.isWarmup != true && $0.reps > 0 && Progression.weight($0.weight) != nil }
+            if let set = sets.last {
+                facts.last = Last(name: log.exercise_name, weight: set.weight.replacingOccurrences(of: ".", with: ","), reps: set.reps)
+                break
+            }
+        }
+        return facts
+    }
+
+    /// El día del primer cobro con siete días gratis.
+    static func firstCharge(from date: Date = Date()) -> String {
+        let day = Calendar.current.date(byAdding: .day, value: 7, to: date) ?? date
+        return day.formatted(.dateTime.day().month(.wide).locale(Locale(identifier: "es_ES")))
     }
 }
 

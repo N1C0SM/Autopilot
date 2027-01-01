@@ -43,7 +43,7 @@ vi.mock("@/shared/lib/imageCompression", () => ({
 vi.mock("@/shared/contexts/AuthContext", () => ({ useAuth: () => ({ user: mocks.user, signOut: vi.fn() }) }));
 vi.mock("@/shared/integrations/supabase/client", () => ({ supabase: {
   from: (table: string) => {
-    const query = { select: () => query, eq: () => query, maybeSingle: () => query,
+    const query = { select: () => query, eq: () => query, not: () => query, order: () => query, limit: () => query, maybeSingle: () => query,
       then: (resolve: (value: unknown) => unknown) => Promise.resolve({ data: table === "profiles" ? { avatar_url: mocks.avatar, name: "Ana Ruiz", subscription_tier: mocks.tier, payment_status: mocks.paid, subscription_status: mocks.status, subscription_end: mocks.end, travel_mode_until: mocks.travelUntil, travel_equipment: "gomas" } : table === "onboarding" ? { availability: mocks.availability, ...mocks.onboarding } : null, error: null }).then(resolve),
       upsert: (row: Record<string, unknown>) => { mocks.saves.push(row); return Promise.resolve({ error: null }); },
       update: (row: Record<string, unknown>) => { mocks.updates.push({ table, row }); mocks.calls.push(`${table}.update`); return query; },
@@ -171,7 +171,7 @@ describe("settings purchase surfaces", () => {
   it("offers the upgrade and the trial to a free account outside iOS", async () => {
     mocks.tier = "free"; showWithUpgrade();
     expect(await screen.findByRole("button", { name: /^Probar .+ 7 días gratis$/ })).toBeVisible();
-    expect(screen.getByText(/^7 días gratis, después .+ al mes$/)).toBeVisible();
+    expect(screen.getByText(/^Hoy no pagas nada\. El \d+ de \S+, .+ al mes si sigues\. Cancelas cuando quieras\.$/)).toBeVisible();
   });
   it("shows no price, offer or external billing on iOS, but lets you cancel in-app", async () => {
     mocks.ios = true; mocks.plan = "monthly";

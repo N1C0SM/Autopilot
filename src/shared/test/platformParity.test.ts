@@ -1,4 +1,5 @@
 // @vitest-environment node
+import { plusPerks } from "@/shared/lib/plusPerks";
 import { PLUS_WELCOME, TOUR_HINTS, TOUR_PAGES, TOUR_FRESH, TOUR_PLUS, TOUR_PRAISE } from "@/shared/lib/plusWelcome";
 import { existsSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
@@ -2064,7 +2065,13 @@ describe("paridad web ↔ apps nativas", () => {
     }
     for (const text of [TOUR_FRESH.title, TOUR_FRESH.detail, TOUR_PLUS.title, TOUR_PLUS.detail, PLUS_WELCOME.title, PLUS_WELCOME.menuNote]) expect(app, text).toContain(`"${text}"`);
     const perks = read("src/app/components/dashboard/PlusPerkList.tsx");
-    for (const [, title, detail] of perks.matchAll(/title: "([^"]+)", detail: "([^"]+)"/g)) expect(app).toContain(`"${title}", "${detail}"`);
+    expect(perks).toContain("plusPerks(facts)");
+    for (const { title, detail } of plusPerks()) expect(app).toContain(`"${title}", "${detail}"`);
+    // Con tus datos, las mismas frases en los dos lados.
+    for (const text of ["kcal, en comidas con lo que te gusta", "músculo a músculo, y qué hacer para subirlo", "Te digo cuánto toca hoy", ": quién entrena más y quién gana en cada músculo"]) {
+      expect(app).toContain(text);
+      expect(read("src/shared/lib/plusPerks.ts")).toContain(text);
+    }
     // Lo haces tú: lo que hay que tocar se ilumina, la pantera felicita y sigue sola. Mismas pistas y mismas felicitaciones.
     for (const [id, hint] of Object.entries(TOUR_HINTS)) expect(app, id).toContain(`"${id}": "${hint}"`);
     for (const text of TOUR_PRAISE) expect(app, text).toContain(`"${text}"`);

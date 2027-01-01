@@ -22,6 +22,7 @@ struct ScanResultView: View {
     var objectiveName: String? = nil
     var onAgain: () -> Void
     @ObservedObject private var nutritionAccess = NutritionAccess.shared
+    @State private var plusOpen = false
     @State private var shareImage: Image?
     @State private var shareOptions: [ShareOption] = []
     @State private var sharePack: SharePack?
@@ -353,15 +354,15 @@ struct ScanResultView: View {
     // MARK: - Plus
 
     /// Scan básico: lo que se desbloquea con Plus (como `ScanPlusCard` de la web), en un grupo sin
-    /// borde con la insignia Plus. Sin enlace de pago en iOS (normas de la App Store).
+    /// borde con la insignia Plus, y el botón que abre la oferta (la compra es con Apple).
     private var plusCard: some View {
         let items = (result.locked_sections ?? []).isEmpty
             ? ["Composición corporal", "Puntuación por músculo", "Postura y proporciones", "Protocolo personalizado"]
             : (result.locked_sections ?? []).filter { !$0.contains("yo futuro") && !$0.contains("antes y después") }
         return VStack(alignment: .leading, spacing: 10) {
             VStack(alignment: .leading, spacing: 2) {
-                Text("Análisis completo (Plus)").sectionKicker().accessibilityAddTraits(.isHeader)
-                Text("Este es tu escáner básico. Desbloquea el análisis avanzado de tu físico con recomendaciones personalizadas:")
+                Text("Ya tienes tu nota. Falta cómo subirla").font(.apTitle3).accessibilityAddTraits(.isHeader)
+                Text("Con Plus, el escáner te da además:")
                     .font(.apSubhead).foregroundStyle(Palette.muted).fixedSize(horizontal: false, vertical: true)
             }
             VStack(spacing: 0) {
@@ -381,8 +382,10 @@ struct ScanResultView: View {
                 }
             }
             .surface(Radius.card)
+            Button("Ver Autopilot Plus") { Haptics.tap(); plusOpen = true }.buttonStyle(.pill).padding(.top, 4)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
+        .sheet(isPresented: $plusOpen) { PlusView() }
     }
 
     // MARK: - En detalle (Plus)

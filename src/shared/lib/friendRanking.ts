@@ -1,3 +1,4 @@
+import { rivals } from "@/shared/lib/plusPerks";
 import { supabase } from "@/shared/integrations/supabase/client";
 import { toYmd } from "@/shared/lib/habit";
 
@@ -75,3 +76,11 @@ export const SOCIAL_PLUS = {
   versus: "Compara tus músculos con los suyos, uno a uno.",
   button: "Ver Autopilot Plus",
 } as const;
+
+/** Con nombres, la tarjeta habla de vosotros (`SocialPlusCard.line` en la app). */
+export const socialPlusLine = (where: "friends" | "group" | "versus", names: string[] = []): string => {
+  const against = rivals(names);
+  return !against || where === "group" ? SOCIAL_PLUS[where]
+    : where === "versus" ? `${against}: quién gana en cada músculo y por cuántos niveles.`
+      : `${against}: quién entrena más cada semana y quién gana en cada músculo.`;
+};

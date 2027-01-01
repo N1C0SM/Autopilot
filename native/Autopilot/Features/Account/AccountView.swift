@@ -2067,12 +2067,18 @@ final class PlusStore: ObservableObject {
     static let productID = "app.autopilotplan.plus.monthly"
     @Published private(set) var product: Product?
     @Published private(set) var loaded = false
+    /// Apple da los siete días una sola vez: a quien ya los gastó no se le prometen.
+    @Published private(set) var hasTrial = true
     @Published private(set) var purchasing = false
     @Published var message: String?
 
     func load() async {
         guard !loaded else { return }
         product = try? await Product.products(for: [Self.productID]).first
+        if let subscription = product?.subscription {
+            let eligible = await subscription.isEligibleForIntroOffer
+            hasTrial = eligible && subscription.introductoryOffer != nil
+        }
         loaded = true
     }
 
@@ -2120,6 +2126,8 @@ final class PlusStore: ObservableObject {
 /// el final del recorrido (`AppTour`); oscura en los dos modos.
 struct PlusView: View {
     @Environment(\.dismiss) private var dismiss
+    @EnvironmentObject private var session: SessionModel
+    @State private var facts = PlusFacts()
 
     var body: some View {
         NavigationStack {
@@ -2140,6 +2148,10 @@ struct PlusView: View {
         }
         .environment(\.colorScheme, .dark)
         .presentationBackground(.black)
+        .task {
+            let own = await PlusFacts.load(session.userId)
+            withAnimation(.easeOut(duration: 0.3)) { facts = own }
+        }
     }
 
     private var content: some View {
@@ -2149,7 +2161,7 @@ struct PlusView: View {
                 Text("Autopilot Plus").font(.figure(size: 28, relativeTo: .largeTitle)).foregroundStyle(Palette.foreground).accessibilityAddTraits(.isHeader)
                 Text("Te dice qué comer y cuánto subir.").font(.apBody).foregroundStyle(Palette.muted)
             }
-            PlusPerkList()
+            PlusPerkList(facts: facts)
             Spacer(minLength: 0)
             PlusPurchase { dismiss() }
         }
@@ -2181,7 +2193,7 @@ struct PlusPurchase: View {
                     if on { onActive() } else { done = true }
                 }
             } label: {
-                Text(activating ? "Activando Plus…" : store.purchasing ? "Un momento…" : "Empezar prueba gratis")
+                Text(activating ? "Activando Plus…" : store.purchasing ? "Un momento…" : store.hasTrial ? "Empezar prueba gratis" : "Empezar con Plus")
             }
             .buttonStyle(.pill)
             .disabled((store.product == nil && !Self.testPayments) || store.purchasing || activating)
@@ -2228,8 +2240,9 @@ struct PlusPurchase: View {
     }
 
     private var priceLine: String {
-        if let product = store.product { return "7 días gratis, después \(product.displayPrice) al mes" }
-        return "7 días gratis, después 14,99 € al mes"
+        let price = store.product?.displayPrice ?? "14,99 €"
+        guard store.hasTrial else { return "\(price) al mes" }
+        return "Hoy no pagas nada. El \(PlusFacts.firstCharge()), \(price) al mes si sigues."
     }
 }
 

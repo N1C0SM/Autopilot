@@ -1268,14 +1268,22 @@ struct SocialPlusCard: View {
         case versus = "Compara tus músculos con los suyos, uno a uno."
     }
     let place: Place
+    /// Con nombres, habla de vosotros.
+    var names: [String] = []
     /// Ya con Plus, se vuelve a pedir lo que faltaba.
     var onClose: () async -> Void = {}
     @State private var open = false
 
+    private var line: String {
+        guard place != .group, let against = PlusFacts.rivals(names) else { return place.rawValue }
+        return place == .versus ? "\(against): quién gana en cada músculo y por cuántos niveles."
+            : "\(against): quién entrena más cada semana y quién gana en cada músculo."
+    }
+
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
             HStack { Text("Ranking y músculos").font(.apTitle3).accessibilityAddTraits(.isHeader); Spacer(); PlusBadge() }
-            Text(place.rawValue).font(.apSubhead).foregroundStyle(Palette.muted).fixedSize(horizontal: false, vertical: true)
+            Text(line).font(.apSubhead).foregroundStyle(Palette.muted).fixedSize(horizontal: false, vertical: true)
             Button("Ver Autopilot Plus") { Haptics.tap(); open = true }.buttonStyle(.pillSecondary).padding(.top, 12)
         }
         .padding(16).frame(maxWidth: .infinity, alignment: .leading).surface(Radius.card)
@@ -1552,7 +1560,7 @@ struct FriendsSection: View {
             } else {
                 FriendsList { rival = $0 }
             }
-            if social.board?.plus == false { SocialPlusCard(place: .friends) { await social.load(session.userId) } }
+            if social.board?.plus == false { SocialPlusCard(place: .friends, names: social.friends.map { $0.shown(social.faces) }) { await social.load(session.userId) } }
         }
         FriendGroupsSection { id in rival = social.friends.first { $0.friend_id == id } }
         ShowMyFace(faces: social.faces, hasFriends: !social.friends.isEmpty) { await social.load(session.userId) }
@@ -2362,7 +2370,7 @@ struct FriendVersus: View {
                 Text(friend.shown(faces)).font(.apTitle2).rowLine().accessibilityAddTraits(.isHeader)
                 if friend.shared_weeks > 0 { Text("Lleváis \(friend.shared_weeks) \(friend.shared_weeks == 1 ? "semana" : "semanas") entrenando los dos").font(.apSubhead).foregroundStyle(Palette.muted) }
             }
-            SocialPlusCard(place: .versus) { await social.load(session.userId); await loadRanks() }
+            SocialPlusCard(place: .versus, names: [friend.shown(faces)]) { await social.load(session.userId); await loadRanks() }
         }
     }
 

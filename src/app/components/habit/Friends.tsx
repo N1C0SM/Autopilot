@@ -11,7 +11,7 @@ import { muscleRanks } from "@/shared/lib/muscleRanks";
 import { buildExerciseHistory, type WorkoutLogRecord } from "@/shared/lib/workoutMetrics";
 import { cn } from "@/shared/lib/utils";
 import { hapticNotify, hapticSelection, hapticTap } from "@/shared/lib/native";
-import { lastWeekLine, loadBoard, periodLeft, RANK_PERIODS, rankBy, rankingLine, rankOf, SOCIAL_PLUS, type RankBoard, type RankPeriod } from "@/shared/lib/friendRanking";
+import { lastWeekLine, loadBoard, periodLeft, RANK_PERIODS, rankBy, rankingLine, rankOf, SOCIAL_PLUS, socialPlusLine, type RankBoard, type RankPeriod } from "@/shared/lib/friendRanking";
 import { SegmentThumb } from "@/shared/components/ui/tabs";
 import { PlusBadge } from "@/shared/components/ui/plus-badge";
 import { usePlanAvailability } from "@/shared/lib/planCatalog";
@@ -277,13 +277,13 @@ export function RankingCard({ board, faces, onOpen, opens = () => true }: { boar
 }
 
 /** Sin Plus, en el sitio del ranking y la comparación: qué es y dónde se ve (`SocialPlusCard` en la app). */
-export function SocialPlusCard({ where }: { where: "friends" | "group" | "versus" }) {
+export function SocialPlusCard({ where, names = [] }: { where: "friends" | "group" | "versus"; names?: string[] }) {
   const { plus } = usePlanAvailability();
   if (!plus) return null;
   return (
     <section aria-label={SOCIAL_PLUS.title} className="surface-card shrink-0 p-4">
       <p className="flex items-center justify-between gap-3"><span className="type-title3">{SOCIAL_PLUS.title}</span><PlusBadge /></p>
-      <p className="mt-1 type-subhead text-muted-foreground">{SOCIAL_PLUS[where]}</p>
+      <p className="mt-1 type-subhead text-muted-foreground">{socialPlusLine(where, names)}</p>
       <Button type="button" variant="secondary" size="lg" className="mt-4 w-full" onClick={() => { void hapticTap(); window.dispatchEvent(new Event(OPEN_PLUS)); }}>{SOCIAL_PLUS.button}</Button>
     </section>
   );
@@ -317,7 +317,7 @@ export function FriendsPanel({ social, onOpen, groups }: { social: ReturnType<ty
       {friends.length > 0 && (ranked
         ? <RankingCard board={board} faces={faces.map((face) => ({ ...face, name: face.name ?? friends.find((friend) => friend.friend_id === face.friend_id)?.name ?? null }))} onOpen={onOpen} />
         : <ul className="surface-card px-4">{friends.map((friend, i) => <li key={friend.friend_id} className={cn(i > 0 && "sep-t")}><FriendRow name={friend.name} url={faces.find((face) => face.friend_id === friend.friend_id)?.avatar_url} onOpen={() => onOpen(friend.friend_id)} /></li>)}</ul>)}
-      {friends.length > 0 && board?.plus === false && <SocialPlusCard where="friends" />}
+      {friends.length > 0 && board?.plus === false && <SocialPlusCard where="friends" names={friends.map((friend) => friend.name)} />}
       {groups}
       <ShowMyFace faces={faces} hasFriends={friends.length > 0} onDone={() => void load()} />
       <AddFriendCard social={social} />

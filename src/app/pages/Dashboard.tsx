@@ -1192,7 +1192,7 @@ const Dashboard = () => {
       )}
 
       {section === "settings" && (
-        <div className="mx-auto w-full max-w-[680px] lg:max-w-none"><SettingsPanel onUpgrade={(plan) => handleCompletePayment(plan)} page={settingsPage} onPageChange={openSettingsPage} /></div>
+        <div className="mx-auto w-full max-w-[680px] lg:max-w-none"><SettingsPanel kcal={(macros ?? macroEstimate)?.calories ?? null} onUpgrade={(plan) => handleCompletePayment(plan)} page={settingsPage} onPageChange={openSettingsPage} /></div>
       )}
 
       {section === "resources" && (

@@ -84,7 +84,8 @@ it("una rutina para todo el grupo, sin kilos y también a quien no es tu amigo",
   for (const who of [NICO, LUIS]) {
     const got = await as(who, "SELECT * FROM public.my_shared_routines()");
     expect(got).toMatchObject([{ from_name: "Ana", name: "PPL" }]);
-    expect(JSON.stringify(got)).not.toContain("80");
+    expect(JSON.stringify(got)).toContain('"weight":"0"');
+    expect(JSON.stringify(got)).not.toContain('"80"');
   }
   expect(await as(ANA, "SELECT * FROM public.my_shared_routines()")).toEqual([]);
   await expect(value(EVA, `share_routine_with_group('${id}', 'PPL', '${days}')`)).rejects.toThrow("not_in_group");
