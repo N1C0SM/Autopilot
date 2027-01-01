@@ -188,3 +188,4 @@
 - A resumed workout reads the previous session again («Anterior» and its challenge); after finishing, Hoy goes back to today on both sides.
 - Every published exercise has its own technique text (`exerciseGuide.ts` ↔ `ExerciseGuide` + `ExerciseFigure.nameRules`, checked by name in `exerciseGuide.test.ts`) and its muscles (`muscleMapping.ts` ↔ `MuscleMapView`, compared without accents). A new published exercise is added to both tests. Pickers and swaps offer published exercises only.
 - «Done» and «ready» are olive also in Admin (`--success` / `Palette.success` are the brand colour); our figures (`/figuras/`) already have no background and «Quitar fondos» skips them.
+- «Anterior» is per exercise on both sides (the last time you did it, in whatever session), also for an exercise added in the middle of a workout. «Cambiar ejercicio» offers the same muscle first and then the same zone (`legacyGroups`), never by movement pattern.

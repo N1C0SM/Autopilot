@@ -13,7 +13,7 @@ vi.mock("@/shared/integrations/supabase/client", () => ({ supabase: {
     const query = {
       select: () => query,
       eq: (key: string, value: string) => { filters[key] = value; return query; },
-      lt: () => query, order: () => query, limit: () => query, maybeSingle: () => query,
+      in: () => query, lt: () => query, order: () => query, limit: () => query, maybeSingle: () => query,
       then: (resolve: (value: unknown) => unknown) => Promise.resolve({ data: table === "day_completions" ? mocks.completedDays.includes(filters.day_label) ? { id: "done", rpe: 7 } : null : [], error: null }).then(resolve),
       upsert: (rows: unknown) => { mocks.writes.push({ table, rows }); return Promise.resolve({ error: mocks.saveFails ? new Error("offline") : null }); },
     };

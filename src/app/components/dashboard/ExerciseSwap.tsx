@@ -13,12 +13,12 @@ import { ListGroup, ListRow } from "@/shared/components/ui/list";
 import { Spinner } from "@/shared/components/ui/spinner";
 import { EmptyState } from "@/shared/components/ui/empty-state";
 import { ExerciseThumb } from "@/app/components/ExerciseMedia";
+import { legacyGroups } from "@/shared/lib/exerciseLibrary";
 import { hapticTap } from "@/shared/lib/native";
 
 interface Props {
   original: string;
   current?: string;
-  movementPattern?: string | null;
   muscleGroup?: string | null;
   onSelect: (name: string | null) => void;
   /** Apertura controlada desde fuera (el «···» del ejercicio en el entreno). */
@@ -42,7 +42,7 @@ export function isAllowedForStyle(style: string, type: string | null, name: stri
   return true;
 }
 
-export function ExerciseSwap({ original, current, movementPattern, muscleGroup, onSelect, open: openProp, onOpenChange, trigger = true }: Props) {
+export function ExerciseSwap({ original, current, muscleGroup, onSelect, open: openProp, onOpenChange, trigger = true }: Props) {
   const [innerOpen, setInnerOpen] = useState(false);
   const open = openProp ?? innerOpen;
   const setOpen = (value: boolean) => {
@@ -69,14 +69,16 @@ export function ExerciseSwap({ original, current, movementPattern, muscleGroup, 
         if (obError) throw obError;
         if (ob?.equipment_type) style = ob.equipment_type;
       }
-      let query = supabase.from("exercises").select("name, image_url, video_url, muscle_group, exercise_type, movement_pattern, stimulus_type, load_level").eq("status", "published").neq("name", original).limit(60);
-      if (movementPattern) query = query.eq("movement_pattern", movementPattern);
-      else if (muscleGroup) query = query.eq("muscle_group", muscleGroup);
+      const query = supabase.from("exercises").select("name, image_url, video_url, muscle_group, exercise_type, movement_pattern, stimulus_type, load_level").eq("status", "published").limit(300);
       const { data, error } = await query;
       if (error) throw error;
-      const rows = (data || []).filter((row) => isAllowedForStyle(style, row.exercise_type, row.name));
+      // El grupo de su ficha manda sobre el de la rutina; los de la misma zona («Core» y «Abdominales») también valen, detrás de los iguales.
+      const own = (data || []).find((row) => row.name === original)?.muscle_group ?? muscleGroup;
+      const zone = legacyGroups(own);
+      const rows = (data || []).filter((row) => row.name !== original && (!own || row.muscle_group === own || legacyGroups(row.muscle_group).some((group) => zone.includes(group)))
+        && isAllowedForStyle(style, row.exercise_type, row.name));
       const score = (row: { muscle_group: string | null; exercise_type: string | null }) =>
-        (muscleGroup && row.muscle_group === muscleGroup ? 2 : 0) + (row.exercise_type === style ? 1 : 0);
+        (own && row.muscle_group === own ? 2 : 0) + (row.exercise_type === style ? 1 : 0);
       rows.sort((a, b) => score(b) - score(a));
       setOptions(rows.slice(0, 6).map((row) => ({
         name: row.name,

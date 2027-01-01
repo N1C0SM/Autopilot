@@ -33,7 +33,7 @@ describe("exercise swap during a workout", () => {
     const onSelect = vi.fn();
     render(
       <div onClick={onRow}>
-        <ExerciseSwap original="Press banca" movementPattern="horizontal_push" onSelect={onSelect} />
+        <ExerciseSwap original="Press banca" onSelect={onSelect} />
       </div>,
     );
 

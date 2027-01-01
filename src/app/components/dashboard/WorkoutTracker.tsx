@@ -79,7 +79,7 @@ import { Drawer, DrawerContent, DrawerDescription, DrawerFooter, DrawerHeader, D
 import { addExerciseLoad } from "@/shared/lib/muscleMapping";
 import { celebratePersonalRecord } from "@/shared/lib/confetti";
 import SaveRoutineSheet, { type SaveRoutineResult } from "@/app/components/dashboard/SaveRoutineSheet";
-import { FREE_WORKOUT_NAME, routineFromWorkout } from "@/shared/lib/customRoutines";
+import { routineFromWorkout } from "@/shared/lib/customRoutines";
 import { suggestSessionName } from "@/shared/lib/sessionIdentity";
 
 interface Props {
@@ -357,6 +357,22 @@ const WorkoutTracker = ({ advice = true, userId, dayPlans, initialDay, autoStart
     setSessionExtras((prev) => [...prev, ...fresh]);
     setExerciseLogs((logs) => ({ ...createWorkoutSetLogs(fresh, previousLogs), ...logs }));
     void hapticTap();
+    // Lo último de los que no estaban en la sesión: salían sin «Anterior» ni kilos.
+    const missing = fresh.filter((e) => !previousLogs[e.name]).map((e) => e.name);
+    if (missing.length === 0) return;
+    void supabase.from("workout_logs").select("exercise_name, sets_completed, logged_at").eq("user_id", userId)
+      .in("exercise_name", missing).lt("logged_at", selectedDate).order("logged_at", { ascending: false }).limit(50)
+      .then(({ data }) => {
+        const found: Record<string, WorkoutSetLog[]> = {};
+        for (const row of data ?? []) found[row.exercise_name] ??= row.sets_completed as unknown as WorkoutSetLog[];
+        if (Object.keys(found).length === 0) return;
+        setPreviousLogs((logs) => ({ ...found, ...logs }));
+        // Solo lo que aún no has tocado.
+        setExerciseLogs((logs) => {
+          const untouched = fresh.filter((e) => found[e.name] && (logs[e.name] ?? []).every((set) => !set.done && !set.weight));
+          return { ...logs, ...createWorkoutSetLogs(untouched, found) };
+        });
+      });
   };
   const planExercises = activePlan?.exercises;
   const exerciseNames = useMemo(() => (planExercises ?? []).map((exercise) => exercise.name), [planExercises]);
@@ -436,12 +452,6 @@ const WorkoutTracker = ({ advice = true, userId, dayPlans, initialDay, autoStart
       setExerciseLogs({});
       setPreviousLogs({});
       setPreviousSessionRpe(null);
-      // Un entreno libre tiene clave propia: su «Previa» se busca por ejercicio, como en la app.
-      const freeSession = activePlan?.routine_name === FREE_WORKOUT_NAME;
-      const history = supabase
-        .from("workout_logs")
-        .select("exercise_name, sets_completed, logged_at, rpe")
-        .eq("user_id", userId);
       const [currentResult, completionResult, previousResult] = await Promise.all([
         supabase
           .from("workout_logs")
@@ -456,12 +466,15 @@ const WorkoutTracker = ({ advice = true, userId, dayPlans, initialDay, autoStart
           .eq("day_label", selectedDay)
           .eq("completed_at", selectedDate)
           .maybeSingle(),
-        (freeSession
-          ? history.in("exercise_name", (activePlan?.exercises ?? []).map((exercise) => exercise.name))
-          : history.eq("day_label", selectedDay))
+        // Lo último de cada ejercicio, aunque lo hicieras en otra sesión, como en la app.
+        supabase
+          .from("workout_logs")
+          .select("exercise_name, sets_completed, logged_at, rpe")
+          .eq("user_id", userId)
+          .in("exercise_name", (activePlan?.exercises ?? []).map((exercise) => exercise.name))
           .lt("logged_at", selectedDate)
           .order("logged_at", { ascending: false })
-          .limit(freeSession ? 200 : 20),
+          .limit(200),
       ]);
 
       if (!active) return;
@@ -481,12 +494,9 @@ const WorkoutTracker = ({ advice = true, userId, dayPlans, initialDay, autoStart
       const prevData = previousResult.data;
       const prev: Record<string, WorkoutSetLog[]> = {};
       if (prevData && prevData.length > 0) {
-        const lastDate = prevData[0].logged_at;
-        prevData
-          .filter((row) => freeSession ? !(row.exercise_name in prev) : row.logged_at === lastDate)
-          .forEach((row) => {
-            prev[row.exercise_name] ??= row.sets_completed as unknown as WorkoutSetLog[];
-          });
+        prevData.forEach((row) => {
+          prev[row.exercise_name] ??= row.sets_completed as unknown as WorkoutSetLog[];
+        });
       }
       if (data && data.length > 0) {
         const logs: Record<string, WorkoutSetLog[]> = {};
@@ -1955,7 +1965,6 @@ const WorkoutTracker = ({ advice = true, userId, dayPlans, initialDay, autoStart
                     onOpenChange={(open) => setSwapTarget(open ? ex.name : null)}
                     original={ex.name}
                     current={swaps[ex.name]}
-                    movementPattern={metadata?.movement_pattern}
                     muscleGroup={metadata?.muscle_group}
                     onSelect={async (name) => {
                       setSwaps((s) => {

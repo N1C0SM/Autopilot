@@ -375,7 +375,7 @@ struct SessionExerciseCard: View {
 
     private func openSwapSheet() async {
         let inSession = Set(workout.exercises.map(\.name))
-        let names = await ExerciseSwapOptions.options(for: exercise.muscle_group).filter { !inSession.contains($0) }
+        let names = await ExerciseSwapOptions.options(for: exercise.muscle_group, name: exercise.name).filter { !inSession.contains($0) }
         Haptics.tap()
         swapList = SwapList(names: names)
     }
@@ -715,10 +715,14 @@ struct FocusViewer: View {
 /// Alternativas del mismo músculo para «Cambiar ejercicio» (como `ExerciseSwap` en la web): salen del catálogo
 /// guardado, al instante y sin red; solo si aún no está se pide.
 enum ExerciseSwapOptions {
-    static func options(for group: String?) async -> [String] {
-        guard let group, !group.isEmpty else { return [] }
+    static func options(for group: String?, name: String) async -> [String] {
         if ExerciseCatalogStore.cached.isEmpty { await ExerciseCatalogStore.warm() }
-        return ExerciseCatalogStore.cached.filter { $0.muscle_group == group }.map(\.name)
+        let catalog = ExerciseCatalogStore.cached
+        // El grupo de su ficha manda sobre el de la rutina; los de la misma zona («Core» y «Abdominales») también valen, detrás de los iguales.
+        guard let own = (catalog.first { $0.name == name }?.muscle_group ?? group)?.nilIfEmpty else { return [] }
+        let zone = Set(ExerciseLibraryCatalog.legacyGroups[own] ?? [own])
+        let same = catalog.filter { $0.name != name && ($0.muscle_group == own || !zone.isDisjoint(with: ExerciseLibraryCatalog.legacyGroups[$0.muscle_group ?? ""] ?? [])) }
+        return (same.filter { $0.muscle_group == own } + same.filter { $0.muscle_group != own }).map(\.name)
     }
 }
 

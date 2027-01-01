@@ -158,6 +158,9 @@ final class ActiveWorkout: ObservableObject {
         var exs = draft.day.exercises ?? []
         exs.append(contentsOf: fresh)
         draft.day.exercises = exs
+        // Lo último de cada uno, también de los que no estaban en la sesión: salían sin «Anterior» ni kilos.
+        let id = UUID(uuidString: draft.userId)
+        if let id { previous.merge(TrainingRepo.previousOnDisk(userId: id, exercises: fresh.map(\.name))) { own, _ in own } }
         for ex in fresh {
             let last = previous[ex.name]?.filter { $0.isWarmup != true && $0.done } ?? []
             draft.logs[ex.name] = (0..<max(ex.series, 1)).map { i in
@@ -167,6 +170,26 @@ final class ActiveWorkout: ObservableObject {
         }
         objectWillChange.send()
         persistNow()
+        let missing = fresh.filter { previous[$0.name] == nil }
+        guard !isTour, let id, !missing.isEmpty else { return }
+        Task {
+            let found = await TrainingRepo.previousSets(userId: id, exercises: missing.map(\.name))
+            guard !found.isEmpty else { return }
+            objectWillChange.send()
+            previous.merge(found) { own, _ in own }
+            for (name, sets) in found {
+                let last = sets.filter { $0.isWarmup != true && $0.done }
+                // Solo lo que aún no has tocado.
+                guard !last.isEmpty, let now = draft.logs[name], now.allSatisfy({ !$0.done && $0.weight.isEmpty }) else { continue }
+                draft.logs[name] = now.enumerated().map { i, set in
+                    var next = set
+                    let before = i < last.count ? last[i] : last[last.count - 1]
+                    next.weight = before.weight; next.reps = before.reps
+                    return next
+                }
+            }
+            persistNow()
+        }
     }
 
     // Contadores con bucles directos: se leen en el pie y en la barra (que se redibuja cada
