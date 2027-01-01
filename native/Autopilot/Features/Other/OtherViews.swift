@@ -1542,6 +1542,7 @@ private struct HelpChat: View {
 /// nombre, plato y kcal con macros en una línea tranquila, y el check). «Regenerar comidas» y
 /// «Actualizar mis datos» van en «···»; en Gratis, lo de Plus en una sola fila tranquila.
 struct NutritionView: View {
+    @State private var offering = false
     @EnvironmentObject private var session: SessionModel
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -1751,11 +1752,11 @@ struct NutritionView: View {
     }
 
     /// Nutrición en Gratis: lo de Plus en una sola fila tranquila bajo el anillo (icono en su losa,
-    /// título, una línea y la insignia Plus), como `NutritionPlusSection` en la web. En la app no
-    /// enlaza a pagos externos (normas de la App Store).
+    /// título, una línea y la insignia Plus), como `NutritionPlusSection` en la web, y el botón que abre la
+    /// oferta: aquí se llega desde «Ver Plus» de Hoy. La compra es con Apple, sin pagos externos.
     private var plusRow: some View {
         // Rediseño 12-2026: lo que da Plus, enseñado con su propio diseño. «INCLUIDO EN PLUS», el titular y
-        // tres filas de ejemplo (marcadas como tal) que se funden hacia abajo. Sin enlace a pagos externos.
+        // tres filas de ejemplo (marcadas como tal) que se funden hacia abajo.
         VStack(alignment: .leading, spacing: 14) {
             HStack(alignment: .top, spacing: 12) {
                 VStack(alignment: .leading, spacing: 4) {
@@ -1786,12 +1787,13 @@ struct NutritionView: View {
             .mask(LinearGradient(colors: [.black, .black.opacity(0.6), .clear], startPoint: .top, endPoint: .bottom))
             .allowsHitTesting(false)
             .accessibilityHidden(true)
+            Button("Ver Autopilot Plus") { Haptics.tap(); offering = true }.buttonStyle(.pill)
         }
         .padding(16)
         .frame(maxWidth: .infinity, alignment: .leading)
         .surface(Radius.card)
-        .accessibilityElement(children: .combine)
-        .accessibilityLabel("\(Self.plusRowTitle), incluido en Plus. \(Self.plusRowDetail)")
+        .accessibilityElement(children: .contain)
+        .sheet(isPresented: $offering) { PlusView() }
     }
 
     @ViewBuilder private var content: some View {
