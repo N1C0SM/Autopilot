@@ -276,7 +276,7 @@ export default function FriendGroups({ social, userId, onOpenFriend, direct }: {
             <TabsList aria-label="Ver" className="flex w-full"><TabsTrigger value="chat">{CHAT_COPY.tab}</TabsTrigger><TabsTrigger value="info">{CHAT_COPY.info}</TabsTrigger></TabsList>
           </Tabs>
         )}
-        {shown && chats && tab === "chat" && open && <GroupChat key={shown.id} group={shown} onReport={setReporting} />}
+        {shown && chats && tab === "chat" && open && <GroupChat key={shown.id} group={shown} userId={userId} onReport={setReporting} />}
         {shown && (!chats || tab === "info") && (
           <div className="flex min-h-0 flex-col gap-4 overflow-y-auto pb-6">
             <div className="flex shrink-0 flex-col items-center gap-2 text-center">

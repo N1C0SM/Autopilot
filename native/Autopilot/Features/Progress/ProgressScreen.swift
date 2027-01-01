@@ -450,6 +450,10 @@ struct ProgressPhotoViewer: View {
     @State private var showInfo = false
     /// Tarjeta de 1080 × 1920 lista para compartir: la del scan (con su foto) o, sin scan, la foto sola.
     @State private var shareImage: Image?
+    /// La misma, para mandarla a un grupo.
+    @State private var groupImage: PlatformImage?
+    @State private var sending: SendToGroupSheet.Picture?
+    @ObservedObject private var chats = GroupChats.shared
     @State private var confirmingDelete = false
     @State private var deleting = false
     @State private var deleteError: String?
@@ -525,11 +529,12 @@ struct ProgressPhotoViewer: View {
             let renderer = ImageRenderer(content: card)
             renderer.scale = 3
             #if os(iOS)
-            if let ui = renderer.uiImage { shareImage = Image(uiImage: ui); return }
+            if let ui = renderer.uiImage { groupImage = ui; shareImage = Image(uiImage: ui); return }
             #else
-            if let ns = renderer.nsImage { shareImage = Image(nsImage: ns); return }
+            if let ns = renderer.nsImage { groupImage = ns; shareImage = Image(nsImage: ns); return }
             #endif
         }
+        groupImage = image
         shareImage = Image(platformImage: image)
     }
 
@@ -561,14 +566,19 @@ struct ProgressPhotoViewer: View {
     private var topBar: some View {
         HStack(spacing: 8) {
             if let shareImage {
-                ShareLink(item: shareImage, preview: SharePreview("Mi progreso", image: shareImage)) {
-                    Image(systemName: "square.and.arrow.up").resizable().scaledToFit().frame(width: 21, height: 21)
-                        .foregroundStyle(Color.white)
-                        .frame(width: 44, height: 44)
-                        .contentShape(Rectangle())
+                let label = Image(systemName: "square.and.arrow.up").resizable().scaledToFit().frame(width: 21, height: 21)
+                    .foregroundStyle(Color.white).frame(width: 44, height: 44).contentShape(Rectangle())
+                Group {
+                    if let groupImage, chats.all != nil, chats.groups?.contains(where: \.joined) == true {
+                        Menu {
+                            Button("Enviar a un grupo", systemImage: "person.2") { sending = .init(image: groupImage) }
+                            ShareLink(item: shareImage, preview: SharePreview("Mi progreso", image: shareImage)) { Label("Compartir", systemImage: "square.and.arrow.up") }
+                        } label: { label }
+                    } else { ShareLink(item: shareImage, preview: SharePreview("Mi progreso", image: shareImage)) { label } }
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel(photo.scanId != nil ? "Compartir el escáner" : "Compartir la foto")
+                .sheet(item: $sending) { SendToGroupSheet(image: $0.image) }
             }
             roundButton("trash", label: "Eliminar foto") { Haptics.warning(); confirmingDelete = true }
                 .disabled(deleting)

@@ -1224,8 +1224,18 @@ struct RankBoard: Decodable, Equatable {
             }
         }
     }
+    /// En qué se compite: los días que entrenas, los niveles que sumas entre todos tus músculos (Bronce, 1; Diamante, 5) o tus medallas (`RANK_METRICS` en la web).
+    enum Metric: Int, CaseIterable {
+        case days, muscles, medals
+        var label: String { ["Días", "Músculos", "Medallas"][rawValue] }
+        var title: String { ["", "Niveles de todos los músculos", "Medallas ganadas"][rawValue] }
+        var none: String { ["Nadie ha entrenado aún. Quien empiece se pone arriba.", "Nadie tiene niveles aún. Salen al entrenar.", "Nadie tiene medallas aún. Quien gane la primera se pone arriba."][rawValue] }
+        func unit(_ n: Int) -> String { n == 1 ? ["día", "nivel", "medalla"][rawValue] : ["días", "niveles", "medallas"][rawValue] }
+    }
     struct Row: Decodable, Equatable {
         let user_id: UUID; let is_me: Bool; let week: Int; let month: Int; let total: Int; let last_week: Int
+        /// Solo si el servidor ya los cuenta.
+        var muscles: Int? = nil; var medals: Int? = nil
         func days(_ period: Period) -> Int { period == .week ? week : period == .month ? month : total }
     }
     /// Falso: es de Plus y no llega ninguna cifra.
@@ -1241,9 +1251,11 @@ struct RankBoard: Decodable, Equatable {
 
     private static func name(_ id: UUID, _ faces: [Face]) -> String { faces.first { $0.friend_id == id }?.name ?? "Tu amigo" }
 
-    /// De más a menos días; a igualdad, por nombre.
-    func ranking(_ period: Period, _ faces: [Face]) -> [Ranked] {
-        let list: [Ranked] = rows.map { Ranked(user_id: $0.user_id, name: Self.name($0.user_id, faces), workouts: $0.days(period), is_me: $0.is_me) }
+    var counts: Bool { rows.contains { $0.muscles != nil } }
+
+    /// De más a menos; a igualdad, por nombre.
+    func ranking(_ period: Period, _ faces: [Face], _ metric: Metric = .days) -> [Ranked] {
+        let list: [Ranked] = rows.map { Ranked(user_id: $0.user_id, name: Self.name($0.user_id, faces), workouts: metric == .days ? $0.days(period) : (metric == .muscles ? $0.muscles : $0.medals) ?? 0, is_me: $0.is_me) }
         return list.sorted { a, b in a.workouts != b.workouts ? a.workouts > b.workouts : a.name.localizedCompare(b.name) == .orderedAscending }
     }
 
@@ -1263,8 +1275,8 @@ struct RankBoard: Decodable, Equatable {
 /// Sin Plus, en el sitio del ranking y la comparación: qué es y dónde se ve (`SocialPlusCard` en la web).
 struct SocialPlusCard: View {
     enum Place: String {
-        case friends = "Quién entrena más cada semana y cada mes, y quién gana en cada músculo."
-        case group = "Quién va primero en el grupo y quién gana en cada músculo."
+        case friends = "Quién entrena más, quién sube más sus músculos y quién tiene más medallas."
+        case group = "Quién va primero en días, en músculos y en medallas."
         case versus = "Compara tus músculos con los suyos, uno a uno."
     }
     let place: Place
@@ -1277,7 +1289,7 @@ struct SocialPlusCard: View {
     private var line: String {
         guard place != .group, let against = PlusFacts.rivals(names) else { return place.rawValue }
         return place == .versus ? "\(against): quién gana en cada músculo y por cuántos niveles."
-            : "\(against): quién entrena más cada semana y quién gana en cada músculo."
+            : "\(against): quién entrena más, quién gana en cada músculo y quién tiene más medallas."
     }
 
     var body: some View {
@@ -1434,18 +1446,19 @@ extension Ranked {
     static func days(_ n: Int) -> String { "\(n) \(n == 1 ? "día" : "días")" }
 
     /// Cómo vas y qué te falta, en una frase (`rankingLine` en la web).
-    static func line(_ list: [Ranked]) -> String {
+    static func line(_ list: [Ranked], _ metric: RankBoard.Metric = .days) -> String {
+        func count(_ n: Int) -> String { "\(n) \(metric.unit(n))" }
         guard let me = list.first(where: \.is_me) else { return "" }
         let others = list.filter { !$0.is_me }
         guard !others.isEmpty else { return "" }
-        if list.allSatisfy({ $0.workouts == 0 }) { return "Nadie ha entrenado aún. Quien empiece se pone arriba." }
+        if list.allSatisfy({ $0.workouts == 0 }) { return metric.none }
         if let ahead = others.filter({ $0.workouts > me.workouts }).min(by: { ($0.workouts, $0.name) < ($1.workouts, $1.name) }) {
             let gap = ahead.workouts - me.workouts
-            return "Te \(gap == 1 ? "falta" : "faltan") \(days(gap)) para alcanzar a \(ahead.first)."
+            return "Te \(gap == 1 ? "falta" : "faltan") \(count(gap)) para alcanzar a \(ahead.first)."
         }
         let tied = others.filter { $0.workouts == me.workouts }
         if let one = tied.first { return tied.count == 1 ? "Vas primero, empatas con \(one.first)." : "Vas primero, con empate." }
-        return "Vas primero, con \(days(me.workouts - (others.map(\.workouts).max() ?? 0))) de ventaja."
+        return "Vas primero, con \(count(me.workouts - (others.map(\.workouts).max() ?? 0))) de ventaja."
     }
 
     /// Lo que queda de semana, contando hoy.
@@ -1462,20 +1475,33 @@ struct RankingCard: View {
     /// En un grupo hay quien no es amigo tuyo: ese no se abre.
     var opens: (UUID) -> Bool = { _ in true }
     let onOpen: (UUID) -> Void
+    @State private var period = RankBoard.Period.week
     @State private var chosen = 0
-    private var period: RankBoard.Period { RankBoard.Period(rawValue: chosen) ?? .week }
-    private var ranking: [Ranked] { board.ranking(period, faces) }
+    private var metric: RankBoard.Metric { RankBoard.Metric(rawValue: chosen) ?? .days }
+    private var ranking: [Ranked] { board.ranking(period, faces, metric) }
 
     var body: some View {
         let ranking = self.ranking
         return VStack(alignment: .leading, spacing: 0) {
-            SegmentedPill(options: RankBoard.Period.allCases.map(\.label), selection: $chosen).padding(.bottom, 16)
-            HStack(alignment: .firstTextBaseline) {
-                Text(period.title).font(.apTitle3).accessibilityAddTraits(.isHeader)
-                Spacer()
-                Text(period.left()).font(.apFootnote).foregroundStyle(Palette.muted)
-            }
-            Text(Ranked.line(ranking)).font(.apSubhead).foregroundStyle(Palette.muted).fixedSize(horizontal: false, vertical: true).padding(.top, 4).padding(.bottom, 8)
+            // Un servidor de antes solo cuenta los días.
+            if board.counts { SegmentedPill(options: RankBoard.Metric.allCases.map(\.label), selection: $chosen).padding(.bottom, 16) }
+            if metric == .days {
+                HStack(alignment: .firstTextBaseline) {
+                    Menu {
+                        Picker("Periodo", selection: $period) { ForEach(RankBoard.Period.allCases, id: \.self) { Text($0.title).tag($0) } }
+                    } label: {
+                        HStack(spacing: 5) {
+                            Text(period.title).font(.apTitle3)
+                            Image(systemName: "chevron.down").font(.system(size: 12, weight: .bold)).foregroundStyle(Palette.muted).accessibilityHidden(true)
+                        }
+                        .foregroundStyle(Palette.foreground).frame(minHeight: 44).contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain).padding(.vertical, -10)
+                    Spacer()
+                    Text(period.left()).font(.apFootnote).foregroundStyle(Palette.muted)
+                }
+            } else { Text(metric.title).font(.apTitle3).accessibilityAddTraits(.isHeader) }
+            Text(Ranked.line(ranking, metric)).font(.apSubhead).foregroundStyle(Palette.muted).fixedSize(horizontal: false, vertical: true).padding(.top, 4).padding(.bottom, 8)
             ForEach(Array(ranking.enumerated()), id: \.element.id) { i, item in
                 // Sin `disabled`: apagaba tu propia fila justo en tu ranking.
                 Button { Haptics.selection(); onOpen(item.user_id) } label: { row(item) }
@@ -1483,7 +1509,7 @@ struct RankingCard: View {
                     .overlay(alignment: .top) { if i > 0 { Rectangle().fill(Palette.separator).frame(height: 0.5) } }
                     .accessibilityHint(item.is_me || !opens(item.user_id) ? "" : "Os compara músculo a músculo")
             }
-            if period == .week, let last = board.lastWeek(faces) {
+            if metric == .days, period == .week, let last = board.lastWeek(faces) {
                 Text(last).font(.apFootnote).foregroundStyle(Palette.muted).fixedSize(horizontal: false, vertical: true)
                     .frame(maxWidth: .infinity, alignment: .leading).padding(.vertical, 12)
                     .overlay(alignment: .top) { Rectangle().fill(Palette.separator).frame(height: 0.5) }
@@ -1499,12 +1525,12 @@ struct RankingCard: View {
             AvatarView(name: item.name.replacingOccurrences(of: "@", with: ""), url: faces.first { $0.friend_id == item.user_id }?.avatar_url, size: 40)
             Text(item.is_me ? "Tú" : item.name).font(.apBody.weight(item.is_me ? .bold : .semibold)).foregroundStyle(Palette.foreground).rowLine()
                 .frame(maxWidth: .infinity, alignment: .leading)
-            (Text("\(item.workouts)").font(.apHeadline).foregroundColor(Palette.foreground) + Text(item.workouts == 1 ? " día" : " días").font(.apSubhead).foregroundColor(Palette.muted))
+            (Text("\(item.workouts)").font(.apHeadline).foregroundColor(Palette.foreground) + Text(" \(metric.unit(item.workouts))").font(.apSubhead).foregroundColor(Palette.muted))
                 .monospacedDigit().fixedSize()
             DisclosureChevron().foregroundStyle(Palette.muted.opacity(0.6)).opacity(item.is_me || !opens(item.user_id) ? 0 : 1).accessibilityHidden(true)
         }
         .frame(minHeight: 60).contentShape(Rectangle())
-        .accessibilityElement(children: .combine).accessibilityLabel("Puesto \(place), \(item.is_me ? "tú" : item.name), \(Ranked.days(item.workouts))")
+        .accessibilityElement(children: .combine).accessibilityLabel("Puesto \(place), \(item.is_me ? "tú" : item.name), \(item.workouts) \(metric.unit(item.workouts))")
     }
 }
 
@@ -1697,7 +1723,7 @@ struct FriendGroupsSection: View {
                 }
             }
             if let about = group.description, !about.isEmpty { Text(about).font(.apSubhead).fixedSize(horizontal: false, vertical: true).padding(.top, 8) }
-            Text("Dentro hay un chat, y veis cuándo entrenáis, qué sesión y el nivel de cada músculo. Nunca los kilos.").font(.apFootnote).foregroundStyle(Palette.muted).fixedSize(horizontal: false, vertical: true).padding(.top, 8)
+            Text("Dentro hay un chat, y veis cuándo entrenáis, qué sesión y el nivel de cada músculo. El ranking cuenta días, músculos y medallas. Nunca los kilos.").font(.apFootnote).foregroundStyle(Palette.muted).fixedSize(horizontal: false, vertical: true).padding(.top, 8)
             HStack(spacing: 8) {
                 Button("Ahora no") { answer(group, false) }.buttonStyle(PillButtonStyle(kind: .secondary, height: 44))
                 Button("Entrar") { answer(group, true) }.buttonStyle(PillButtonStyle(kind: .primary, height: 44))
@@ -1958,14 +1984,23 @@ struct GroupMessage: Decodable, Identifiable, Equatable {
     enum State { case sending, failed }
     let id: UUID; let user_id: UUID; let name: String; let kind: String; let body: String; let at: String; let is_me: Bool
     var cheers: Int; var cheered: Bool
+    /// Ancho entre alto de una imagen.
+    var ratio: Double? = nil
+    /// La rutina que pasa: de quién es y lo justo para dibujarla.
+    struct Routine: Decodable, Equatable { let author: String; let cover_url: String?; let days: [DayPlan] }
+    var routine: Routine? = nil
     /// Solo en el móvil de quien lo escribe, hasta que llega.
     var state: State?
-    private enum CodingKeys: String, CodingKey { case id, user_id, name, kind, body, at, is_me, cheers, cheered }
+    private enum CodingKeys: String, CodingKey { case id, user_id, name, kind, body, at, is_me, cheers, cheered, ratio, routine }
 
-    var workout: Bool { kind == "workout" }
+    /// Lo que sale solo: un entreno o una medalla recién ganada.
+    var event: Bool { kind == "workout" || kind == "medal" }
+    /// La medalla que ha ganado, si enseña las suyas.
+    static func medal(_ id: String) -> HabitRules.Achievement? { HabitRules.achievements.first { $0.id == id } }
+    static func medalLine(_ name: String, mine: Bool, _ id: String) -> String { (mine ? "Has" : "\(name) ha") + " ganado " + (medal(id).map { "«\($0.title)»" } ?? "una medalla") }
     var date: Date { ISODate.parse(at) ?? Date() }
     static func workoutLine(_ name: String, mine: Bool, _ body: String) -> String { (mine ? "Has" : "\(name) ha") + " entrenado" + (body.isEmpty ? "" : " \(body)") }
-    var line: String { Self.workoutLine(name, mine: is_me, body) }
+    var line: String { kind == "medal" ? Self.medalLine(name, mine: is_me, body) : Self.workoutLine(name, mine: is_me, body) }
     func follows(_ other: GroupMessage?) -> Bool {
         guard let other else { return false }
         return other.is_me == is_me && other.kind == kind && (is_me || other.user_id == user_id) && Calendar.current.isDate(other.date, inSameDayAs: date)
@@ -1990,7 +2025,12 @@ struct GroupMessage: Decodable, Identifiable, Equatable {
         var line: String {
             guard let last_kind, let who = last_name else { return "" }
             let text = last_body ?? ""
-            return last_kind == "workout" ? GroupMessage.workoutLine(who, mine: who == "Tú", text) : "\(who): \(text)"
+            switch last_kind {
+            case "workout": return GroupMessage.workoutLine(who, mine: who == "Tú", text)
+            case "medal": return GroupMessage.medalLine(who, mine: who == "Tú", text)
+            case "routine": return "\(who): rutina «\(text)»"
+            default: return "\(who): \(text)"
+            }
         }
     }
     struct Thread: Decodable { let messages: [GroupMessage]; let more: Bool; let muted: Bool }
@@ -2038,6 +2078,34 @@ struct GroupMessage: Decodable, Identifiable, Equatable {
         let answer: String? = try? await Backend.client.rpc("send_group_message", params: params).execute().value
         return answer.flatMap(Answer.init) ?? .error
     }
+    /// Una imagen en el chat (`20270101200000_group_sharing.sql`): JPEG de 1440 px como mucho. Solo la ve el grupo.
+    static func send(_ group: UUID, image: PlatformImage) async -> Answer {
+        struct Params: Encodable { let p_group: UUID; let p_id: UUID; let p_image: String; let p_ratio: Double }
+        let ratio = Double(image.size.width / max(image.size.height, 1))
+        guard let data = await Task.detached(priority: .userInitiated, operation: { image.jpegData(maxSide: 1440) }).value else { return .error }
+        let answer: String? = try? await Backend.client.rpc("send_group_image", params: Params(p_group: group, p_id: UUID(), p_image: data.base64EncodedString(), p_ratio: ratio)).execute().value
+        return answer.flatMap(Answer.init) ?? .error
+    }
+    private static let images = NSCache<NSString, PlatformImage>()
+    static func ready(_ id: UUID) -> PlatformImage? { images.object(forKey: id.uuidString as NSString) }
+    static func image(_ id: UUID) async -> PlatformImage? {
+        if let known = ready(id) { return known }
+        let text: String? = try? await Backend.client.rpc("group_image", params: ["p_id": id.uuidString]).execute().value
+        guard let text, let data = Data(base64Encoded: text, options: .ignoreUnknownCharacters), let image = PlatformImage.downscaled(from: data, maxSide: 1440) else { return nil }
+        images.setObject(image, forKey: id.uuidString as NSString)
+        return image
+    }
+    /// Una rutina del chat queda en Mis rutinas; `twin`, si ya tenías una igual (`saveChatRoutine` en la web).
+    static func saveRoutine(_ id: UUID, userId: UUID) async -> (name: String, twin: Bool)? {
+        struct Found: Decodable { let name: String; let days: [DayPlan]; let cover_url: String? }
+        guard let found: Found = try? await Backend.client.rpc("save_group_routine", params: ["p_id": id.uuidString]).execute().value else { return nil }
+        await CustomRoutines.pullLibrary(userId: userId)
+        let uid = userId.uuidString
+        if let twin = CustomRoutines.twin(in: CustomRoutines.mine(userId: uid), of: found.days.map { $0.exercises ?? [] }) { return (twin.name, true) }
+        CustomRoutines.addRoutine(userId: uid, name: found.name, days: found.days.map { RoutineDay(day: $0.day, title: $0.day_title ?? "", exercises: $0.exercises ?? [], cover: found.cover_url) }, routine_id: UUID().uuidString)
+        NotificationCenter.default.post(name: .libraryChanged, object: nil)
+        return (found.name, false)
+    }
     nonisolated static func delete(_ id: UUID) async -> Bool {
         (try? await Backend.client.rpc("delete_group_message", params: ["p_id": id.uuidString]).execute().value) ?? false
     }
@@ -2055,6 +2123,13 @@ struct GroupMessage: Decodable, Identifiable, Equatable {
 private struct GroupChatView: View {
     let group: FriendGroup
     let onReport: (Safety.Target) -> Void
+    @EnvironmentObject private var session: SessionModel
+    @State private var viewing: GroupMessage?
+    @State private var drafting: ChatDraft.Kind?
+    @State private var picking = false
+    @State private var picked: PhotosPickerItem?
+    /// La rutina que se está guardando.
+    @State private var saving: UUID?
     @State private var messages: [GroupMessage]?
     @State private var more = false
     @State private var failed = false
@@ -2086,6 +2161,17 @@ private struct GroupChatView: View {
             }
         }
         .onDisappear { Task { await GroupChats.shared.refresh() } }
+        .photosPicker(isPresented: $picking, selection: $picked, matching: .images)
+        .onChange(of: picked) {
+            guard let item = picked else { return }
+            picked = nil
+            Task {
+                guard let data = try? await item.loadTransferable(type: Data.self), let image = PlatformImage.downscaled(from: data, maxSide: 1440) else { tell(ChatDraft.failed); return }
+                drafting = .photo(image)
+            }
+        }
+        .sheet(item: $drafting) { kind in ChatDraft(group: group, kind: kind) { await load(); bottom += 1 } }
+        .fullScreenCoverCompat(item: $viewing) { message in ChatImageViewer(id: message.id) { viewing = nil } }
     }
 
     @ViewBuilder private var blank: some View {
@@ -2107,7 +2193,7 @@ private struct GroupChatView: View {
                 let newDay = before.map { !Calendar.current.isDate($0.date, inSameDayAs: message.date) } ?? true
                 VStack(spacing: 0) {
                     if newDay { Text(Self.day(message.date)).font(.apFootnote).foregroundStyle(Palette.muted).padding(.vertical, 12) }
-                    if message.workout { trained(message) }
+                    if message.event { trained(message) }
                     else { bubble(message, first: !message.follows(before), last: after?.follows(message) != true) }
                 }
             }
@@ -2128,7 +2214,8 @@ private struct GroupChatView: View {
     }
 
     @ViewBuilder private func options(_ message: GroupMessage) -> some View {
-        if !message.workout { Button("Copiar") { copy(message.body) } }
+        if message.kind == "text" { Button("Copiar") { copy(message.body) } }
+        if message.kind == "image" { Button("Ver en grande") { viewing = message } }
         if !message.is_me { Button("Denunciar") { onReport(.init(name: message.name, user: message.user_id, group: group.id, chat: message.id)) } }
         if message.is_me || group.mine { Button("Borrar", role: .destructive) { remove(message) } }
     }
@@ -2139,6 +2226,7 @@ private struct GroupChatView: View {
             if message.is_me { Spacer(minLength: 56) } else { ZStack { if last { face(message, 28) } }.frame(width: 28).accessibilityHidden(true) }
             VStack(alignment: message.is_me ? .trailing : .leading, spacing: 4) {
                 if first, !message.is_me { Text(message.name).font(.apFootnote).foregroundStyle(Palette.muted).padding(.leading, 4) }
+                if message.kind == "image" { picture(message) } else if let routine = message.routine { routineCard(message, routine) } else {
                 Text(message.body).font(.apBody).foregroundStyle(message.is_me ? Palette.onPrimary : Palette.foreground)
                     .fixedSize(horizontal: false, vertical: true)
                     .padding(.horizontal, 14).padding(.vertical, 8)
@@ -2147,6 +2235,7 @@ private struct GroupChatView: View {
                     .contentShape(.contextMenuPreview, RoundedRectangle(cornerRadius: 18, style: .continuous))
                     .contextMenu { if message.state != .sending { options(message) } }
                     .accessibilityLabel("\(message.is_me ? "Tú" : message.name): \(message.body)")
+                }
             }
             if !message.is_me { Spacer(minLength: 40) }
         }
@@ -2163,9 +2252,54 @@ private struct GroupChatView: View {
         .padding(.top, first ? 10 : 4)
     }
 
+    private func picture(_ message: GroupMessage) -> some View {
+        Button { Haptics.selection(); viewing = message } label: { ChatImage(id: message.id, ratio: message.ratio).frame(width: 224) }
+            .buttonStyle(.plain)
+            .contentShape(.contextMenuPreview, RoundedRectangle(cornerRadius: 18, style: .continuous))
+            .contextMenu { options(message) }
+            .accessibilityLabel("\(message.is_me ? "Has" : "\(message.name) ha") enviado una imagen")
+    }
+    /// Una rutina entera: su portada, de quién es y un botón para quedártela.
+    private func routineCard(_ message: GroupMessage, _ routine: GroupMessage.Routine) -> some View {
+        VStack(alignment: .leading, spacing: 0) {
+            Group { if routine.cover_url?.nilIfEmpty != nil { RoutineCardCover(url: routine.cover_url, key: message.body) } else { RoutineCover(days: routine.days) } }
+                .frame(maxWidth: .infinity).frame(height: 112).clipped()
+            VStack(alignment: .leading, spacing: 2) {
+                Text(message.body).font(.apHeadline).foregroundStyle(Palette.foreground)
+                Text(ChatDraft.line(routine.days)).font(.apFootnote).foregroundStyle(Palette.muted)
+                Text("Por \(routine.author)").font(.apFootnote).foregroundStyle(Palette.muted)
+                if message.is_me {
+                    if message.cheers > 0 { Text(message.cheers == 1 ? "1 la ha guardado" : "\(message.cheers) la han guardado").font(.apFootnote).foregroundStyle(Palette.muted) }
+                } else {
+                    Button { save(message) } label: {
+                        if saving == message.id { ProgressView() } else if message.cheered { Label("Guardada", systemImage: "checkmark") } else { Text("Guardar en mis rutinas") }
+                    }
+                    .buttonStyle(PillButtonStyle(kind: message.cheered ? .secondary : .primary, height: 44)).disabled(saving != nil).padding(.top, 10)
+                }
+            }
+            .fixedSize(horizontal: false, vertical: true).frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, 14).padding(.vertical, 12)
+        }
+        .frame(width: 244).background(Palette.card).clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
+        .contentShape(.contextMenuPreview, RoundedRectangle(cornerRadius: 18, style: .continuous))
+        .contextMenu { options(message) }
+    }
+    private func save(_ message: GroupMessage) {
+        guard let userId = session.userId else { return }
+        Haptics.tap(); saving = message.id
+        Task {
+            let done = await GroupChats.saveRoutine(message.id, userId: userId)
+            saving = nil
+            guard let done else { Haptics.error(); tell("No se pudo guardar. Inténtalo de nuevo."); return }
+            Haptics.success()
+            tell(done.twin ? CustomRoutines.twinMessage(done.name) : "«\(done.name)» está en Mis rutinas.")
+            await load()
+        }
+    }
+
     private func trained(_ message: GroupMessage) -> some View {
         HStack(spacing: 12) {
-            face(message, 36).accessibilityHidden(true)
+            if message.kind == "medal", let medal = GroupMessage.medal(message.body) { MedalArt(achievement: medal, progress: 1).frame(width: 44, height: 44) }
+            else { face(message, 36).accessibilityHidden(true) }
             VStack(alignment: .leading, spacing: 2) {
                 Text(message.line).font(.apSubhead.weight(.semibold)).foregroundStyle(Palette.foreground).fixedSize(horizontal: false, vertical: true)
                 Text(under(message)).font(.apFootnote).foregroundStyle(Palette.muted)
@@ -2213,6 +2347,16 @@ private struct GroupChatView: View {
                 }
             }
             HStack(alignment: .bottom, spacing: 8) {
+                Menu {
+                    Button("Foto") { picking = true }
+                    Button("Mi último entreno") { drafting = .workout }
+                    Button("Mi último escáner") { drafting = .scan }
+                    Button("Una rutina") { drafting = .routine }
+                } label: {
+                    Image(systemName: "plus").font(.system(size: 18, weight: .semibold)).foregroundStyle(Palette.foreground)
+                        .frame(width: 48, height: 48).background(Palette.secondary, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                }
+                .menuOrder(.fixed).buttonStyle(.plain).accessibilityLabel("Enviar algo")
                 TextField("Escribe al grupo", text: $text, axis: .vertical).lineLimit(1...5).font(.apBody).textFieldStyle(.plain).focused($writing)
                     .padding(.horizontal, 16).padding(.vertical, 12).frame(minHeight: 48)
                     .background(Palette.secondary, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
@@ -2294,6 +2438,268 @@ private struct GroupChatView: View {
         NSPasteboard.general.clearContents(); NSPasteboard.general.setString(words, forType: .string)
         #endif
         Haptics.selection()
+    }
+}
+
+/// La imagen de un mensaje (`ChatImage.tsx` en la web): guarda su sitio mientras llega.
+struct ChatImage: View {
+    let id: UUID
+    var ratio: Double?
+    @State private var image: PlatformImage?
+    @State private var failed = false
+
+    var body: some View {
+        Color.clear.aspectRatio(CGFloat(ratio ?? 0.8), contentMode: .fit)
+            .overlay {
+                if let image = image ?? GroupChats.ready(id) { Image(platformImage: image).resizable().scaledToFill().transition(.opacity) }
+                else if failed { Text("No se ha podido cargar").font(.apFootnote).foregroundStyle(Palette.muted).multilineTextAlignment(.center).padding(16) }
+            }
+            .background(Palette.secondary).clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous)).contentShape(Rectangle())
+            .task(id: id) {
+                let next = await GroupChats.image(id)
+                guard !Task.isCancelled else { return }
+                withAnimation(.smooth(duration: 0.2)) { image = next; failed = next == nil }
+            }
+    }
+}
+
+/// La imagen, a pantalla completa.
+private struct ChatImageViewer: View {
+    let id: UUID
+    let onClose: () -> Void
+    @State private var image: PlatformImage?
+    var body: some View {
+        ZStack {
+            Color.black.ignoresSafeArea()
+            if let image { Image(platformImage: image).resizable().scaledToFit().accessibilityLabel("Imagen") } else { ProgressView().tint(.white) }
+        }
+        .overlay(alignment: .topLeading) {
+            Button { Haptics.selection(); onClose() } label: { Image(systemName: "xmark").font(.system(size: 18, weight: .semibold)).foregroundStyle(.white).frame(width: 44, height: 44).contentShape(Rectangle()) }
+                .buttonStyle(.plain).padding(.leading, 8).accessibilityLabel("Cerrar")
+        }
+        .task { image = GroupChats.ready(id); if image == nil { image = await GroupChats.image(id) } }
+    }
+}
+
+/// Lo que se va a enviar desde el «+» del chat, a la vista antes de mandarlo (`ChatAttach.tsx` en la web).
+struct ChatDraft: View {
+    enum Kind: Identifiable {
+        case photo(PlatformImage), workout, scan, routine
+        var title: String { switch self { case .photo: "Foto"; case .workout: "Mi último entreno"; case .scan: "Mi último escáner"; case .routine: "Una rutina" } }
+        var id: String { title }
+    }
+    struct Own: Identifiable { let id: String; let name: String; let days: [DayPlan] }
+    static let failed = "No se pudo preparar. Inténtalo de nuevo."
+    static let notSent = "No se pudo enviar. Inténtalo de nuevo."
+    static let limit = "Hoy ya has enviado veinte imágenes. Mañana, más."
+
+    let group: FriendGroup
+    let kind: Kind
+    let onSent: () async -> Void
+    @EnvironmentObject private var session: SessionModel
+    @Environment(\.dismiss) private var dismiss
+    @Environment(\.colorScheme) private var scheme
+    @State private var image: PlatformImage?
+    @State private var routines: [Own]?
+    /// Por qué no hay nada que enseñar.
+    @State private var empty: String?
+    @State private var busy: String?
+    @State private var note: String?
+
+    var body: some View {
+        NavigationStack {
+            VStack(spacing: 16) {
+                if let empty { Text(empty).font(.apSubhead).foregroundStyle(Palette.muted).multilineTextAlignment(.center).frame(maxWidth: .infinity, maxHeight: .infinity) }
+                else if let routines { list(routines) }
+                else if let image {
+                    Image(platformImage: image).resizable().scaledToFit().clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
+                        .frame(maxWidth: .infinity, maxHeight: .infinity).accessibilityLabel("Lo que vas a enviar").transition(.opacity)
+                } else { ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity) }
+                if let note { Text(note).font(.apFootnote).foregroundStyle(Palette.muted) }
+                if let image {
+                    Button { send("image") { await GroupChats.send(group.id, image: image) } } label: { if busy != nil { ProgressView().tint(Palette.onPrimary) } else { Text("Enviar") } }
+                        .buttonStyle(.pill).disabled(busy != nil)
+                }
+            }
+            .padding(20).screenBackground()
+            .navigationTitle(kind.title)
+            #if os(iOS)
+            .navigationBarTitleDisplayMode(.inline)
+            #endif
+            .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Cancelar") { dismiss() } } }
+        }
+        .task { await prepare() }
+        #if os(macOS)
+        .frame(minWidth: 420, minHeight: 560)
+        #endif
+    }
+
+    private func list(_ routines: [Own]) -> some View {
+        ScrollView {
+            VStack(spacing: 0) {
+                ForEach(Array(routines.enumerated()), id: \.element.id) { i, routine in
+                    HStack(spacing: 12) {
+                        Group { if let url = routine.days.compactMap(\.cover_url).first(where: { !$0.isEmpty }) { RoutineCardCover(url: url, key: routine.name) } else { RoutineCover(days: routine.days) } }
+                            .frame(width: 80, height: 56).clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(routine.name).font(.apHeadline).foregroundStyle(Palette.foreground).rowLine()
+                            Text(Self.line(routine.days)).font(.apFootnote).foregroundStyle(Palette.muted).lineLimit(1)
+                        }
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        Button { send(routine.id) { await SharedRoutine.send(toGroup: group.id, name: routine.name, days: routine.days, key: routine.id) ? .sent : .error } } label: { if busy == routine.id { ProgressView().tint(Palette.onPrimary) } else { Text("Enviar") } }
+                            .buttonStyle(PillButtonStyle(kind: .primary, height: 44)).fixedSize().disabled(busy != nil).accessibilityLabel("Enviar \(routine.name)")
+                    }
+                    .padding(.vertical, 10)
+                    .overlay(alignment: .top) { if i > 0 { Rectangle().fill(Palette.separator).frame(height: 0.5) } }
+                }
+            }
+            .padding(.horizontal, 16).surface(Radius.card)
+        }
+    }
+
+    private func send(_ key: String, _ job: @escaping () async -> GroupChats.Answer) {
+        Haptics.tap(); busy = key; note = nil
+        Task {
+            let answer = await job()
+            busy = nil
+            guard answer == .sent else { Haptics.error(); note = answer == .limit ? Self.limit : Self.notSent; return }
+            Haptics.success(); dismiss(); await onSent()
+        }
+    }
+
+    private func prepare() async {
+        guard image == nil, routines == nil, let userId = session.userId else { return }
+        switch kind {
+        case .photo(let chosen): image = chosen
+        case .workout: await card(none: "Aún no tienes ningún entreno.") { try await Self.lastWorkout(userId, light: scheme == .light) }
+        case .scan: await card(none: "Aún no tienes ningún escáner.") { try await Self.lastScan(userId) }
+        case .routine:
+            let found = await Self.own(userId)
+            withAnimation(.smooth(duration: 0.2)) { if found.isEmpty { empty = "Aún no tienes rutinas." } else { routines = found } }
+        }
+    }
+    private func card(none: String, _ make: () async throws -> PlatformImage?) async {
+        do {
+            let made = try await make()
+            withAnimation(.smooth(duration: 0.2)) { image = made; if made == nil { empty = none } }
+        } catch { if !Task.isCancelled { empty = Self.failed } }
+    }
+
+    /// «3 sesiones · Push, Pull, Legs» (`chatRoutineLine` en la web).
+    static func line(_ days: [DayPlan]) -> String {
+        let names = days.compactMap { $0.day_title?.nilIfEmpty }.joined(separator: ", ")
+        return "\(days.count) \(days.count == 1 ? "sesión" : "sesiones")" + (names.isEmpty ? "" : " · \(names)")
+    }
+    /// La tarjeta de tu último entreno; `nil` si aún no hay.
+    private static func lastWorkout(_ userId: UUID, light: Bool) async throws -> PlatformImage? {
+        let rows: [RecentSession.Row] = try await Backend.client.from("workout_logs").select("exercise_name, day_label, logged_at, sets_completed")
+            .eq("user_id", value: userId).order("logged_at", ascending: false).order("created_at", ascending: true).limit(40).execute().value
+        let plans = (try? await TrainingRepo.plan(userId: userId)) ?? []
+        guard let last = RecentSession.build(rows, plans: plans, limit: 1).first else { return nil }
+        var stats: [WorkoutCard.Stat] = last.volumeKg > 0 ? [.init(label: "kg levantados", value: NumberText.grouped(last.volumeKg))] : []
+        stats.append(.init(label: last.sets == 1 ? "serie" : "series", value: "\(last.sets)"))
+        let figure = last.exercises.lazy.compactMap { BundledFigure.slug($0.name).flatMap { FigurePack.load($0)?.frame(0) } }.first
+        let card = WorkoutCard(id: "chat", content: .summary(title: last.title, sub: WorkoutCard.exerciseCount(last.exercises.count), stats: stats, figure: figure), light: light)
+        return ShareRender.png(card, name: "autopilot-chat-entreno", scheme: light ? .light : .dark).flatMap(PlatformImage.saved)
+    }
+    /// La tarjeta de tu último escáner, con su foto; `nil` si aún no hay.
+    private static func lastScan(_ userId: UUID) async throws -> PlatformImage? {
+        struct Row: Decodable { let id: String }
+        let rows: [Row] = try await Backend.client.from("scan_history").select("id").eq("user_id", value: userId).order("taken_at", ascending: false).limit(1).execute().value
+        guard let id = rows.first?.id, case .loaded(let info) = await PhotoScanInfo.load(scanId: id), let result = info.result else { return nil }
+        var photo: PlatformImage?
+        if let url = await ProgressModel.scanPhoto(id, userId: userId) { photo = await ImageCache.shared.load(url, maxSide: MediaSizing.hero) }
+        return ShareRender.png(ScanShareCardView(result: result, photo: photo), name: "autopilot-chat-escaner").flatMap(PlatformImage.saved)
+    }
+    /// Las de tu semana y las guardadas, sin repetir.
+    private static func own(_ userId: UUID) async -> [Own] {
+        async let plans = try? TrainingRepo.plan(userId: userId)
+        await CustomRoutines.pullLibrary(userId: userId)
+        let week = (await plans ?? []).filter { $0.isGym && !($0.exercises ?? []).isEmpty }
+        var out: [Own] = [], seen: Set<String> = []
+        for source in [week, CustomRoutines.mine(userId: userId.uuidString)] {
+            let keys = source.map(CustomRoutines.routineKey).reduce(into: [String]()) { if !$0.contains($1) { $0.append($1) } }
+            for key in keys {
+                let days = source.filter { CustomRoutines.routineKey($0) == key }, mark = CustomRoutines.print(days.map { $0.exercises ?? [] })
+                guard !mark.isEmpty, seen.insert(mark).inserted, let first = days.first else { continue }
+                out.append(Own(id: key.isEmpty ? mark : key, name: CustomRoutines.name(first), days: days))
+            }
+        }
+        return out
+    }
+}
+
+/// «Enviar a un grupo», debajo de «Compartir» (`SendToGroup.tsx` en la web). Sin grupos no se enseña.
+struct SendToGroupButton: View {
+    /// La imagen que se ve.
+    let make: () -> PlatformImage?
+    @ObservedObject private var chats = GroupChats.shared
+    @State private var sending: SendToGroupSheet.Picture?
+    var body: some View {
+        if chats.all != nil, chats.groups?.contains(where: \.joined) == true {
+            Button { Haptics.tap(); if let image = make() { sending = .init(image: image) } } label: { Label("Enviar a un grupo", systemImage: "person.2") }
+                .buttonStyle(.pillSecondary)
+                .sheet(item: $sending) { SendToGroupSheet(image: $0.image) }
+        }
+    }
+}
+
+struct SendToGroupSheet: View {
+    struct Picture: Identifiable { let id = UUID(); let image: PlatformImage }
+    let image: PlatformImage
+    @Environment(\.dismiss) private var dismiss
+    @State private var sending: Set<UUID> = []
+    @State private var sent: Set<UUID> = []
+    @State private var note: String?
+
+    var body: some View {
+        NavigationStack {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 16) {
+                    Text("Sale en su chat y solo la ven quienes están dentro. Puedes borrarla cuando quieras.").font(.apSubhead).foregroundStyle(Palette.muted).fixedSize(horizontal: false, vertical: true)
+                    VStack(spacing: 0) {
+                        ForEach(Array((GroupChats.shared.groups ?? []).filter(\.joined).enumerated()), id: \.element.id) { i, group in
+                            row(group).overlay(alignment: .top) { if i > 0 { Rectangle().fill(Palette.separator).frame(height: 0.5) } }
+                        }
+                    }
+                    .surface(Radius.card)
+                    if let note { Text(note).font(.apFootnote).foregroundStyle(Palette.destructive) }
+                }
+                .padding(20)
+            }
+            .screenBackground()
+            .navigationTitle("Enviar a un grupo")
+            #if os(iOS)
+            .navigationBarTitleDisplayMode(.inline)
+            #endif
+            .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Cerrar") { dismiss() } } }
+        }
+        .presentationDetents([.medium, .large])
+    }
+
+    private func row(_ group: FriendGroup) -> some View {
+        HStack(spacing: 12) {
+            AvatarView(name: group.name, url: group.photo_url, size: 40)
+            Text(group.name).font(.apHeadline).foregroundStyle(Palette.foreground).lineLimit(1).frame(maxWidth: .infinity, alignment: .leading)
+            if sent.contains(group.id) {
+                Label("Enviada", systemImage: "checkmark").font(.apSubhead.weight(.semibold)).foregroundStyle(Palette.muted).frame(minHeight: 44)
+            } else {
+                Button { send(group.id) } label: { if sending.contains(group.id) { ProgressView().tint(Palette.onPrimary) } else { Text("Enviar") } }
+                    .buttonStyle(PillButtonStyle(kind: .primary, height: 44)).fixedSize().disabled(sending.contains(group.id)).accessibilityLabel("Enviar a \(group.name)")
+            }
+        }
+        .padding(.horizontal, 16).padding(.vertical, 8)
+    }
+    private func send(_ group: UUID) {
+        Haptics.tap(); note = nil; sending.insert(group)
+        Task {
+            let answer = await GroupChats.send(group, image: image)
+            sending.remove(group)
+            guard answer == .sent else { Haptics.error(); note = answer == .limit ? ChatDraft.limit : ChatDraft.notSent; return }
+            Haptics.success()
+            withAnimation(.snappy) { _ = sent.insert(group) }
+            await GroupChats.shared.refresh()
+        }
     }
 }
 

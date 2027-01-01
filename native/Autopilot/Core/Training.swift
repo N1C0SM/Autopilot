@@ -549,7 +549,7 @@ struct SharedRoutine: Decodable, Identifiable {
         return false
     }
 
-    /// A todo un grupo tuyo: le sale a cada uno en Entreno (`shareRoutineWithGroup` en la web).
+    /// A un grupo tuyo: sale en su chat, con su autor, y cada uno la guarda si quiere (`shareRoutineWithGroup` en la web).
     static func send(toGroup group: UUID, name: String, days: [DayPlan], key: String?) async -> Bool {
         struct Params: Encodable { let _group: UUID; let _name: String; let _days: [DayPlan]; let _cover: String?; let _source: String? }
         let params = Params(_group: group, _name: name, _days: days, _cover: days.compactMap(\.cover_url).first, _source: key)
@@ -612,6 +612,8 @@ struct RoutineFriend: Decodable {
 
 extension Notification.Name {
     static let routineApplied = Notification.Name("routineApplied")
+    /// Una rutina guardada desde otra pantalla (el chat de un grupo): Mis rutinas se vuelve a leer.
+    static let libraryChanged = Notification.Name("libraryChanged")
 }
 
 /// Un día de una rutina (rutina padre): día de la semana + ejercicios de ese día.

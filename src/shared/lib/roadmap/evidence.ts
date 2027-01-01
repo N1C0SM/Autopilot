@@ -31,6 +31,7 @@ export const neverPlanned: { title: string; file: string }[] = [
   { title: 'Amigos por nombre de usuario y comparación', file: 'src/app/components/habit/FriendVersus.tsx' },
   { title: 'Grupos de amigos con su ranking', file: 'src/app/components/habit/FriendGroups.tsx' },
   { title: 'Chat de grupo', file: 'src/shared/lib/groupChat.ts' },
+  { title: 'Fotos, rutinas y medallas en el chat de grupo', file: 'src/app/components/habit/ChatAttach.tsx' },
   { title: 'Denunciar y bloquear', file: 'src/shared/lib/safety.ts' },
   { title: 'Un premio por cada medalla', file: 'src/shared/lib/rewards.ts' },
   { title: 'Rutinas compartidas con amigos', file: 'src/app/components/dashboard/ShareRoutineSheet.tsx' },

@@ -4,6 +4,7 @@ import { toast } from "sonner";
 import { bodyRegions, regionMuscles } from "@/app/components/dashboard/MuscleMapFigure";
 import { Button } from "@/shared/components/ui/button";
 import { Spinner } from "@/shared/components/ui/spinner";
+import SendToGroup from "@/app/components/habit/SendToGroup";
 import { hapticSelection, hapticTap, isNative, shareFileOrImage } from "@/shared/lib/native";
 import { ACCENT, CARD_CANVAS } from "@/shared/lib/palette";
 import { STORY_URL } from "@/shared/lib/shareStory";
@@ -377,6 +378,7 @@ export function WorkoutStoryShare(props: Props) {
           </Button>
         )}
       </div>
+      <SendToGroup make={() => renderCard(card, light)} />
     </div>
   );
 }

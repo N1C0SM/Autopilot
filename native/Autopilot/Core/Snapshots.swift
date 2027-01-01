@@ -383,7 +383,7 @@ enum HabitReminders {
         func sample(_ id: String, _ name: String, _ text: (title: String, body: String), _ topic: NoticeTopic?) -> Sample { Sample(id: id, name: name, title: text.title, body: text.body, topic: topic) }
         train += [sample("rest-day", "Día de descanso", NoticeText.rest, .train), sample("rest", "Fin del descanso entre series", NoticeText.restOver, nil),
                   sample("back-10", "Diez días sin entrar", NoticeText.back10, .train), sample("back-21", "Tres semanas sin entrar", NoticeText.back21, .train)]
-        let friend = Friends.shared.known.first { !$0.is_me }?.name ?? "Ana", group = GroupChats.shared.groups.first?.name ?? "Los del gym", total = max(sessions.count, 2)
+        let friend = Friends.shared.known.first { !$0.is_me }?.name ?? "Ana", group = GroupChats.shared.groups?.first?.name ?? "Los del gym", total = max(sessions.count, 2)
         let handle = "@" + (friend.lowercased().replacingOccurrences(of: "@", with: "").split(separator: " ").first.map(String.init) ?? "ana")
         func account(_ id: String, _ name: String, _ title: String, _ body: String, _ topic: NoticeTopic? = nil) -> Sample { Sample(id: id, name: name, title: title, body: body, topic: topic, account: true) }
         let dish = WidgetSnapshot.load().meals?.first { ["comida", "almuerzo"].contains($0.name.lowercased()) }?.dish ?? "Pollo con arroz"
@@ -421,9 +421,9 @@ enum HabitReminders {
     }
 
     /// La manda a los cinco segundos, aunque ese tipo esté apagado. Falso si el iPhone no las deja salir.
-    static func sendTest(_ sample: Sample) async -> Bool {
+    @MainActor static func sendTest(_ sample: Sample) async -> Bool {
         await NoticeVoice.refreshIcon()
-        await NoticeVoice.rememberIcon()
+        NoticeVoice.rememberIcon()
         let center = UNUserNotificationCenter.current()
         guard (try? await center.requestAuthorization(options: [.alert, .sound])) == true else { return false }
         var content = (sample.account || sample.id == "rest" ? NoticeVoice.account : .panther).content(sample.title, sample.body, topic: sample.topic)

@@ -763,7 +763,7 @@ enum OffPlan {
         "Niveles por músculo",
         "Amigos por nombre de usuario y comparación",
         "Grupos de amigos con su ranking",
-        "Chat de grupo",
+        "Chat de grupo", "Fotos, rutinas y medallas en el chat de grupo",
         "Denunciar y bloquear",
         "Un premio por cada medalla",
         "Rutinas compartidas con amigos",

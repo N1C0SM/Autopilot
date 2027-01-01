@@ -1477,7 +1477,7 @@ describe("paridad web ↔ apps nativas", () => {
     const web = ["src/app/components/dashboard/ShareRoutineSheet.tsx", "src/app/components/dashboard/TrainingPlanView.tsx", "src/app/components/dashboard/CommunityRoutines.tsx", "src/app/pages/Dashboard.tsx", "src/shared/lib/routineShares.ts"].map(read).join("\n");
     const app = ["native/Autopilot/Features/Train/RoutinesView.swift", "native/Autopilot/Features/Train/TrainView.swift", "native/Autopilot/Core/Training.swift"].map(read).join("\n");
     for (const text of [
-      "Compartir", "Mandar un enlace", "Vale para cualquiera que tenga Autopilot.", "create_routine_link", "claim_routine_link", "Esta rutina es tuya.", "Ya la tienes en Mis rutinas.", "Este enlace ya no vale.", "Te paso mi rutina «", "Le aparece en Entreno para guardarla. Tus kilos no se envían.", "Buscando a tus amigos…",
+      "Compartir", "Mandar un enlace", "Vale para cualquiera que tenga Autopilot.", "create_routine_link", "claim_routine_link", "Esta rutina es tuya.", "Ya la tienes en Mis rutinas.", "Este enlace ya no vale.", "Te paso mi rutina «", "La guarda en sus rutinas con un toque. Tus kilos no se envían.", "Buscando a tus amigos…",
       "Si añades a un amigo, se la pasas sin enlace.", "Enviada", "te pasa esta rutina", "Ahora no",
       "Ya tienes una igual: «", " Cambia algo para guardarla.", "Ya está en Mis rutinas", "my_shared_routines", "share_routine", "dismiss_shared_routine",
       "Ya la tenéis los dos", "accept_shared_routine", "leave_shared_routine", "my_routine_friends",
@@ -2095,5 +2095,17 @@ describe("paridad web ↔ apps nativas", () => {
       expect(app, text).toContain(text);
     }
     expect(web + read("src/app/components/dashboard/HomeOverview.tsx")).not.toMatch(/pantera|Mascot/);
+  });
+
+  it("Compartir en el grupo y competir en días, músculos y medallas: mismos textos y mismas funciones", () => {
+    const web = ["src/shared/lib/groupChat.ts", "src/shared/lib/friendRanking.ts", "src/app/components/habit/ChatAttach.tsx", "src/app/components/habit/SendToGroup.tsx", "src/app/components/habit/GroupChat.tsx", "src/app/components/SettingsPanel.tsx"].map(read).join("\n");
+    const app = ["native/Autopilot/Features/Home/HabitViews.swift", "native/Autopilot/Features/Account/AccountView.swift"].map(read).join("\n");
+    for (const text of ["Enviar a un grupo", "Sale en su chat y solo la ven quienes están dentro. Puedes borrarla cuando quieras.", "Enviar algo", "Mi último entreno", "Mi último escáner", "Una rutina",
+      "Aún no tienes ningún entreno.", "Aún no tienes ningún escáner.", "Aún no tienes rutinas.", "No se pudo preparar. Inténtalo de nuevo.", "Hoy ya has enviado veinte imágenes. Mañana, más.",
+      "Guardar en mis rutinas", "Guardada", "la ha guardado", "ganado una medalla", "Niveles de todos los músculos", "Medallas ganadas", "Nadie tiene niveles aún. Salen al entrenar.", "Nadie tiene medallas aún. Quien gane la primera se pone arriba.",
+      "Dice qué sesión has hecho o que has ganado una medalla. Nunca tus kilos.", "send_group_image", "group_image", "save_group_routine"]) {
+      expect(web, text).toContain(text);
+      expect(app, text).toContain(text);
+    }
   });
 });

@@ -21,7 +21,7 @@ export async function shareRoutine(client: Client, friend: string, routine: Libr
   return !error || !(await client.rpc("share_routine", args)).error;
 }
 
-/** A todo un grupo tuyo (`20261231235000_group_social.sql`): le sale a cada uno en Entreno. */
+/** A un grupo tuyo (`20270101200000_group_sharing.sql`): sale en su chat, con su autor, y cada uno la guarda si quiere. */
 export async function shareRoutineWithGroup(client: Client, group: string, routine: LibraryRoutine): Promise<boolean> {
   const { data, error } = await client.rpc("share_routine_with_group", {
     _group: group, _name: routine.name, _days: routine.sessions, _cover: routine.sessions.find((session) => session.cover_url)?.cover_url ?? null, _source: routine.id || null,

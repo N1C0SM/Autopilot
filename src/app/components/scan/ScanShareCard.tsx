@@ -3,6 +3,7 @@ import { Share } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/shared/components/ui/button";
 import { Spinner } from "@/shared/components/ui/spinner";
+import SendToGroup from "@/app/components/habit/SendToGroup";
 import { hapticTap, shareFileOrImage } from "@/shared/lib/native";
 import { ACCENT, INK_TEXT } from "@/shared/lib/palette";
 import { STORY } from "@/shared/lib/shareStory";
@@ -127,12 +128,13 @@ export function ScanShareButton({ result, variant = "default", photo, objectiveP
   // La historia sigue la apariencia de la app (una oscura y una clara), como la isla del entreno.
   const { resolvedTheme } = useTheme();
   useEffect(() => { void loadStoryFonts(); }, []);
+  const draw = () => renderScanStory(result, { photo, objectivePhoto, objectiveName }, STORY_INK[resolvedTheme === "light" ? "light" : "dark"]);
   const share = async () => {
     if (busy) return;
     void hapticTap();
     setBusy(true);
     try {
-      const blob = await renderScanStory(result, { photo, objectivePhoto, objectiveName }, STORY_INK[resolvedTheme === "light" ? "light" : "dark"]);
+      const blob = await draw();
       // Se libera el botón antes de abrir la hoja: en iOS puede no resolverse nunca.
       setBusy(false);
       shareFileOrImage({
@@ -153,11 +155,14 @@ export function ScanShareButton({ result, variant = "default", photo, objectiveP
     }
   };
   return (
+    <div className="flex w-full flex-col gap-2">
     <Button type="button" size="lg" variant={variant} className="w-full" disabled={busy} onClick={() => void share()}>
       {busy
         ? <Spinner size="sm" label="Creando imagen" className={variant === "default" ? "text-primary-foreground" : undefined} />
         : <Share aria-hidden="true" />}
       Compartir resumen
     </Button>
+    <SendToGroup make={draw} />
+    </div>
   );
 }

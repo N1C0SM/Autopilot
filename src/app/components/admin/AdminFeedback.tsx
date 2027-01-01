@@ -1,3 +1,4 @@
+import ChatImage from "@/app/components/habit/ChatImage";
 import { useCallback, useEffect, useState } from "react";
 import { MessageSquare, XCircle } from "lucide-react";
 import { toast } from "sonner";
@@ -50,6 +51,7 @@ const AdminFeedback = ({ users }: { users: Profile[] }) => {
               {!row.read_at && <span role="img" aria-label="Nueva" className="h-2 w-2 rounded-full bg-[hsl(var(--brand))]" />}
             </p>
             {row.message && <p className={`mt-1 whitespace-pre-line break-words type-body ${row.read_at ? "" : "font-semibold"}`}>{row.message}</p>}
+            {row.chat_message && row.message.includes("«Imagen»") && <ChatImage id={row.chat_message} className="mt-3 w-56" />}
             {row.chat_message && <Button type="button" variant="secondary" className="mt-3 h-11" onClick={() => void removeMessage(row)}>Borrar el mensaje</Button>}
           </li>
         ))}

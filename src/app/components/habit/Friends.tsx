@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useState, type ReactNode } from "react";
-import { ChevronRight } from "lucide-react";
+import { Check, ChevronDown, ChevronRight } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/shared/components/ui/button";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/shared/components/ui/dropdown-menu";
 import { supabase } from "@/shared/integrations/supabase/client";
 import { ADD_ANSWERS, addFriend, answerRequest, cleanUsername, linkCode, NAME_ANSWERS, saveUsername, type FriendRequest } from "@/shared/lib/friendInvites";
 import { avatarSrc } from "@/shared/lib/avatarChoices";
@@ -11,7 +12,7 @@ import { muscleRanks } from "@/shared/lib/muscleRanks";
 import { buildExerciseHistory, type WorkoutLogRecord } from "@/shared/lib/workoutMetrics";
 import { cn } from "@/shared/lib/utils";
 import { hapticNotify, hapticSelection, hapticTap } from "@/shared/lib/native";
-import { lastWeekLine, loadBoard, periodLeft, RANK_PERIODS, rankBy, rankingLine, rankOf, SOCIAL_PLUS, socialPlusLine, type RankBoard, type RankPeriod } from "@/shared/lib/friendRanking";
+import { lastWeekLine, loadBoard, periodLeft, RANK_METRICS, RANK_PERIODS, rankBy, type RankMetric, unitText, rankingLine, rankOf, SOCIAL_PLUS, socialPlusLine, type RankBoard, type RankPeriod } from "@/shared/lib/friendRanking";
 import { SegmentThumb } from "@/shared/components/ui/tabs";
 import { PlusBadge } from "@/shared/components/ui/plus-badge";
 import { usePlanAvailability } from "@/shared/lib/planCatalog";
@@ -222,20 +223,33 @@ export const FriendRow = ({ name, url, onOpen }: { name: string; url?: string | 
 /** El ranking por días entrenados, en la semana, el mes o siempre; tocar a un amigo os compara (`RankingCard` en la app). */
 export function RankingCard({ board, faces, onOpen, opens = () => true }: { board: RankBoard; faces: Pick<Face, "friend_id" | "name" | "avatar_url">[]; onOpen: (id: string) => void; /** En un grupo hay quien no es amigo tuyo: ese no se abre. */ opens?: (id: string) => boolean }) {
   const [period, setPeriod] = useState<RankPeriod>("week");
+  const [metric, setMetric] = useState<RankMetric>("days");
   const nameOf = (id: string) => faces.find((face) => face.friend_id === id)?.name ?? "Tu amigo";
-  const ranking = rankBy(board.rows, period, nameOf), last = period === "week" ? lastWeekLine(board.rows, nameOf) : "";
+  const ranking = rankBy(board.rows, period, nameOf, metric), last = metric === "days" && period === "week" ? lastWeekLine(board.rows, nameOf) : "";
+  // Un servidor de antes solo cuenta los días.
+  const metrics = board.rows.some((row) => row.muscles !== undefined) ? RANK_METRICS : [];
   return (
     <section aria-label="Ranking" className="surface-card shrink-0 px-4 pb-2 pt-4 animate-in fade-in">
-      <div role="tablist" aria-label="Periodo" className="relative mb-4 flex h-10 items-center gap-1 rounded-full bg-[hsl(var(--segment-track,var(--secondary)))] p-1">
+      {metrics.length > 0 && <div role="tablist" aria-label="En qué" className="relative mb-4 flex h-10 items-center gap-1 rounded-full bg-[hsl(var(--segment-track,var(--secondary)))] p-1">
         <SegmentThumb />
-        {RANK_PERIODS.map(({ id, label }) => (
-          <button key={id} type="button" role="tab" aria-selected={period === id} onClick={() => { void hapticSelection(); setPeriod(id); }}
-            className={cn("relative h-full flex-1 rounded-full type-subhead", period === id ? "font-semibold text-foreground" : "text-muted-foreground")}>{label}</button>
+        {metrics.map(({ id, label }) => (
+          <button key={id} type="button" role="tab" aria-selected={metric === id} onClick={() => { void hapticSelection(); setMetric(id); }}
+            className={cn("relative h-full flex-1 rounded-full type-subhead", metric === id ? "font-semibold text-foreground" : "text-muted-foreground")}>{label}</button>
         ))}
-      </div>
-      <p className="flex items-baseline justify-between gap-3"><span className="type-title3">{RANK_PERIODS.find((item) => item.id === period)?.title}</span><span className="type-footnote text-muted-foreground">{periodLeft(period)}</span></p>
-      <p className="mb-2 mt-1 type-subhead text-muted-foreground">{rankingLine(ranking)}</p>
-      <ol key={period} className="animate-in fade-in">
+      </div>}
+      {metric === "days" ? (
+        <DropdownMenu>
+          <span className="flex items-center justify-between gap-3">
+            <DropdownMenuTrigger className="-my-2 flex min-h-11 items-center gap-1 type-title3 active:opacity-60">{RANK_PERIODS.find((item) => item.id === period)?.title}<ChevronDown className="h-4 w-4 text-muted-foreground" strokeWidth={2.5} aria-hidden="true" /></DropdownMenuTrigger>
+            <span className="type-footnote text-muted-foreground">{periodLeft(period)}</span>
+          </span>
+          <DropdownMenuContent align="start">
+            {RANK_PERIODS.map(({ id, title }) => <DropdownMenuItem key={id} onSelect={() => { void hapticSelection(); setPeriod(id); }}>{title}{period === id && <Check className="ml-auto h-4 w-4" aria-hidden="true" />}</DropdownMenuItem>)}
+          </DropdownMenuContent>
+        </DropdownMenu>
+      ) : <p className="type-title3">{RANK_METRICS.find((item) => item.id === metric)?.title}</p>}
+      <p className="mb-2 mt-1 type-subhead text-muted-foreground">{rankingLine(ranking, metric)}</p>
+      <ol key={`${metric}-${period}`} className="animate-in fade-in">
         {ranking.map((item, i) => {
           const place = rankOf(ranking, item), first = place === 1 && item.workouts > 0, fixed = item.is_me || !opens(item.user_id);
           const row = (
@@ -243,7 +257,7 @@ export function RankingCard({ board, faces, onOpen, opens = () => true }: { boar
               <span className={cn("w-6 shrink-0 text-center type-figure text-[20px]", first ? "text-[hsl(var(--brand))]" : "text-muted-foreground")}>{place}</span>
               <FriendFace name={item.name.replace("@", "")} url={faces.find((face) => face.friend_id === item.user_id)?.avatar_url} size={40} />
               <span className={cn("min-w-0 flex-1 truncate type-body", item.is_me ? "font-bold" : "font-semibold")}>{item.is_me ? "Tú" : item.name}</span>
-              <span className="shrink-0 type-subhead tabular-nums text-muted-foreground"><span className="type-headline text-foreground">{item.workouts}</span> {item.workouts === 1 ? "día" : "días"}</span>
+              <span className="shrink-0 type-subhead tabular-nums text-muted-foreground"><span className="type-headline text-foreground">{item.workouts}</span> {unitText(metric, item.workouts)}</span>
               <ChevronRight className={cn("h-4 w-4 shrink-0 text-muted-foreground/60", fixed && "invisible")} strokeWidth={2.5} aria-hidden="true" />
             </>
           );

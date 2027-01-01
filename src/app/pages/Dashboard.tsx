@@ -1,5 +1,5 @@
 import { openFriendNext } from "@/shared/lib/friendGroups";
-import { useGroupChatSync } from "@/shared/lib/groupChat";
+import { LIBRARY_CHANGED, useGroupChatSync } from "@/shared/lib/groupChat";
 import { claimPendingFriend } from "@/shared/lib/friendInvites";
 import { syncMuscleRanks } from "@/app/components/habit/Friends";
 import { avatarSrc } from "@/shared/lib/avatarChoices";
@@ -250,6 +250,12 @@ const Dashboard = () => {
   const [routineEditor, setRoutineEditor] = useState<{ day: string | null; saved?: LibraryRoutine; copy?: boolean } | null>(null);
   /** Sube al guardar una rutina propia: su lista se vuelve a leer. */
   const [libraryVersion, setLibraryVersion] = useState(0);
+  // Guardada desde el chat de un grupo: la lista se vuelve a leer.
+  useEffect(() => {
+    const changed = () => setLibraryVersion((value) => value + 1);
+    window.addEventListener(LIBRARY_CHANGED, changed);
+    return () => window.removeEventListener(LIBRARY_CHANGED, changed);
+  }, []);
   const [ownRoutines, setOwnRoutines] = useState<LibraryRoutine[]>([]);
   /** La base ya guarda rutinas propias (columna `routines_json`). */
   const [libraryReady, setLibraryReady] = useState(false);

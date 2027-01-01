@@ -535,6 +535,11 @@ final class ProgressModel: ObservableObject {
         return result
     }
 
+    /// La foto con la que se hizo un escáner, firmada.
+    nonisolated static func scanPhoto(_ scanId: String, userId: UUID) async -> URL? {
+        guard let row = await photoRows(userId: userId)?.last(where: { $0.scan_history_id?.lowercased() == scanId.lowercased() }), let path = ProgressCompute.storagePath(row.photo_url) else { return nil }
+        return await signedURL(path: path)
+    }
     private nonisolated static func signedURL(path: String) async -> URL? {
         // 6 h: muy por encima de los 45 min tras los que se vuelven a firmar.
         try? await Backend.client.storage.from("progress-photos").createSignedURL(path: path, expiresIn: 6 * 3600)

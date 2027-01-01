@@ -64,7 +64,7 @@ const Friends = ({ routine, shared, onSent }: { routine: LibraryRoutine; shared:
       {groups.map((group) => (
         <li key={group.id} className="flex min-h-[60px] items-center gap-3 [&+li]:sep-t">
           <FriendFace name={group.name} url={group.photo_url} size={40} />
-          <span className="min-w-0 flex-1"><span className="block truncate type-headline">{group.name}</span><span className="block type-footnote text-muted-foreground">Todo el grupo</span></span>
+          <span className="min-w-0 flex-1"><span className="block truncate type-headline">{group.name}</span><span className="block type-footnote text-muted-foreground">Sale en su chat</span></span>
           {sent.includes(group.id)
             ? <span role="status" className="flex min-h-11 items-center gap-1.5 type-subhead font-semibold text-muted-foreground"><Check className="h-4 w-4" aria-hidden="true" />Enviada</span>
             : <Button type="button" className="h-11 px-5" aria-label={`Enviar a todo el grupo ${group.name}`} onClick={() => void send(group.id, true)}>Enviar</Button>}
@@ -97,7 +97,7 @@ const ShareRoutineSheet = ({ routine, shared = [], onSent, onClose }: {
     <DrawerContent className="mx-auto max-w-md">
       <DrawerHeader className="px-5 pt-4 text-left">
         <DrawerTitle>{`Compartir «${routine?.name ?? ""}»`}</DrawerTitle>
-        <DrawerDescription>Le aparece en Entreno para guardarla. Tus kilos no se envían.</DrawerDescription>
+        <DrawerDescription>La guarda en sus rutinas con un toque. Tus kilos no se envían.</DrawerDescription>
       </DrawerHeader>
       {routine && <><LinkButton routine={routine} /><Friends routine={routine} shared={shared} onSent={onSent} /></>}
     </DrawerContent>

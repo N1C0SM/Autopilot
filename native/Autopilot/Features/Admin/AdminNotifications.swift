@@ -301,6 +301,7 @@ struct AdminFeedbackView: View {
             }
             .font(.apFootnote).foregroundStyle(Palette.muted)
             if !item.message.isEmpty { Text(item.message).font(.apBody.weight(item.read_at == nil ? .semibold : .regular)).fixedSize(horizontal: false, vertical: true).textSelection(.enabled) }
+            if let id = item.chat_message, item.message.contains("«Imagen»") { ChatImage(id: id).frame(width: 224).padding(.top, 8) }
             if item.chat_message != nil { Button("Borrar el mensaje") { Haptics.warning(); removing = item }.buttonStyle(PillButtonStyle(kind: .secondary, height: 44)).padding(.top, 8) }
         }
         .frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, 16).padding(.vertical, 14)

@@ -1,24 +1,32 @@
 import { Fragment, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { ArrowUp, Check, Dumbbell } from "lucide-react";
 import { toast } from "sonner";
+import ResponsiveSheet from "@/app/components/dashboard/ResponsiveSheet";
+import ChatAttach from "@/app/components/habit/ChatAttach";
+import { MedalArt } from "@/app/components/habit/ProgressArt";
+import { RoutinePhoto } from "@/app/components/session/SessionCover";
+import ChatImage from "@/app/components/habit/ChatImage";
 import { FriendFace } from "@/app/components/habit/Friends";
 import type { ReportTarget } from "@/app/components/habit/ReportSheet";
 import { Button } from "@/shared/components/ui/button";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/shared/components/ui/dropdown-menu";
 import { Spinner } from "@/shared/components/ui/spinner";
 import type { FriendGroup } from "@/shared/lib/friendGroups";
-import { CHAT_COPY, chatDay, chatTime, cheerWorkout, deleteMessage, loadThread, markChatRead, mergeChat, QUICK_REPLIES, refreshGroupChats, sendMessage, workoutLine, type GroupMessage } from "@/shared/lib/groupChat";
+import { CHAT_COPY, chatDay, chatRoutineLine, chatTime, medalOf, ROUTINE_COPY, saveChatRoutine, cheerWorkout, deleteMessage, loadThread, markChatRead, mergeChat, QUICK_REPLIES, refreshGroupChats, sendMessage, workoutLine, type GroupMessage } from "@/shared/lib/groupChat";
 import { hapticNotify, hapticSelection, hapticTap } from "@/shared/lib/native";
+import { twinMessage } from "@/shared/lib/routineShares";
 import { SAFETY_COPY } from "@/shared/lib/safety";
 import { cn } from "@/shared/lib/utils";
 
 /** El chat del grupo (`GroupChatView` en la app): mensajes, quién ha entrenado y respuestas de un toque. Con él abierto, lo nuevo entra solo. */
-export default function GroupChat({ group, onReport }: { group: FriendGroup; onReport: (target: ReportTarget) => void }) {
+export default function GroupChat({ group, userId, onReport }: { group: FriendGroup; userId: string; onReport: (target: ReportTarget) => void }) {
   const [messages, setMessages] = useState<GroupMessage[] | null>(null);
   const [more, setMore] = useState(false);
   const [failed, setFailed] = useState(false);
   const [gone, setGone] = useState(false);
   const [text, setText] = useState("");
+  const [saving, setSaving] = useState<string | null>(null);
+  const [viewing, setViewing] = useState<GroupMessage | null>(null);
   const list = useRef<HTMLDivElement>(null);
   /** Pegado al final, salvo que estés leyendo lo de arriba. */
   const stuck = useRef(true);
@@ -89,11 +97,23 @@ export default function GroupChat({ group, onReport }: { group: FriendGroup; onR
     setMessages((old) => (old ?? []).map((m) => (m.id === message.id ? { ...m, cheered: on, cheers: Math.max(0, m.cheers + (on ? 1 : -1)) } : m)));
     if (!(await cheerWorkout(message.id, on))) { void hapticNotify("error"); void load(); }
   };
+  /** Queda en Mis rutinas; si ya tenías una igual, lo dice. */
+  const saveRoutine = async (message: GroupMessage) => {
+    void hapticTap();
+    setSaving(message.id);
+    const saved = await saveChatRoutine(userId, message.id);
+    setSaving(null);
+    if (!saved) { void hapticNotify("error"); toast.error(ROUTINE_COPY.failed); return; }
+    void hapticNotify("success");
+    if (saved.twin) toast.message(twinMessage(saved.name)); else toast.success(`«${saved.name}» está en Mis rutinas.`);
+    void load();
+  };
   const copy = (message: GroupMessage) => { void navigator.clipboard?.writeText(message.body).then(() => hapticSelection(), () => undefined); };
   const face = (message: GroupMessage) => group.people.find((p) => p.user_id === message.user_id)?.avatar_url;
 
   const options = (message: GroupMessage) => (
     <DropdownMenuContent align={message.is_me ? "end" : "start"}>
+      {message.kind === "image" && <DropdownMenuItem onSelect={() => setViewing(message)}>Ver en grande</DropdownMenuItem>}
       {message.kind === "text" && <DropdownMenuItem onSelect={() => copy(message)}>{CHAT_COPY.copy}</DropdownMenuItem>}
       {!message.is_me && <DropdownMenuItem onSelect={() => onReport({ name: message.name, user: message.user_id, group: group.id, chat: message.id })}>{SAFETY_COPY.report}</DropdownMenuItem>}
       {(message.is_me || group.mine) && <DropdownMenuItem className="text-destructive focus:text-destructive" onSelect={() => void remove(message)}>{CHAT_COPY.remove}</DropdownMenuItem>}
@@ -103,6 +123,9 @@ export default function GroupChat({ group, onReport }: { group: FriendGroup; onR
   if (gone) return <p className="py-10 text-center type-subhead text-muted-foreground">{CHAT_COPY.gone}</p>;
   return (
     <div className="flex min-h-0 flex-1 flex-col">
+      <ResponsiveSheet open={viewing !== null} onOpenChange={(open) => { if (!open) setViewing(null); }} title={viewing?.is_me ? "Tú" : viewing?.name ?? ""}>
+        <div className="min-h-0 overflow-y-auto pb-6">{viewing && <ChatImage id={viewing.id} ratio={viewing.ratio} className="mx-auto w-full max-w-[420px]" />}</div>
+      </ResponsiveSheet>
       <div ref={list} role="log" aria-live="polite" aria-label={`Chat de ${group.name}`} onScroll={(event) => { const box = event.currentTarget; stuck.current = box.scrollHeight - box.scrollTop - box.clientHeight < 80; }}
         className="flex min-h-[240px] flex-1 flex-col overflow-y-auto pb-3 lg:h-[52dvh] lg:flex-none">
         {messages === null && (failed
@@ -119,9 +142,9 @@ export default function GroupChat({ group, onReport }: { group: FriendGroup; onR
           return (
             <Fragment key={message.id}>
               {newDay && <p className="shrink-0 py-3 text-center type-footnote text-muted-foreground">{day}</p>}
-              {message.kind === "workout" ? (
+              {message.kind === "workout" || message.kind === "medal" ? (
                 <div className="my-2 flex shrink-0 items-center gap-3 rounded-[16px] bg-card p-3">
-                  <FriendFace name={message.name.replace("@", "")} url={face(message)} size={36} />
+                  {medalOf(message) && message.kind === "medal" ? <MedalArt item={medalOf(message)!} progress={1} className="h-11 w-11 shrink-0" /> : <FriendFace name={message.name.replace("@", "")} url={face(message)} size={36} />}
                   <DropdownMenu>
                     <DropdownMenuTrigger aria-label={`Opciones: ${workoutLine(message)}`} className="min-w-0 flex-1 text-left active:opacity-60">
                       <span className="block type-subhead font-semibold">{workoutLine(message)}</span>
@@ -143,11 +166,33 @@ export default function GroupChat({ group, onReport }: { group: FriendGroup; onR
                   {!message.is_me && <span className="w-7 shrink-0">{ends && <FriendFace name={message.name.replace("@", "")} url={face(message)} size={28} />}</span>}
                   <div className={cn("flex max-w-[78%] flex-col", message.is_me && "items-end")}>
                     {first && !message.is_me && <span className="mb-1 px-1 type-footnote text-muted-foreground">{message.name}</span>}
-                    <DropdownMenu>
+                    {message.kind === "image" ? (
+                      <DropdownMenu>
+                        <DropdownMenuTrigger aria-label={`${message.is_me ? "Has" : `${message.name} ha`} enviado una imagen. Opciones`} className="active:opacity-80"><ChatImage id={message.id} ratio={message.ratio} /></DropdownMenuTrigger>
+                        {options(message)}
+                      </DropdownMenu>
+                    ) : message.kind === "routine" && message.routine ? (
+                      <div className="w-60 max-w-full overflow-hidden rounded-[18px] bg-card">
+                        <DropdownMenu>
+                          <DropdownMenuTrigger aria-label={`Rutina «${message.body}», por ${message.routine.author}. Opciones`} className="block w-full text-left active:opacity-80">
+                            <RoutinePhoto url={message.routine.cover_url} days={message.routine.days} className="h-28" />
+                            <span className="block px-3.5 pt-3">
+                              <span className="block type-headline [overflow-wrap:anywhere]">{message.body}</span>
+                              <span className="block type-footnote text-muted-foreground">{chatRoutineLine(message.routine.days)}</span>
+                              <span className="block type-footnote text-muted-foreground">Por {message.routine.author}</span>
+                            </span>
+                          </DropdownMenuTrigger>
+                          {options(message)}
+                        </DropdownMenu>
+                        {message.is_me ? <p className="px-3.5 pb-3 pt-1 type-footnote text-muted-foreground">{message.cheers ? (message.cheers === 1 ? "1 la ha guardado" : `${message.cheers} la han guardado`) : ""}</p>
+                          : <span className="block p-3"><Button type="button" variant={message.cheered ? "secondary" : "default"} className="h-11 w-full" disabled={saving !== null} onClick={() => void saveRoutine(message)}>
+                            {saving === message.id ? <Spinner /> : message.cheered ? <><Check className="h-4 w-4" aria-hidden="true" />{ROUTINE_COPY.saved}</> : ROUTINE_COPY.save}</Button></span>}
+                      </div>
+                    ) : <DropdownMenu>
                       <DropdownMenuTrigger disabled={message.state === "sending"} aria-label={`${message.is_me ? "Tú" : message.name}: ${message.body}. Opciones`}
                         className={cn("whitespace-pre-wrap break-words rounded-[18px] px-3.5 py-2 text-left type-body [overflow-wrap:anywhere] active:opacity-70", message.is_me ? "bg-foreground text-background" : "bg-secondary", message.state === "sending" && "opacity-60")}>{message.body}</DropdownMenuTrigger>
                       {options(message)}
-                    </DropdownMenu>
+                    </DropdownMenu>}
                   </div>
                 </div>
                 {/* Debajo, para que la cara quede a la altura del mensaje. */}
@@ -168,6 +213,7 @@ export default function GroupChat({ group, onReport }: { group: FriendGroup; onR
           </div>
         )}
         <form className="flex items-end gap-2" onSubmit={(event) => { event.preventDefault(); say(text); setText(""); }}>
+          <ChatAttach groupId={group.id} userId={userId} onSent={() => { stuck.current = true; void load(); void refreshGroupChats(); }} />
           <textarea value={text} rows={1} maxLength={500} aria-label={CHAT_COPY.placeholder} placeholder={CHAT_COPY.placeholder} enterKeyHint="send"
             onChange={(event) => { setText(event.target.value); event.target.style.height = "auto"; event.target.style.height = `${Math.min(event.target.scrollHeight, 120)}px`; }}
             ref={(box) => { if (box && !text) box.style.height = ""; }}

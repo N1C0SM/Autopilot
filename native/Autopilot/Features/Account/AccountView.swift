@@ -760,7 +760,7 @@ struct AccountView: View {
                         toggleRow("Medallas visibles para tus amigos", "Las ven al tocar tu nombre.", showcaseBinding(\.medals_public))
                         toggleRow("Rutinas visibles para tus amigos", "Pueden verlas y guardárselas, sin tus kilos.", showcaseBinding(\.routines_public))
                         if showcase?.workouts_public != nil {
-                            toggleRow("Avisar a tus grupos cuando entrenas", "Solo dice qué sesión has hecho. Nunca tus kilos.", showcaseBinding(\.postsWorkouts))
+                            toggleRow("Avisar a tus grupos cuando entrenas", "Dice qué sesión has hecho o que has ganado una medalla. Nunca tus kilos.", showcaseBinding(\.postsWorkouts))
                         }
                     }
                 }

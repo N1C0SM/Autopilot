@@ -67,7 +67,7 @@ export function legalDocs(hasCoach: boolean): Record<LegalSlug, LegalDoc> {
           hasCoach
             ? "Comunicaciones: mensajes intercambiados con tu entrenador a través del chat de la app."
             : "Comunicaciones: los emails que intercambias con nosotros para soporte y avisos del servicio.",
-          "Amigos y grupos: tu nombre de usuario, tus amigos, las solicitudes, los grupos en los que estás (nombre, foto, descripción y quién los administra), los mensajes que escribes en sus chats, las rutinas que compartes y las personas que bloqueas.",
+          "Amigos y grupos: tu nombre de usuario, tus amigos, las solicitudes, los grupos en los que estás (nombre, foto, descripción y quién los administra), los mensajes y las imágenes que envías a sus chats, las rutinas que compartes y las personas que bloqueas.",
           "Mensajes que nos escribes: lo que preguntas al asistente de la app, tus sugerencias y las denuncias que envías.",
           "Datos de pago: gestionados íntegramente por Stripe (en la web) o por Apple (en el iPhone). Nosotros solo conservamos el identificador de cliente y el estado de la suscripción, nunca el número de tarjeta.",
           "Datos técnicos: dirección IP, tipo de dispositivo y navegador, registros de acceso, datos de errores. Se utilizan exclusivamente para seguridad y depuración.",
@@ -94,7 +94,7 @@ export function legalDocs(hasCoach: boolean): Record<LegalSlug, LegalDoc> {
         list: [
           "Datos de cuenta y planes: mientras tu cuenta esté activa y hasta 30 días tras su eliminación, salvo obligaciones legales de conservación.",
           "Fotos de progreso y escáneres: hasta que los elimines tú o elimines tu cuenta.",
-          "Mensajes en los chats de grupo: hasta que los borres tú o quien administra el grupo, el grupo desaparezca o elimines tu cuenta.",
+          "Mensajes e imágenes en los chats de grupo: hasta que los borres tú o quien administra el grupo, el grupo desaparezca o elimines tu cuenta.",
           ...(hasCoach ? ["Mensajes de chat: durante toda la vigencia de la cuenta. Tras la baja se eliminan en un plazo máximo de 30 días."] : []),
           "Facturación: 6 años conforme a la normativa fiscal española.",
           "Datos de pago en Stripe: regidos por la política de retención de Stripe.",
@@ -102,10 +102,10 @@ export function legalDocs(hasCoach: boolean): Record<LegalSlug, LegalDoc> {
       },
       {
         heading: "Qué ven otras personas de ti",
-        paragraphs: ["Solo quien aceptas como amigo o quien está en un grupo en el que has entrado, y nunca tus kilos, tu peso, tus fotos de progreso ni tus escáneres."],
+        paragraphs: ["Solo quien aceptas como amigo o quien está en un grupo en el que has entrado, y nunca tus kilos, tu peso, tus fotos de progreso ni tus escáneres, salvo que tú envíes su imagen a un grupo."],
         list: [
           "Tus amigos y tu grupo: tu nombre de usuario, los días que entrenas y tu nivel por músculo.",
-          "En el chat de un grupo: lo que escribes y, al acabar un entreno, qué sesión has hecho. Lo segundo lo apagas en Ajustes → Privacidad y mis datos.",
+          "En el chat de un grupo: lo que escribes, las imágenes que envías (una foto, un entreno, un escáner o los músculos del grupo), las rutinas que pasas y, solo, qué sesión has hecho y si has ganado una medalla. Esto último lo apagas en Ajustes → Privacidad y mis datos.",
           "Un mensaje denunciado lo lee nuestro equipo para revisarlo. Puedes borrar los tuyos cuando quieras; al eliminar tu cuenta se borran todos.",
           "Tu nombre, tu foto, tus medallas y tus rutinas: solo si los enciendes en Ajustes → Privacidad y mis datos.",
           "Una rutina que compartes por enlace la ve cualquiera que tenga ese enlace, sin tus kilos.",

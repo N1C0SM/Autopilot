@@ -504,7 +504,7 @@ struct ShareRoutineSheet: View {
                 VStack(alignment: .leading, spacing: 16) {
                     VStack(alignment: .leading, spacing: 4) {
                         Text("Compartir «\(name)»").font(.apTitle1).accessibilityAddTraits(.isHeader)
-                        Text("Le aparece en Entreno para guardarla. Tus kilos no se envían.").font(.apSubhead).foregroundStyle(Palette.muted)
+                        Text("La guarda en sus rutinas con un toque. Tus kilos no se envían.").font(.apSubhead).foregroundStyle(Palette.muted)
                     }
                     .fixedSize(horizontal: false, vertical: true)
                     if let link {
@@ -561,7 +561,7 @@ struct ShareRoutineSheet: View {
             AvatarView(name: group.name, url: group.photo_url, size: 40)
             VStack(alignment: .leading, spacing: 2) {
                 Text(group.name).font(.apHeadline).foregroundStyle(Palette.foreground).lineLimit(1)
-                Text("Todo el grupo").font(.apFootnote).foregroundStyle(Palette.muted)
+                Text("Sale en su chat").font(.apFootnote).foregroundStyle(Palette.muted)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             if sent.contains(group.id) {

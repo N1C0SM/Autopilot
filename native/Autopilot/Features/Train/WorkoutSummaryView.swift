@@ -818,7 +818,8 @@ struct WorkoutCardsView: View {
                 if let url { ShareLink(item: url) { Label("Compartir", systemImage: "square.and.arrow.up") } }
                 else { Button {} label: { Label("Compartir", systemImage: "square.and.arrow.up") }.disabled(true) }
             }
-            .buttonStyle(.pill).padding(.horizontal, 20).padding(.bottom, 12)
+            .buttonStyle(.pill).padding(.horizontal, 20)
+            SendToGroupButton { url.flatMap(PlatformImage.saved) }.padding(.horizontal, 20).padding(.top, -8).padding(.bottom, 12)
         }
         .task(id: "\(selection)\(scheme)") {
             guard cards.indices.contains(selection) else { return }
@@ -960,7 +961,9 @@ struct WorkoutShareSheet: View {
             if let current {
                 ShareLink(item: current.url) { Label("Compartir", systemImage: "square.and.arrow.up") }
                     .buttonStyle(.pill)
-                    .padding(.horizontal, 20).padding(.bottom, 12)
+                    .padding(.horizontal, 20)
+                if !current.sticker { SendToGroupButton { PlatformImage.saved(current.url) }.padding(.horizontal, 20) }
+                Color.clear.frame(height: 0)
             }
         }
         .background { if !embedded { Palette.background.ignoresSafeArea() } }
@@ -991,6 +994,8 @@ struct WorkoutShareSheet: View {
 }
 
 extension PlatformImage {
+    /// La imagen de un archivo, entera.
+    static func saved(_ url: URL) -> PlatformImage? { (try? Data(contentsOf: url)).flatMap { PlatformImage(data: $0) } }
     /// Imagen de un archivo como `Image` de SwiftUI (vistas previas de lo que se comparte).
     static func fromFile(_ url: URL) -> Image? {
         #if os(iOS)

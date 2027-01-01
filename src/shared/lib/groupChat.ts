@@ -1,17 +1,26 @@
 import { useEffect, useSyncExternalStore } from "react";
+import { ACHIEVEMENTS } from "@/shared/lib/habit";
+import { fetchLibrary, type LibraryRoutine, saveLibrary } from "@/shared/lib/routineLibrary";
+import { twinRoutine } from "@/shared/lib/routineShares";
+import type { DayPlan } from "@/shared/types/training";
 import { forgetGroups, knownGroups, loadGroups } from "@/shared/lib/friendGroups";
 import { supabase } from "@/shared/integrations/supabase/client";
 
 /** El chat de un grupo (`GroupChat` en la app; `20270101150000_group_chat.sql`): gratis, entre quienes están dentro. */
 const rpc = supabase.rpc.bind(supabase) as unknown as (fn: string, args?: Record<string, unknown>) => PromiseLike<{ data: unknown; error: unknown }>;
 
+export type GroupMessageKind = "text" | "workout" | "image" | "routine" | "medal";
 export interface GroupMessage {
-  id: string; user_id: string; name: string; kind: "text" | "workout"; body: string; at: string; is_me: boolean; cheers: number; cheered: boolean;
+  id: string; user_id: string; name: string; kind: GroupMessageKind; body: string; at: string; is_me: boolean; cheers: number; cheered: boolean;
+  /** Ancho entre alto de una imagen. */
+  ratio?: number | null;
+  /** La rutina que pasa: de quién es y lo justo para dibujarla. */
+  routine?: { author: string; cover_url: string | null; days: DayPlan[] } | null;
   /** Solo en el móvil de quien lo escribe, hasta que llega. */
   state?: "sending" | "failed";
 }
 export interface GroupThread { messages: GroupMessage[]; more: boolean; muted: boolean }
-export interface GroupChatInfo { group_id: string; name: string; photo_url: string | null; unread: number; last_name: string | null; last_kind: "text" | "workout" | null; last_body: string | null; last_at: string | null; muted: boolean }
+export interface GroupChatInfo { group_id: string; name: string; photo_url: string | null; unread: number; last_name: string | null; last_kind: GroupMessageKind | null; last_body: string | null; last_at: string | null; muted: boolean }
 
 export const CHAT_COPY = {
   tab: "Chat", info: "Grupo", placeholder: "Escribe al grupo", empty: "Aún no hay mensajes. Escribe el primero.", older: "Ver anteriores",
@@ -22,12 +31,20 @@ export const CHAT_COPY = {
 /** Para contestar de un toque, sin teclado. */
 export const QUICK_REPLIES = ["¿Quién entrena hoy?", "Voy para el gym", "Bien hecho", "Hoy descanso"] as const;
 
-export const workoutLine = (message: Pick<GroupMessage, "name" | "is_me" | "body">) =>
-  `${message.is_me ? "Has" : `${message.name} ha`} entrenado${message.body ? ` ${message.body}` : ""}`;
+/** Lo que hace alguien y sale solo: su entreno o la medalla que acaba de ganar (con su nombre si enseña las suyas). */
+export const workoutLine = (message: Pick<GroupMessage, "name" | "is_me" | "body"> & { kind?: GroupMessageKind }) => {
+  const who = message.is_me ? "Has" : `${message.name} ha`;
+  if (message.kind !== "medal") return `${who} entrenado${message.body ? ` ${message.body}` : ""}`;
+  const medal = medalOf(message);
+  return medal ? `${who} ganado «${medal.title}»` : `${who} ganado una medalla`;
+};
+export const medalOf = (message: Pick<GroupMessage, "body">) => ACHIEVEMENTS.find((a) => a.id === message.body);
+/** «Mi PPL»: sus sesiones, como en Mis rutinas. */
+export const chatRoutineLine = (days: readonly DayPlan[]) => `${days.length} ${days.length === 1 ? "sesión" : "sesiones"}${days.some((d) => d.day_title) ? ` · ${days.map((d) => d.day_title).filter(Boolean).join(", ")}` : ""}`;
 /** «Ana: nos vemos a las 7», en la fila del grupo; vacío si nadie ha dicho nada. */
 export const lastLine = (chat: GroupChatInfo | undefined) => !chat?.last_kind ? ""
-  : chat.last_kind === "workout" ? workoutLine({ name: chat.last_name ?? "Alguien", is_me: chat.last_name === "Tú", body: chat.last_body ?? "" })
-  : `${chat.last_name}: ${chat.last_body}`;
+  : chat.last_kind === "workout" || chat.last_kind === "medal" ? workoutLine({ kind: chat.last_kind, name: chat.last_name ?? "Alguien", is_me: chat.last_name === "Tú", body: chat.last_body ?? "" })
+  : `${chat.last_name}: ${chat.last_kind === "routine" ? `rutina «${chat.last_body}»` : chat.last_body}`;
 export const unreadLine = (chats: readonly GroupChatInfo[]) => {
   const waiting = chats.filter((c) => c.unread > 0), count = waiting.reduce((sum, c) => sum + c.unread, 0);
   return { count, groups: waiting.map((c) => c.group_id), text: count === 1 ? "1 mensaje nuevo" : `${count} mensajes nuevos` };
@@ -55,6 +72,57 @@ export async function loadThread(group: string, before?: string): Promise<GroupT
 export async function sendMessage(group: string, id: string, body: string): Promise<"sent" | "limit" | "missing" | "error"> {
   const { data, error } = await rpc("send_group_message", { p_group: group, p_id: id, p_body: body });
   return !error && (data === "sent" || data === "limit" || data === "missing") ? data : "error";
+}
+/** Una imagen en el chat (`20270101200000_group_sharing.sql`): la tarjeta de un entreno, de un escáner o de los músculos. Solo la ve el grupo. */
+export const IMAGE_COPY = {
+  button: "Enviar a un grupo", title: "Enviar a un grupo", note: "Sale en su chat y solo la ven quienes están dentro. Puedes borrarla cuando quieras.",
+  send: "Enviar", sent: "Enviada", limit: "Hoy ya has enviado veinte imágenes. Mañana, más.", failed: "No se pudo enviar. Inténtalo de nuevo.",
+} as const;
+/** La reduce a JPEG (lado largo, 1440 px) antes de mandarla. */
+async function chatJpeg(blob: Blob): Promise<{ data: string; ratio: number }> {
+  const bitmap = await createImageBitmap(blob), scale = Math.min(1, 1440 / Math.max(bitmap.width, bitmap.height));
+  const canvas = document.createElement("canvas");
+  canvas.width = Math.round(bitmap.width * scale); canvas.height = Math.round(bitmap.height * scale);
+  canvas.getContext("2d")?.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+  return { data: canvas.toDataURL("image/jpeg", 0.85).split(",")[1] ?? "", ratio: bitmap.width / bitmap.height };
+}
+export async function sendImage(group: string, id: string, blob: Blob): Promise<"sent" | "limit" | "error"> {
+  try {
+    const image = await chatJpeg(blob);
+    const { data, error } = await rpc("send_group_image", { p_group: group, p_id: id, p_image: image.data, p_ratio: image.ratio });
+    return !error && (data === "sent" || data === "limit") ? data : "error";
+  } catch { return "error"; }
+}
+// Cada imagen se pide una vez; si falla, se puede volver a pedir.
+const images = new Map<string, Promise<string | null>>();
+export function loadImage(id: string): Promise<string | null> {
+  const known = images.get(id);
+  if (known) return known;
+  const next = Promise.resolve(rpc("group_image", { p_id: id })).then(({ data, error }) => (!error && typeof data === "string" ? `data:image/jpeg;base64,${data}` : null)).catch(() => null)
+    .then((url) => { if (!url) images.delete(id); return url; });
+  images.set(id, next);
+  return next;
+}
+/** El «+» del chat: lo que se puede mandar sin salir de él. */
+export const ATTACH_COPY = {
+  button: "Enviar algo", photo: "Foto", workout: "Mi último entreno", scan: "Mi último escáner", routine: "Una rutina",
+  noWorkout: "Aún no tienes ningún entreno.", noScan: "Aún no tienes ningún escáner.", noRoutine: "Aún no tienes rutinas.", failed: "No se pudo preparar. Inténtalo de nuevo.",
+} as const;
+/** Una rutina del chat: de un toque queda en Mis rutinas, con sus mismos ejercicios. */
+export const ROUTINE_COPY = { save: "Guardar en mis rutinas", saved: "Guardada", failed: "No se pudo guardar. Inténtalo de nuevo." } as const;
+export const LIBRARY_CHANGED = "autopilot:library";
+export async function saveChatRoutine(userId: string, id: string): Promise<{ name: string; twin: boolean } | null> {
+  const client = supabase as unknown as Parameters<typeof fetchLibrary>[0];
+  const [{ data, error }, library] = await Promise.all([rpc("save_group_routine", { p_id: id }), fetchLibrary(client, userId)]);
+  const found = data as { name: string; days: DayPlan[]; cover_url: string | null } | null;
+  if (error || !found || !library.available) return null;
+  const twin = twinRoutine(library.routines, found.days);
+  if (twin) return { name: twin.name, twin: true };
+  const key = crypto.randomUUID();
+  const routine: LibraryRoutine = { id: key, name: found.name, sessions: found.days.map((day) => ({ ...day, routine_id: key, routine_name: found.name, custom: true, ...(found.cover_url ? { cover_url: found.cover_url } : {}) })) };
+  if (!(await saveLibrary(client, userId, [...library.routines, routine]))) return null;
+  window.dispatchEvent(new Event(LIBRARY_CHANGED));
+  return { name: found.name, twin: false };
 }
 const yes = async (fn: string, args: Record<string, unknown>) => { const { data, error } = await rpc(fn, args); return !error && data === true; };
 export const deleteMessage = (id: string) => yes("delete_group_message", { p_id: id });
