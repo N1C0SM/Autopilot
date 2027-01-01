@@ -120,7 +120,7 @@ struct PlusWelcome: View {
     /// Lo que incluye de verdad (los mismos textos en la web).
     static let perks: [(symbol: String, title: String, detail: String)] = [
         ("fork.knife", "Nutrición", "Tus comidas de cada día, solo con lo que te gusta"),
-        ("figure.stand", "Escáner completo", "Tu físico a fondo y un plan listo para aplicar"),
+        ("figure.stand", "Escáner completo y sin límite", "Tu físico a fondo y un plan listo para aplicar"),
         ("arrow.up.right", "Progresión de cargas", "Cuánto peso subir, según tus registros"),
         ("person.2.fill", "Ranking con amigos", "Quién entrena más y quién gana en cada músculo"),
     ]

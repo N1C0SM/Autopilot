@@ -470,6 +470,8 @@ struct MainShell: View {
                 }
                 .navigationDestination(isPresented: Binding(get: { friendsFrom == section }, set: { if !$0, friendsFrom == section { friendsFrom = nil } })) { FriendsPage() }
         }
+        // Otra cuenta, otra pila: una página abierta encima se quedaba con los datos de la anterior.
+        .id(session.userIdString ?? "")
         .safeAreaInset(edge: .bottom, spacing: 0) {
             VStack(spacing: 0) {
                 // Entreno a medias: una tarjeta sobre la barra, en todas las pestañas.
@@ -558,6 +560,8 @@ struct MainShell: View {
             openPendingAdminPage()
         }
         // El plan se confirma al entrar y al volver a la app: al activar Plus, la pestaña sale sola.
+        // Al cambiar de cuenta se empieza en Hoy, sin páginas abiertas.
+        .onChange(of: session.userIdString) { old, _ in if old != nil { pushedSections = [:]; adminPages = [:]; friendsFrom = nil; selection = .home } }
         .task(id: session.userIdString) { await nutrition.refresh(session.userId) }
         // Lo que se dice en tus grupos, al día con la app abierta.
         .task(id: session.userIdString) {

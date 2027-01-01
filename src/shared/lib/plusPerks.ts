@@ -25,7 +25,7 @@ export const plusPerks = ({ kcal, last, score, friends }: PlusFacts = {}): PlusP
   const against = rivals(friends);
   return [
     { id: "meals", title: "Nutrición", detail: kcal ? `Tus ${groupedInt(kcal)} kcal, en comidas con lo que te gusta` : "Tus comidas de cada día, solo con lo que te gusta" },
-    { id: "scan", title: "Escáner completo", detail: score ? `Tu ${formatDecimal(score)}, músculo a músculo, y qué hacer para subirlo` : "Tu físico a fondo y un plan listo para aplicar" },
+    { id: "scan", title: "Escáner completo y sin límite", detail: score ? `Tu ${formatDecimal(score)}, músculo a músculo, y qué hacer para subirlo` : "Tu físico a fondo y un plan listo para aplicar" },
     { id: "load", title: "Progresión de cargas", detail: last ? `Última vez, ${last.name}: ${last.weight} kg × ${last.reps}. Te digo cuánto toca hoy` : "Cuánto peso subir, según tus registros" },
     { id: "rank", title: "Ranking con amigos", detail: against ? `${against}: quién entrena más y quién gana en cada músculo` : "Quién entrena más y quién gana en cada músculo" },
   ];
