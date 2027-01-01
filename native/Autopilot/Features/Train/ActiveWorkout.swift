@@ -88,7 +88,7 @@ final class ActiveWorkout: ObservableObject {
 
     /// Lo mismo con lo último del servidor, al abrir un entreno continuado.
     func refreshPrevious() async {
-        guard !isTour, previousRpe == nil, let id = UUID(uuidString: userId) else { return }
+        guard !isTour, previousRpe == nil, let id = UUID(uuidString: draft.userId) else { return }
         let names = exercises.map(\.name)
         async let sets = TrainingRepo.previousSets(userId: id, exercises: names)
         async let rpe = TrainingRepo.previousRpe(userId: id, exercises: names)
