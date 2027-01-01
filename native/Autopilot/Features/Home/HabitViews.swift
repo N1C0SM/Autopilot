@@ -2056,12 +2056,12 @@ private struct GroupChatView: View {
 
     var body: some View {
         ScrollViewReader { proxy in
-            ScrollView {
-                if let messages, !messages.isEmpty { thread(messages) }
+            // Vacío, sin lista: sobre un `ScrollView` sin contenido el texto no llegaba a pintarse.
+            Group {
+                if let messages, !messages.isEmpty, !gone {
+                    ScrollView { thread(messages) }.defaultScrollAnchor(.bottom).scrollDismissesKeyboard(.interactively)
+                } else { blank.frame(maxWidth: .infinity, maxHeight: .infinity) }
             }
-            .defaultScrollAnchor(.bottom)
-            .scrollDismissesKeyboard(.interactively)
-            .overlay { if messages?.isEmpty != false { blank } }
             .onChange(of: bottom) { withAnimation(A11y.reduceMotion ? nil : .smooth(duration: 0.3)) { proxy.scrollTo("end", anchor: .bottom) } }
             .onChange(of: writing) { if writing { bottom += 1 } }
         }
