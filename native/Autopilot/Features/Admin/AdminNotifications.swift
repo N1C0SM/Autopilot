@@ -125,6 +125,7 @@ struct AdminNotificationsView: View {
     @EnvironmentObject private var session: SessionModel
     @ObservedObject private var center = AdminNoticeCenter.shared
     var onNavigate: (AppSection) -> Void = { _ in }
+    @State private var testing = false
 
     var body: some View {
         ScrollView {
@@ -149,15 +150,93 @@ struct AdminNotificationsView: View {
                 } else {
                     AdminLoadingView()
                 }
+                #if os(iOS)
+                AdminList {
+                    AdminRow(title: "Probar las notificaciones", detail: "Todas las que manda la app, en este iPhone", chevron: true, strong: false, separator: false, action: { testing = true }) { EmptyView() }
+                }
+                #endif
             }
             .padding(.horizontal, 16).padding(.top, 8).padding(.bottom, 28)
             .frame(maxWidth: 680).frame(maxWidth: .infinity)
         }
         .screenBackground()
+        #if os(iOS)
+        .sheet(isPresented: $testing) { NoticeTester() }
+        #endif
         .refreshable { await center.load(session.userId) }
         .task { await center.load(session.userId) }
     }
 }
+
+#if os(iOS)
+/// «Probar las notificaciones», en Ajustes → Administración y en Admin → Avisos: todas; al tocar una llega la de verdad a este iPhone.
+struct NoticeTester: View {
+    @EnvironmentObject private var session: SessionModel
+    @Environment(\.dismiss) private var dismiss
+    @State private var groups: [(group: String, items: [HabitReminders.Sample])] = []
+    /// Las enviadas que aún no han llegado.
+    @State private var sent: Set<String> = []
+    @State private var blocked = false
+
+    var body: some View {
+        NavigationStack {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 24) {
+                    Text(blocked ? "El iPhone no deja salir las notificaciones de Autopilot. Actívalas en los Ajustes del iPhone." : "Toca una y llega en 5 segundos. Bloquea el iPhone para verla ahí. No se avisa a nadie más.")
+                        .font(.apSubhead).foregroundStyle(Palette.muted).padding(.horizontal, 4)
+                    ForEach(groups, id: \.group) { group in
+                        VStack(alignment: .leading, spacing: 8) {
+                            Text(group.group).font(.apSubhead.weight(.semibold)).foregroundStyle(Palette.muted).padding(.horizontal, 16).accessibilityAddTraits(.isHeader)
+                            VStack(spacing: 0) {
+                                ForEach(group.items) { item in
+                                    if item.id != group.items.first?.id { Rectangle().fill(Palette.separator).frame(height: 0.5) }
+                                    row(item)
+                                }
+                            }
+                            .padding(.horizontal, 16).surface(Radius.card)
+                        }
+                    }
+                }
+                .padding(.horizontal, 20).padding(.top, 8).padding(.bottom, 28)
+            }
+            .background(Palette.background.ignoresSafeArea())
+            .navigationTitle("Probar las notificaciones")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Cerrar") { dismiss() } } }
+            .task { groups = await HabitReminders.samples(userId: session.userId) }
+        }
+    }
+
+    private func row(_ item: HabitReminders.Sample) -> some View {
+        Button { send(item) } label: {
+            HStack(spacing: 12) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(item.name).font(.apBody).foregroundStyle(Palette.foreground)
+                    Text("\(item.title). \(item.body)").font(.apFootnote).foregroundStyle(Palette.muted).lineLimit(2)
+                }
+                .multilineTextAlignment(.leading)
+                Spacer(minLength: 0)
+                Text(sent.contains(item.id) ? "Enviada" : "Probar").font(.apSubhead.weight(.semibold)).foregroundStyle(sent.contains(item.id) ? Palette.brandGold : Palette.foreground)
+                    .contentTransition(.opacity)
+            }
+            .padding(.vertical, 10).frame(minHeight: 60).contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("Probar: \(item.name)")
+    }
+
+    private func send(_ item: HabitReminders.Sample) {
+        Haptics.tap()
+        withAnimation(.smooth(duration: 0.2)) { _ = sent.insert(item.id) }
+        Task {
+            let out = await HabitReminders.sendTest(item)
+            blocked = !out
+            if out { try? await Task.sleep(for: .seconds(5)) } else { Haptics.error() }
+            withAnimation(.smooth(duration: 0.2)) { _ = sent.remove(item.id) }
+        }
+    }
+}
+#endif
 
 /// Admin → Sugerencias (`AdminFeedback.tsx` en la web): lo que pide la gente y por qué cancela. Al abrirla, lo nuevo queda leído.
 struct AdminFeedbackView: View {

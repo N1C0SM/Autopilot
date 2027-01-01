@@ -600,24 +600,22 @@ struct AccountView: View {
             group("Administración") {
                 hubRow("slider.horizontal.3", "Administrar la app", trailing: { EmptyView() }) { session.setTraining(false) }
                 #if os(iOS)
-                hubRow("bell.badge", "Enviar una notificación de prueba", trailing: { EmptyView() }) {
-                    Task {
-                        let sent = await HabitReminders.sendTest(userId: session.userId)
-                        noticesBlocked = !sent
-                        show(sent ? "Enviada: bloquea el iPhone, llega en 5 segundos" : "El iPhone no deja salir las notificaciones de Autopilot")
-                    }
-                }
+                hubRow("bell.badge", "Probar las notificaciones", trailing: { EmptyView() }) { testingNotices = true }
                 #endif
                 hubRow("medal", "Probar las medallas", trailing: { EmptyView() }) { testingMedals = true }
                 hubRow("photo.on.rectangle", "Ver cómo funciona la app", trailing: { EmptyView() }) { AppTourState.shared.show() }
             }
             .sheet(isPresented: $testingMedals) { MedalTester() }
+            #if os(iOS)
+            .sheet(isPresented: $testingNotices) { NoticeTester() }
+            #endif
         }
     }
     @State private var noticesBlocked = false
     /// Los avisos tocados en esta pantalla; los demás se leen de lo guardado.
     @State private var topicsOff: [NoticeTopic: Bool] = [:]
     @State private var testingMedals = false
+    @State private var testingNotices = false
 
     #if os(iOS)
     /// Uno de los avisos: cambia al tocar y se rehace lo programado.
