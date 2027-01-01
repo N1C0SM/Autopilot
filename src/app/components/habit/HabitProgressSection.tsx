@@ -82,8 +82,8 @@ export function HabitProgressSection({ userId, history, mark, marks }: { /** Tu 
                   <span className="block min-w-0 flex-1">
                     <span className="block truncate type-title2">{RANK_NAMES[level]}</span>
                     <span className="mt-2 block"><RankBadge level={level} size={96} /></span>
-                    <span className="mt-4 block type-footnote text-muted-foreground">Lo más fuerte</span>
-                    <span className="block truncate type-subhead font-semibold">{ranked[0][0]}</span>
+                    <span className="mt-4 block type-footnote text-muted-foreground">{ranked.length > 1 && worst[1] === ranked[0][1] ? "Lo que más entrenas" : "Lo más fuerte"}</span>
+                    <span className="block truncate type-subhead font-semibold">{ranked.length > 1 && worst[1] === ranked[0][1] ? loads[0].id : ranked[0][0]}</span>
                     {worst[1] < ranked[0][1] && <><span className="mt-2 block type-footnote text-muted-foreground">Por mejorar</span><span className="block truncate type-subhead font-semibold">{worst[0]}</span></>}
                   </span>
                 </>
@@ -105,7 +105,7 @@ export function HabitProgressSection({ userId, history, mark, marks }: { /** Tu 
         <Widget title="Logros" onClick={() => setPanel("achievements")}>
           {medal && <MedalArt item={medal} progress={won.includes(medal) ? 1 : Math.min(1, achievementValue(medal, stats) / medal.target)} className="mx-auto mb-3 h-[96px] w-[96px]" />}
           <span className="block type-headline tabular-nums">{unlocked.length + won.length} <span className="font-normal text-muted-foreground">de {ACHIEVEMENTS.length + won.length}</span></span>
-          <span className="mt-0.5 line-clamp-1 block type-footnote text-muted-foreground">{nextGoal ? `Siguiente: ${nextGoal.title.toLowerCase()}` : "Todos conseguidos"}</span>
+          <span className="mt-0.5 line-clamp-2 block type-footnote text-muted-foreground">{nextGoal ? `Siguiente: ${nextGoal.title.toLowerCase()}` : "Todos conseguidos"}</span>
         </Widget>
       </div>
       <ResponsiveSheet open={panel !== null} onOpenChange={(open) => { if (!open) setPanel(null); }} title={shown ? TITLES[shown] : ""}>

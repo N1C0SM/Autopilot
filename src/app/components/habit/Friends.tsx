@@ -84,7 +84,7 @@ function AddFriendField({ onAdded }: { onAdded: () => void }) {
     <form onSubmit={(event) => { event.preventDefault(); void add(); }}>
       <label htmlFor="friend-username" className="sr-only">Nombre de usuario de tu amigo</label>
       <span className="flex gap-2">
-        <input id="friend-username" value={input} onChange={(event) => { setInput(event.target.value); setNote(null); }} placeholder="@ su nombre de usuario"
+        <input id="friend-username" value={input} onChange={(event) => { setInput(event.target.value); setNote(null); }} placeholder="@usuario"
           autoCapitalize="none" autoComplete="off" autoCorrect="off" spellCheck={false} className="h-12 min-w-0 flex-1 rounded-[14px] bg-secondary px-4 type-body placeholder:text-muted-foreground" />
         <Button type="submit" className="h-12 px-5" disabled={busy || !ready}>Añadir</Button>
       </span>

@@ -2,7 +2,7 @@ import SwiftUI
 import PhotosUI
 import Supabase
 
-/// Físicos, calcado de `GoalPhysiquesEditor.tsx`: físicos de referencia del AI Scan con foto,
+/// Físicos, calcado de `GoalPhysiquesEditor.tsx`: físicos de referencia del escáner con foto,
 /// nombre y visibilidad. Las fotos van al bucket público `site-assets/goal-physiques/`.
 struct AdminPhysiquesView: View {
     struct Physique: Codable, Identifiable, Hashable { let id: String; var name: String; var image_url: String; var sort_order: Int; var visible: Bool }
@@ -24,7 +24,7 @@ struct AdminPhysiquesView: View {
                 .padding(20)
             } else {
                 VStack(alignment: .leading, spacing: 24) {
-                    AdminPaneHeader("Físicos de referencia que verán los usuarios en el AI Scan. Pueden elegir uno como objetivo en vez de subir su propia foto.") {
+                    AdminPaneHeader("Físicos de referencia que verán los usuarios en el escáner. Pueden elegir uno como objetivo en vez de subir su propia foto.") {
                         Button("Añadir físico") { Task { await add() } }
                             .buttonStyle(.pill).frame(maxWidth: 260)
                     }
@@ -36,7 +36,7 @@ struct AdminPhysiquesView: View {
                             ForEach(Array(items.enumerated()), id: \.element.id) { i, it in
                                 Button { editing = it } label: {
                                     AdminListRow(it.name.trimmingCharacters(in: .whitespaces).isEmpty ? "Sin nombre" : it.name,
-                                                 detail: it.visible ? "Visible en el AI Scan" : "Oculto para los usuarios") {
+                                                 detail: it.visible ? "Visible en el escáner" : "Oculto para los usuarios") {
                                         PhysiqueImage(url: it.image_url)
                                             .frame(width: 56, height: 56)
                                             .clipShape(RoundedRectangle(cornerRadius: Radius.chip, style: .continuous))
@@ -146,7 +146,7 @@ struct PhysiqueEditor: View {
                 }
                 Section("Nombre") { TextField("Físico de referencia", text: $item.name) }
                 Section { Toggle("Visible", isOn: $item.visible).tint(Palette.brandGold) } footer: {
-                    Text("Si lo ocultas, los usuarios no lo verán en el AI Scan.")
+                    Text("Si lo ocultas, los usuarios no lo verán en el escáner.")
                 }
                 Section {
                     Button("Eliminar físico", role: .destructive) { confirmDelete = true }

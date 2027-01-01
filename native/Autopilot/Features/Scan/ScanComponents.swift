@@ -110,7 +110,7 @@ struct ScanAnalyzingView: View {
                 LinearGradient(stops: [.init(color: .clear, location: 0.35), .init(color: Palette.background.opacity(0.85), location: 0.75),
                                        .init(color: Palette.background, location: 1)], startPoint: .top, endPoint: .bottom)
                 VStack(alignment: .leading, spacing: 4) {
-                    Text("Scan").font(.apFootnote.weight(.semibold)).foregroundStyle(Palette.muted)
+                    Text("Escáner").font(.apFootnote.weight(.semibold)).foregroundStyle(Palette.muted)
                     Text(comparing ? "Comparando con \(objectiveName ?? "tu objetivo")" : "Analizando tu físico")
                         .font(.heading(32, relativeTo: .title)).lineLimit(2).minimumScaleFactor(0.7)
                         .accessibilityAddTraits(.isHeader)

@@ -31,21 +31,20 @@ export const estimateMinutes = (plan: DayPlan): number | null => {
 export const sessionName = (title: string) => title.split(" · ")[0];
 
 /**
- * Músculos de la sesión, sin repetirlos: lo que el título lleva tras el «·» o, sin foco, los de sus
- * ejercicios (hasta tres). `metaMuscle` lee el músculo de la biblioteca cuando el plan no lo guarda.
+ * Músculos de la sesión, sin repetirlos: los de sus ejercicios (hasta tres); si no se saben, lo que dice su
+ * foco. El foco guardado se queda viejo al cambiar ejercicios. `metaMuscle` lee el músculo de la biblioteca cuando el plan no lo guarda.
  */
 export const sessionMuscles = (
   plan: DayPlan,
   metaMuscle?: (exercise: { exercise_id: string; name: string }) => string | null | undefined,
 ) => {
   if (plan.type !== "gimnasio") return "";
-  const parts = formatTrainingTitle(plan.routine_name, plan.muscle_focus).split(" · ");
-  if (parts.length > 1) return parts.slice(1).join(" · ");
-  if (plan.muscle_focus?.trim()) return "";
   const groups = [...new Set((plan.exercises ?? [])
     .map((exercise) => (exercise.muscle_group || metaMuscle?.(exercise) || "").trim())
     .filter(Boolean))].slice(0, 3);
-  return groups.length ? formatTrainingTitle(null, groups.join(", ")) : "";
+  if (groups.length) return formatTrainingTitle(null, groups.join(", "));
+  const parts = formatTrainingTitle(plan.routine_name, plan.muscle_focus).split(" · ");
+  return parts.length > 1 ? parts.slice(1).join(" · ") : "";
 };
 
 /**

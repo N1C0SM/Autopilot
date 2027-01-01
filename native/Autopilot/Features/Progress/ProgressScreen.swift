@@ -417,7 +417,7 @@ struct ProgressScreen: View {
         var detail = ExerciseProgressSection.sessions(entries.count)
         if gain > 0 { detail += " · +\(Progression.kgText(gain)) kg" }
         return HStack(spacing: 12) {
-            ProgressRecordThumb(url: image, size: 52)
+            ProgressRecordThumb(name: name, url: image, size: 52)
             VStack(alignment: .leading, spacing: 2) {
                 Text(name).font(.apHeadline).lineLimit(2).multilineTextAlignment(.leading)
                 if !entries.isEmpty { Text(detail).font(.apFootnote.monospacedDigit()).foregroundStyle(Palette.muted) }
@@ -679,7 +679,7 @@ struct ProgressPhotoViewer: View {
     private func scanDetail(_ info: PhotoScanInfo) -> some View {
         VStack(alignment: .leading, spacing: 16) {
             // Etiqueta en minúsculas y sin espaciado (nunca un antetítulo en mayúsculas), como la web.
-            Text("Scan").sectionKicker()
+            Text("Escáner").sectionKicker()
             if info.physique != nil || info.potential != nil || info.bodyFat != nil {
                 HStack(alignment: .top, spacing: 24) {
                     if let v = info.physique { figure(NumberText.decimal(v), unit: "/10", label: "Físico") }

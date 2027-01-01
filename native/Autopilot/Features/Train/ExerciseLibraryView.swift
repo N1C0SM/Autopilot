@@ -20,6 +20,11 @@ enum ExerciseLibraryCatalog {
         "Isquiotibiales": ["Isquiotibiales"], "Glúteos": ["Glúteos"], "Abductores": ["Glúteos"], "Gemelos": ["Gemelos"],
         "Cuerpo completo": ["Cuerpo completo"], "Cardio": ["Cuerpo completo"],
     ]
+    /// Sin músculos enlazados, el que dice su ficha cuando es más concreto que el grupo del filtro («Aductores», no «Cuádriceps»).
+    static func legacyPrimary(_ muscleGroup: String?) -> [String] {
+        guard let m = muscleGroup?.nilIfEmpty, legacyGroups[m]?.contains(m) != true, !["Piernas", "Core", "Abdominales", "Cardio"].contains(m) else { return [] }
+        return [m]
+    }
     static let legacyModalities: [String: [String]] = [
         "Gimnasio": ["Gimnasio"], "Calistenia": ["Calistenia"], "Mixto": ["Entrenamiento híbrido"],
     ]
@@ -238,7 +243,7 @@ final class ExerciseLibraryModel: ObservableObject {
             return LibraryExercise(
                 id: id, name: name, altNames: alt_names ?? [],
                 groups: linkedGroups.isEmpty ? ExerciseLibraryCatalog.legacyGroups[muscle_group ?? ""] ?? [] : linkedGroups,
-                primaryMuscles: uniq(primary.map { $0.muscles?.name }),
+                primaryMuscles: primary.isEmpty ? ExerciseLibraryCatalog.legacyPrimary(muscle_group) : uniq(primary.map { $0.muscles?.name }),
                 secondaryMuscles: uniq(links.filter { $0.role != "primary" }.map { $0.muscles?.name }),
                 equipment: uniq((exercise_equipment ?? []).sorted { ($0.equipment?.sort ?? 0) < ($1.equipment?.sort ?? 0) }.map { $0.equipment?.name }),
                 modalities: modalities.isEmpty ? ExerciseLibraryCatalog.legacyModalities[exercise_type ?? ""] ?? [] : modalities,

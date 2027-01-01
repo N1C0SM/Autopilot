@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { supabase } from "@/shared/integrations/supabase/client";
-import { legacyGroups, legacyModalities, type LibraryExercise } from "@/shared/lib/exerciseLibrary";
+import { legacyGroups, legacyModalities, legacyPrimary, type LibraryExercise } from "@/shared/lib/exerciseLibrary";
 
 type MuscleLink = { role: string; muscles: { name: string; filter_group: string | null; sort: number } | null };
 type Row = {
@@ -51,7 +51,7 @@ export const toLibraryExercise = (r: Row): LibraryExercise => {
     name: r.name,
     altNames: r.alt_names ?? [],
     groups: linkedGroups.length ? linkedGroups : legacyGroups(r.muscle_group),
-    primaryMuscles: uniq(primary.map((m) => m.muscles?.name)),
+    primaryMuscles: primary.length ? uniq(primary.map((m) => m.muscles?.name)) : legacyPrimary(r.muscle_group),
     secondaryMuscles: uniq(links.filter((m) => m.role !== "primary").map((m) => m.muscles?.name)),
     equipment: uniq([...(r.exercise_equipment ?? [])]
       .sort((a, b) => (a.equipment?.sort ?? 0) - (b.equipment?.sort ?? 0))

@@ -54,7 +54,12 @@ private let RULES: [MuscleRule] = {
         )
     }
     return [
-        r("press.*(banca|inclinad|declinad|pecho)|bench|flexion|push.?up|fondos.*pecho|aperturas",
+        r("serratus|serrato", p: ["Serrato"], s: []),
+        r("abductor", p: ["Abductores"], s: ["Glúteos"]),
+        r("aductor", p: ["Aductores"], s: []),
+        r("pull.?over", p: ["Espalda"], s: ["Pecho", "Tríceps"]),
+        r("hiperextension|lumbar|superman", p: ["Lumbares"], s: ["Glúteos", "Isquiotibiales"]),
+        r("press.*(banca|inclinad|declinad|pecho|horizontal|plano)|bench|flexion(?!.*piern)|push.?up|fondos.*pecho|aperturas|peck.?deck|contractora|cruce",
           p: ["Pecho"], s: ["Tríceps", "Hombros"]),
         r("fondos|dips", p: ["Tríceps"], s: ["Pecho", "Hombros"]),
         r("press.*(militar|hombro|arnold)|overhead|pike|handstand|pino",
@@ -64,7 +69,7 @@ private let RULES: [MuscleRule] = {
         r("remo|row", p: ["Espalda"], s: ["Romboides", "Bíceps", "Trapecios"]),
         r("peso muerto rumano|rumano|rdl|buenos dias|good morning|curl femoral|leg curl|nordic",
           p: ["Isquiotibiales"], s: ["Glúteos", "Lumbares"]),
-        r("peso muerto|deadlift", p: ["Isquiotibiales"], s: ["Glúteos", "Lumbares", "Espalda", "Trapecios"]),
+        r("peso muerto|deadlift", p: ["Isquiotibiales"], s: ["Glúteos", "Lumbares", "Espalda", "Trapecios", "Antebrazos"]),
         r("hip.?thrust|puente.*glut|patada.*glut", p: ["Glúteos"], s: ["Isquiotibiales"]),
         r("sentadilla|squat|prensa|zancada|lunge|bulgara|step.?up|pistol",
           p: ["Piernas"], s: ["Glúteos", "Aductores", "Core"]),
@@ -79,7 +84,8 @@ private let RULES: [MuscleRule] = {
 }()
 
 func musclesForExercise(name: String, muscleGroup: String?) -> (primary: [String], synergists: [String]) {
-    let n = name.lowercased()
+    // Sin tildes, como la web: «Elevación», «Pájaros» o «Extensión» no encontraban su músculo.
+    let n = name.lowercased().folding(options: .diacriticInsensitive, locale: nil)
     let fromGroup = normalizeMuscle(muscleGroup ?? "")
     var primary = fromGroup
     var synergists: [String] = []

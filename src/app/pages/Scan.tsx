@@ -1127,7 +1127,7 @@ const Scan = ({ inline = false, onOpenPlan, onStartWorkout, onPlanChanged }: { i
   const scanBody = (
     <>
       <Helmet>
-        <title>{routeUserId ? "Mi progreso · AI Scan" : "Análisis corporal gratis con IA · Autopilot"}</title>
+        <title>{routeUserId ? "Mi progreso · Escáner" : "Análisis corporal gratis con IA · Autopilot"}</title>
         <meta name="description" content="Sube una foto y recibe un análisis estimado por IA de tu físico, con lo que más te limita y por dónde empezar. Gratis y sin tarjeta." />
         {routeUserId ? (
           <meta name="robots" content="noindex,nofollow" />

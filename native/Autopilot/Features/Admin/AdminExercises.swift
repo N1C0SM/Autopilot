@@ -290,7 +290,7 @@ struct AdminExercisesView: View {
     private var unanimated: [Exercise] { exercises.filter { TransparentMedia.hasClip($0.video_url) && !TransparentMedia.isAnimation($0.image_url) } }
 
     /// Ya sin fondo (PNG o APNG): «Repasar fondos» las vuelve a limpiar con la pasada nueva.
-    private var transparentOnes: [Exercise] { exercises.filter { TransparentMedia.isTransparent($0.image_url) } }
+    private var transparentOnes: [Exercise] { exercises.filter { TransparentMedia.isTransparent($0.image_url) && !TransparentMedia.isOwnFigure($0.image_url) } }
 
     private func startRedo() {
         let queue = transparentOnes
@@ -1160,7 +1160,9 @@ enum TransparentMedia {
         return result as Data
     }
 
-    static func isTransparent(_ url: String?) -> Bool { (url ?? "").range(of: #"\.(png|apng)(\?|$)"#, options: [.regularExpression, .caseInsensitive]) != nil }
+    /// Nuestras figuras (`/figuras/`) ya vienen sin fondo: no se vuelven a recortar.
+    static func isOwnFigure(_ url: String?) -> Bool { (url ?? "").contains("/figuras/") }
+    static func isTransparent(_ url: String?) -> Bool { isOwnFigure(url) || (url ?? "").range(of: #"\.(png|apng)(\?|$)"#, options: [.regularExpression, .caseInsensitive]) != nil }
     static func isAnimation(_ url: String?) -> Bool { (url ?? "").range(of: #"\.apng(\?|$)"#, options: [.regularExpression, .caseInsensitive]) != nil }
     /// GIF o APNG: lo que se mueve en la app (lo que el admin llama «vídeo»).
     static func isMotion(_ url: String?) -> Bool { (url ?? "").range(of: #"\.(gif|apng)(\?|$)"#, options: [.regularExpression, .caseInsensitive]) != nil }
@@ -1368,7 +1370,7 @@ struct AdminRoutinesView: View {
         return HStack(spacing: 14) {
             Button { Haptics.tap(); open(template) } label: {
                 HStack(spacing: 14) {
-                    TemplateCover(url: template.cover_url, exercises: template.exerciseNames).frame(width: 52, height: 52)
+                    if template.cover_url?.nilIfEmpty != nil { TemplateCover(url: template.cover_url).frame(width: 56, height: 56).clipShape(RoundedRectangle(cornerRadius: 11, style: .continuous)) } else { HueTile(exercises: template.exerciseNames) }
                     VStack(alignment: .leading, spacing: 2) {
                         Text(template.name).font(.apHeadline).foregroundStyle(Palette.foreground).lineLimit(2)
                         Text("\(DayPlan.countLabel(template.days.count, "sesión", "sesiones")) · \(DayPlan.countLabel(count, "ejercicio", "ejercicios"))")

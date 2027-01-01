@@ -198,6 +198,11 @@ const HomeOverview = ({
   const [announce, setAnnounce] = useState("");
   const trained = new Set(trainedDates);
 
+  // Al terminar se vuelve a hoy, aunque el entreno se abriera desde la portada de otro día.
+  useEffect(() => {
+    if (completedToday) setSelectedKey(localDate(new Date()));
+  }, [completedToday]);
+
   // La sesión de hoy es la siguiente de la rutina que falta esta semana, sea el día que sea
   // (nunca «descanso» solo por el día de la semana). Los demás días, la sesión del plan para ese día.
   const sessions = routineSessions(dayPlans);

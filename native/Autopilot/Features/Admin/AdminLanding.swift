@@ -11,12 +11,12 @@ struct AdminLandingView: View {
 
     private static let aiKeys = [
         ("OPENAI_API_KEY", "OpenAI (ChatGPT)", "Imágenes, blog, libros y el resto de la IA con tu cuenta de OpenAI. Los vídeos usan siempre la IA de Autopilot.", "sk-..."),
-        ("ANTHROPIC_API_KEY", "Claude (Anthropic)", "Texto y Scan: si Autopilot AI se queda sin créditos, el análisis de fotos sigue con Claude.", "sk-ant-..."),
+        ("ANTHROPIC_API_KEY", "Claude (Anthropic)", "Texto y escáner: si Autopilot AI se queda sin créditos, el análisis de fotos sigue con Claude.", "sk-ant-..."),
         ("ANTHROPIC_WORKSPACE_ID", "Claude · ID del espacio de trabajo", "Solo si tu clave de Claude no pertenece a un espacio de trabajo: el ID (wrkspc_…) de console.anthropic.com → Workspaces.", "wrkspc_..."),
-        ("GEMINI_API_KEY", "Google Gemini (gratis)", "Respaldo gratuito del Scan y del texto: clave gratis en aistudio.google.com. Se usa cuando las demás fallan.", "AIza..."),
+        ("GEMINI_API_KEY", "Google Gemini (gratis)", "Respaldo gratuito del escáner y del texto: clave gratis en aistudio.google.com. Se usa cuando las demás fallan.", "AIza..."),
         ("DEEPSEEK_API_KEY", "DeepSeek", "Solo texto (planes, blog, chat, clasificación), mucho más barato. No genera imágenes ni vídeos: para eso sigue haciendo falta OpenAI.", "sk-..."),
     ]
-    private static let providers = [("openai", "OpenAI", "Texto e imágenes"), ("anthropic", "Claude", "Solo texto"), ("deepseek", "DeepSeek", "Solo texto, muy barato"), ("lovable", "Autopilot AI", "Incluida, sin clave")]
+    private static let providers = [("openai", "OpenAI", "Texto e imágenes"), ("anthropic", "Claude", "Solo texto"), ("deepseek", "DeepSeek", "Texto, muy barato"), ("lovable", "Autopilot AI", "Incluida, sin clave")]
     private static let engines = [("auto", "Automático", "Sigue el orden del motor de texto (se salta las que no hacen imágenes)."), ("openai", "OpenAI", "Siempre tu cuenta de OpenAI; si falla, Autopilot AI de respaldo."), ("lovable", "Autopilot AI", "Siempre los créditos de Autopilot AI.")]
 
     @State private var settings: Row = [:]
@@ -221,10 +221,11 @@ struct AdminLandingView: View {
                             Text(on ? "\(i + 1)" : "–").font(.apSubhead.monospacedDigit()).foregroundStyle(Palette.muted).frame(width: 18)
                                 .accessibilityHidden(true)
                             VStack(alignment: .leading, spacing: 1) {
-                                Text(p.1).font(.apBody).foregroundStyle(on ? Palette.foreground : Palette.muted)
-                                Text(p.2).font(.apFootnote).foregroundStyle(Palette.muted).lineLimit(2)
+                                Text(p.1).font(.apBody).foregroundStyle(on ? Palette.foreground : Palette.muted).lineLimit(1).minimumScaleFactor(0.8)
+                                Text(p.2).font(.apFootnote).foregroundStyle(Palette.muted).lineLimit(1).minimumScaleFactor(0.8)
                             }
-                            Spacer(minLength: 8)
+                            .layoutPriority(1)
+                            Spacer(minLength: 4)
                             AdminIconButton(symbol: "arrow.up", label: "Subir \(p.1)") { move(pid, -1) }
                                 .disabled(i == 0)
                             AdminIconButton(symbol: "arrow.down", label: "Bajar \(p.1)") { move(pid, 1) }

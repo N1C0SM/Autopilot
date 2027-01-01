@@ -960,7 +960,7 @@ const ExerciseLibrary = () => {
   /** Cola en serie que nunca se detiene por un error: lo registra y sigue. */
   /** Fotos que aún tienen fondo (todo lo que no es PNG/APNG). */
   const opaqueImages = useMemo(
-    () => exercises.filter((e) => e.image_url && !/\.(png|apng)(\?|$)/i.test(e.image_url)),
+    () => exercises.filter((e) => e.image_url && !e.image_url.includes("/figuras/") && !/\.(png|apng)(\?|$)/i.test(e.image_url)),
     [exercises],
   );
 

@@ -25,7 +25,7 @@ struct ExerciseProgressSection: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 20) {
             HStack(spacing: 14) {
-                ProgressRecordThumb(url: image, size: 72).accessibilityHidden(true)
+                ProgressRecordThumb(name: name, url: image, size: 72).accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: 4) {
                     Text(name).font(.apTitle2).accessibilityAddTraits(.isHeader)
                     if let text = mark ?? entries.compactMap(\.topReps).max().map({ "\($0) reps" }) {
@@ -191,10 +191,16 @@ let photoThumbSide: CGFloat = 200
 /// Miniatura de ejercicio de la lista de récords: misma apariencia que `ExerciseThumb` (44 pt),
 /// pero decodificando a tamaño de miniatura.
 struct ProgressRecordThumb: View {
+    let name: String
     let url: String?
     var size: CGFloat = 44
 
     var body: some View {
+        // Nuestra figura sobre blanco roto, como en el resto de la app; sin ella, su propia imagen.
+        if BundledFigure.slug(name) != nil { HueTile(exercises: [name], size: size) } else { own }
+    }
+
+    private var own: some View {
         ZStack {
             RoundedRectangle(cornerRadius: Radius.chip, style: .continuous).fill(Color.clear)
             if let u = url.flatMap(URL.init(string:)) {

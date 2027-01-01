@@ -698,9 +698,10 @@ struct WorkoutCard: Identifiable, View {
                 ForEach(Array(lines.prefix(6).enumerated()), id: \.offset) { _, line in
                     HStack(spacing: 11) {
                         ZStack {
-                            Circle().fill(light ? .white : ink.opacity(0.1))
-                            if let slug = BundledFigure.slug(line.text) { Image("mini-\(slug)-\(light ? "l" : "d")").resizable().scaledToFit().figureTone().padding(1) }
-                            else { Text(line.text.prefix(1)).font(.system(size: 15, weight: .bold)).foregroundStyle(soft) }
+                            // Siempre sobre blanco roto: la figura oscura no se veía sobre la tarjeta oscura.
+                            Circle().fill(light ? .white : Beige.fill)
+                            if let slug = BundledFigure.slug(line.text) { Image("mini-\(slug)-l").resizable().scaledToFit().figureTone().padding(1) }
+                            else { Text(line.text.prefix(1)).font(.system(size: 15, weight: .bold)).foregroundStyle(.black.opacity(0.55)) }
                         }
                         .frame(width: 36, height: 36).clipShape(Circle())
                         VStack(alignment: .leading, spacing: 1) {

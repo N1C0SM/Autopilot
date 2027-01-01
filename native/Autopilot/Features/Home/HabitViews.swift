@@ -221,7 +221,7 @@ struct RecentSession: Identifiable {
         return value.isFinite && value > 0 ? value : 0
     }
 
-    /// Los últimos, del más nuevo al más viejo. El nombre es el de la sesión con la que comparte al menos la mitad de los ejercicios.
+    /// Los últimos, del más nuevo al más viejo. El nombre es el de la sesión con la que comparte al menos la mitad de los ejercicios (a igualdad, la del día con que se guardó).
     static func build(_ rows: [Row], plans: [DayPlan], limit: Int = .max) -> [RecentSession] {
         var order: [String] = []
         var groups: [String: [Row]] = [:]
@@ -255,7 +255,7 @@ struct RecentSession: Identifiable {
             var title = "Entreno", shared = 0
             for plan in plans {
                 let common = (plan.exercises ?? []).filter { names.contains($0.name) }.count
-                if common > shared { shared = common; title = plan.day_title ?? plan.sessionName }
+                if common > shared || (common > 0 && common == shared && plan.day == String(key.dropFirst(11))) { shared = common; title = plan.day_title ?? plan.sessionName }
             }
             return RecentSession(id: key, date: String(key.prefix(10)), title: shared * 2 >= names.count ? title : "Entreno",
                                  volumeKg: volume, sets: sets, exercises: exercises)
@@ -662,7 +662,7 @@ struct HabitProgressSection: View {
                         Text("\(data.unlocked.count + won.count)").font(.apHeadline.monospacedDigit())
                         Text("de \(total)").font(.apHeadline.weight(.regular).monospacedDigit()).foregroundStyle(Palette.muted)
                     }
-                    Text(next.map { "Siguiente: \($0.title.lowercased())" } ?? "Todos conseguidos").font(.apFootnote).foregroundStyle(Palette.muted).lineLimit(1).padding(.top, 2)
+                    Text(next.map { "Siguiente: \($0.title.lowercased())" } ?? "Todos conseguidos").font(.apFootnote).foregroundStyle(Palette.muted).lineLimit(2).fixedSize(horizontal: false, vertical: true).padding(.top, 2)
                 }
             }
         }
@@ -744,7 +744,9 @@ struct HabitProgressSection: View {
                             Text(MuscleRank.names[level]).font(.apTitle2).lineLimit(1).minimumScaleFactor(0.7)
                             RankBadge(level: level, size: 96)
                         }
-                        if let best = sorted.first { fact("Lo más fuerte", best.key) }
+                        // Con todo al mismo nivel no hay un «más fuerte»: se dice lo que más entrenas.
+                        if let best = sorted.first, best.value > (sorted.last?.value ?? 0) || sorted.count == 1 { fact("Lo más fuerte", best.key) }
+                        else if let most = data.muscles.first { fact("Lo que más entrenas", most.id) }
                         if let last = sorted.last, sorted.count > 1, last.value < (sorted.first?.value ?? 0) { fact("Por mejorar", last.key) }
                     }
                     .foregroundStyle(Palette.foreground)
@@ -891,9 +893,6 @@ struct ChallengesSection: View {
                 .padding(16).surface(Radius.card)
             }
         }
-        .confirmationDialog("¿Quitar este reto?", isPresented: Binding(get: { removing != nil }, set: { if !$0 { removing = nil } }), presenting: removing) { item in
-            Button("Quitar «\(item.title)»", role: .destructive) { save(items.filter { $0.id != item.id }) }
-        }
     }
 
     private var short: Bool { input.trimmingCharacters(in: .whitespaces).count < 3 }
@@ -917,6 +916,10 @@ struct ChallengesSection: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             Button { removing = item } label: { Image(systemName: "xmark").font(.system(size: 13, weight: .bold)).frame(width: 36, height: 44).contentShape(Rectangle()) }
                 .buttonStyle(.plain).foregroundStyle(Palette.muted).accessibilityLabel("Quitar «\(item.title)»")
+                // En su propio botón: iOS lo abre desde donde cuelga, y en la lista salía arriba del todo.
+                .confirmationDialog("¿Quitar este reto?", isPresented: Binding(get: { removing?.id == item.id }, set: { if !$0 { removing = nil } })) {
+                    Button("Quitar «\(item.title)»", role: .destructive) { save(items.filter { $0.id != item.id }) }
+                }
         }
         .padding(.vertical, 14)
     }
@@ -1466,8 +1469,9 @@ struct RankingCard: View {
             }
             Text(Ranked.line(ranking)).font(.apSubhead).foregroundStyle(Palette.muted).fixedSize(horizontal: false, vertical: true).padding(.top, 4).padding(.bottom, 8)
             ForEach(Array(ranking.enumerated()), id: \.element.id) { i, item in
+                // Sin `disabled`: apagaba tu propia fila justo en tu ranking.
                 Button { Haptics.selection(); onOpen(item.user_id) } label: { row(item) }
-                    .buttonStyle(.plain).disabled(item.is_me || !opens(item.user_id))
+                    .buttonStyle(.plain).allowsHitTesting(!item.is_me && opens(item.user_id))
                     .overlay(alignment: .top) { if i > 0 { Rectangle().fill(Palette.separator).frame(height: 0.5) } }
                     .accessibilityHint(item.is_me || !opens(item.user_id) ? "" : "Os compara músculo a músculo")
             }
@@ -1531,9 +1535,12 @@ struct FriendsSection: View {
             .frame(maxWidth: .infinity)
             .task { await social.load(session.userId) }
             .task(id: session.userIdString) {
-                guard let id = session.userId, let logs = await ProgressModel.allLogs(userId: id) else { return }
+                guard let id = session.userId else { return }
+                ranks = HabitProgress.ready[id.uuidString.lowercased()]?.ranks ?? [:]
+                guard let logs = await ProgressModel.allLogs(userId: id) else { return }
                 ranks = HabitProgress.muscleRanks(ProgressCompute.detail(allLogs: logs, recordRows: [], weightRows: []).history)
             }
+            .keeping(ranks)
             .sheet(item: $rival) { friend in FriendVersus(friend: friend, ranks: ranks, faces: social.faces) { await social.load(session.userId) } }
     }
 
@@ -2726,7 +2733,7 @@ struct MuscleRanksView: View {
         if let level = MuscleRank.overall(ranks) {
             VStack(alignment: .leading, spacing: 6) {
                 Text(MuscleRank.names[level]).font(.apLargeTitle)
-                if let best = sorted.first { Text("Lo mejor, \(best.name.lowercased())").font(.apSubhead).foregroundStyle(Palette.muted) }
+                if let best = sorted.first, sorted.count == 1 || best.level > (sorted.last?.level ?? 0) { Text("Lo mejor, \(best.name.lowercased())").font(.apSubhead).foregroundStyle(Palette.muted) }
                 RankBadge(level: level, size: 132).padding(.top, 6)
             }
             .accessibilityElement(children: .combine)
@@ -2916,7 +2923,7 @@ struct AddFriendCard: View {
                 Text("Escribe su nombre de usuario. Os pasáis rutinas y montáis grupos.").font(.apSubhead).foregroundStyle(Palette.muted).fixedSize(horizontal: false, vertical: true)
             }
             HStack(spacing: 8) {
-                UsernameField(placeholder: "@ su nombre de usuario", text: $input) { Task { await add() } }
+                UsernameField(placeholder: "@usuario", text: $input) { Task { await add() } }
                 Button("Añadir") { Task { await add() } }.buttonStyle(PillButtonStyle(kind: .primary, height: 48)).fixedSize().disabled(busy || !ready)
             }
             if let note { Text(note).font(.apFootnote).foregroundStyle(Palette.muted).fixedSize(horizontal: false, vertical: true).transition(.opacity) }

@@ -1,3 +1,4 @@
+import { restLabel } from "@/shared/lib/planEditorValues";
 import { getSportSchedules, getCustomActivities } from "@/shared/lib/availability";
 import { ACTIVITY_COLORS } from "@/shared/lib/palette";
 import { IconTile } from "@/shared/components/ui/icon-tile";
@@ -829,7 +830,7 @@ const CalendarView = ({ dayPlans, targetUserId, isAdminMode, targetUserEmail, on
               {detailProps?.kind === "training" && detailProps.plan?.type === "gimnasio" && (
                 <ListGroup inset header={detailProps.plan.muscle_focus || undefined}>
                   {(detailProps.plan.exercises || []).map((ex, i) => (
-                    <ListRow key={i} title={ex.name} subtitle={<span className="tabular-nums">{ex.series} × {ex.reps} · {ex.rest}</span>} />
+                    <ListRow key={i} title={ex.name} subtitle={<span className="tabular-nums">{ex.series} × {ex.reps} · {restLabel(ex.rest)}</span>} />
                   ))}
                 </ListGroup>
               )}

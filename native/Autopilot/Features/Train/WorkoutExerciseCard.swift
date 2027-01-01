@@ -47,8 +47,9 @@ struct SessionExerciseCard: View {
     @ObservedObject private var loops = ExerciseLoops.shared
     /// Celebración breve al completar todas las series del ejercicio.
     @State private var justCompleted = false
-    @State private var swapSheet = false
-    @State private var swapOptions: [String] = []
+    /// Alternativas abiertas, con su lista dentro: en dos estados sueltos la hoja se abría vacía la primera vez.
+    private struct SwapList: Identifiable { let id = UUID(); let names: [String] }
+    @State private var swapList: SwapList?
 
     private var indexBadge: some View {
         Text("\(index + 1)")
@@ -188,7 +189,7 @@ struct SessionExerciseCard: View {
                 Text("En lugar de \(exercise.name)").font(.apFootnote).foregroundStyle(Palette.muted).rowLine()
             }
             HStack(spacing: 8) {
-                Text("\(plural(exercise.series, "serie", "series")) · \(exercise.reps) reps · \(exercise.rest)")
+                Text("\(plural(exercise.series, "serie", "series")) · \(exercise.reps) reps · \(PlanEditorValues.restLabel(exercise.rest))")
                     .font((focused ? Font.apSubhead : Font.apFootnote).monospacedDigit())
                     .foregroundStyle(Palette.muted)
                     .lineLimit(dynamicTypeSize.isAccessibilitySize ? 2 : 1).minimumScaleFactor(0.85)
@@ -368,25 +369,24 @@ struct SessionExerciseCard: View {
             }
         }
         .sheet(isPresented: $technique) { TechniqueSheet(exercise: exercise) }
-        .sheet(isPresented: $swapSheet) { swapSheetContent }
+        .sheet(item: $swapList) { swapSheetContent($0.names) }
         .task(id: exercise.name) { loops.want(exercise.name) }
     }
 
     private func openSwapSheet() async {
-        if let group = exercise.muscle_group {
-            swapOptions = await ExerciseSwapOptions.options(for: group).filter { $0 != exercise.name }
-        }
+        let inSession = Set(workout.exercises.map(\.name))
+        let names = await ExerciseSwapOptions.options(for: exercise.muscle_group).filter { !inSession.contains($0) }
         Haptics.tap()
-        swapSheet = true
+        swapList = SwapList(names: names)
     }
 
     private func applySwap(_ name: String?) {
         Haptics.selection()
         workout.swap(exercise.name, to: name, userId: userId)
-        swapSheet = false
+        swapList = nil
     }
 
-    private var swapSheetContent: some View {
+    private func swapSheetContent(_ swapOptions: [String]) -> some View {
         NavigationStack {
             ScrollView {
                 VStack(spacing: 0) {
@@ -415,7 +415,7 @@ struct SessionExerciseCard: View {
             #if os(iOS)
             .navigationBarTitleDisplayMode(.inline)
             #endif
-            .toolbar { ToolbarItem(placement: .cancellationAction) { SheetCloseButton { swapSheet = false } } }
+            .toolbar { ToolbarItem(placement: .cancellationAction) { SheetCloseButton { swapList = nil } } }
         }
         .presentationDetents([.medium, .large])
         .presentationBackground(Palette.background)
@@ -424,6 +424,7 @@ struct SessionExerciseCard: View {
     private func swapRow(_ title: String, selected: Bool = false, gold: Bool = false, action: @escaping () -> Void) -> some View {
         Button { action() } label: {
             HStack(spacing: 12) {
+                if !gold { ExerciseThumb(url: nil, size: 44, name: title, muscleGroup: exercise.muscle_group) }
                 Text(title).font(.apBody).multilineTextAlignment(.leading)
                     .foregroundStyle(gold ? Palette.gold : Palette.foreground)
                 Spacer(minLength: 8)
@@ -432,7 +433,7 @@ struct SessionExerciseCard: View {
                         .frame(width: 24, height: 24).background(Palette.brandGold, in: Circle())
                 }
             }
-            .frame(maxWidth: .infinity, minHeight: 52, alignment: .leading)
+            .frame(maxWidth: .infinity, minHeight: 60, alignment: .leading)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
@@ -711,67 +712,13 @@ struct FocusViewer: View {
     }
 }
 
-/// Alternativas por grupo muscular: cada tarjeta pedía su lista al aparecer (varias consultas
-/// repetidas al abrir la sesión). Ahora se comparten por grupo, con dedupe de la petición en vuelo.
-private final class ExerciseSwapCache: @unchecked Sendable {
-    static let shared = ExerciseSwapCache()
-
-    private let lock = NSLock()
-    private var values: [String: (names: [String], at: Date)] = [:]
-    private var inflight: [String: Task<[String], Never>] = [:]
-    private let ttl: TimeInterval = 10 * 60
-
-    func cached(_ group: String) -> [String]? {
-        lock.lock(); defer { lock.unlock() }
-        guard let entry = values[group], Date().timeIntervalSince(entry.at) < ttl else { return nil }
-        return entry.names
-    }
-
-    func store(_ names: [String], group: String) {
-        lock.lock(); defer { lock.unlock() }
-        values[group] = (names, Date())
-    }
-
-    func inflight(_ group: String) -> Task<[String], Never>? {
-        lock.lock(); defer { lock.unlock() }
-        return inflight[group]
-    }
-
-    func setInflight(_ task: Task<[String], Never>, group: String) {
-        lock.lock(); defer { lock.unlock() }
-        inflight[group] = task
-    }
-
-    func clearInflight(group: String) {
-        lock.lock(); defer { lock.unlock() }
-        inflight[group] = nil
-    }
-}
-
-/// Alternativas del mismo músculo para «Cambiar ejercicio» (como `ExerciseSwap` en la web): la hoja
-/// de la tarjeta las pide aquí, compartidas por grupo y sin repetir la petición en vuelo.
+/// Alternativas del mismo músculo para «Cambiar ejercicio» (como `ExerciseSwap` en la web): salen del catálogo
+/// guardado, al instante y sin red; solo si aún no está se pide.
 enum ExerciseSwapOptions {
-    static func options(for group: String) async -> [String] {
-        let cache = ExerciseSwapCache.shared
-        if let hit = cache.cached(group) { return hit }
-        let task: Task<[String], Never>
-        if let existing = cache.inflight(group) {
-            task = existing
-        } else {
-            task = Task { await fetchOptions(for: group) }
-            cache.setInflight(task, group: group)
-        }
-        let names = await task.value
-        cache.clearInflight(group: group)
-        cache.store(names, group: group)
-        return names
-    }
-
-    private static func fetchOptions(for group: String) async -> [String] {
-        struct E: Decodable { let name: String }
-        let rows: [E] = (try? await Backend.client.from("exercises").select("name")
-            .eq("muscle_group", value: group).limit(40).execute().value) ?? []
-        return rows.map(\.name)
+    static func options(for group: String?) async -> [String] {
+        guard let group, !group.isEmpty else { return [] }
+        if ExerciseCatalogStore.cached.isEmpty { await ExerciseCatalogStore.warm() }
+        return ExerciseCatalogStore.cached.filter { $0.muscle_group == group }.map(\.name)
     }
 }
 
@@ -822,7 +769,7 @@ struct TechniqueSheet: View {
                 HStack(alignment: .top, spacing: 0) {
                     techniqueFigure("Series", "\(exercise.series)")
                     techniqueFigure("Reps", exercise.reps)
-                    techniqueFigure("Descanso", exercise.rest)
+                    techniqueFigure("Descanso", PlanEditorValues.restLabel(exercise.rest))
                 }
                 .surface(Radius.card)
                 .fixedSize(horizontal: false, vertical: true)

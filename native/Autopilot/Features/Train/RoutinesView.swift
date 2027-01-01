@@ -161,15 +161,15 @@ struct RoutineEditorView: View {
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("Cancelar") { if dirty { confirmDiscard = true } else { dismiss() } }.tint(Palette.foreground)
+                        .confirmationDialog("Tienes cambios sin guardar en esta rutina.", isPresented: $confirmDiscard, titleVisibility: .visible) {
+                            Button("Descartar cambios", role: .destructive) { dismiss() }
+                            Button("Seguir editando", role: .cancel) {}
+                        }
                 }
                 ToolbarItem(placement: .confirmationAction) {
                     Button(saving ? "Guardando…" : "Guardar") { Task { await save() } }
                         .disabled(!ready || saving)
                 }
-            }
-            .confirmationDialog("Tienes cambios sin guardar en esta rutina.", isPresented: $confirmDiscard, titleVisibility: .visible) {
-                Button("Descartar cambios", role: .destructive) { dismiss() }
-                Button("Seguir editando", role: .cancel) {}
             }
             .sheet(isPresented: Binding(get: { pickingFor != nil }, set: { if !$0 { pickingFor = nil } })) {
                 if let dayId = pickingFor, let day = days.first(where: { $0.id == dayId }) {

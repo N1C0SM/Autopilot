@@ -22,7 +22,7 @@ export default function MuscleRanks({ ranks, steps = {}, social }: { ranks: Rank
           : (
             <div>
               <p className="type-large-title leading-none">{RANK_NAMES[level]}</p>
-              {sorted[0] && <p className="mb-3 mt-1.5 type-subhead text-muted-foreground">Lo mejor, {sorted[0][0].toLowerCase()}</p>}
+              {sorted[0] && (sorted.length === 1 || sorted[0][1] > sorted[sorted.length - 1][1]) && <p className="mb-3 mt-1.5 type-subhead text-muted-foreground">Lo mejor, {sorted[0][0].toLowerCase()}</p>}
               <RankBadge level={level} size={132} />
             </div>
           )}

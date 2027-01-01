@@ -369,7 +369,6 @@ final class WorkoutActivityController {
         guard !userId.isEmpty, let draft = ActiveWorkout.restore(userId: userId),
               Self.sessionID(draft) == running.attributes.sessionID else { return nil }
         let workout = ActiveWorkout(draft: draft)
-        if let id = UUID(uuidString: userId) { workout.previous = TrainingRepo.previousOnDisk(userId: id, exercises: workout.exercises.map(\.name)) }
         if activity?.id != running.id { activity = running; lastState = nil; adoptThumbnail(of: running, workout: workout) }
         return workout
     }

@@ -178,9 +178,9 @@ const GUIDES = {
   },
   row: {
     steps: [
-      "Inclina el torso con la espalda neutra, o apóyate en un banco.",
+      "Espalda recta y pecho abierto: sentado, inclinado o apoyado, según el remo.",
       "Tira del peso hacia la parte baja del pecho llevando los codos atrás.",
-      "Baja controlado hasta estirar los brazos.",
+      "Vuelve controlado hasta estirar los brazos.",
     ],
     cues: ["Junta las escápulas al final del tirón.", "El torso no ayuda a subir el peso.", "Cuello alineado con la espalda."],
     mistakes: ["Redondear la espalda.", "Encoger los hombros al tirar."],
@@ -293,6 +293,114 @@ const GUIDES = {
     cues: ["Pausa arriba y abajo.", "Recorrido completo.", "Rodillas estiradas, o flexionadas en la variante sentado."],
     mistakes: ["Rebotar abajo.", "Hacer medias repeticiones."],
   },
+  sidePlank: {
+    steps: [
+      "Túmbate de lado con el antebrazo en el suelo, el codo bajo el hombro y los pies juntos.",
+      "Sube la cadera hasta que el cuerpo quede recto de la cabeza a los pies.",
+      "Mantén la posición respirando y repite con el otro lado.",
+    ],
+    cues: ["Empuja el suelo con el antebrazo.", "Cadera alta y mirando al frente, sin girarla.", "Con las rodillas apoyadas es más fácil."],
+    mistakes: ["Dejar caer la cadera.", "Hundir el hombro de apoyo."],
+  },
+  cableCrunch: {
+    steps: [
+      "De rodillas frente a la polea alta, con la cuerda a los lados de la cabeza.",
+      "Enrolla el torso llevando los codos hacia los muslos.",
+      "Sube despacio hasta notar el abdomen estirado.",
+    ],
+    cues: ["La cadera no se mueve: solo se enrolla la columna.", "Las manos van quietas, junto a la cabeza.", "Suelta el aire al bajar."],
+    mistakes: ["Tirar con los brazos.", "Sentarte sobre los talones para bajar el peso."],
+  },
+  hipAbduction: {
+    steps: [
+      "Siéntate con la espalda apoyada y las almohadillas por fuera de las rodillas.",
+      "Abre las piernas empujando con las rodillas hasta donde llegues.",
+      "Aguanta un momento y cierra despacio, sin que las placas se toquen.",
+    ],
+    cues: ["La cadera no se despega del asiento.", "Empuja con las rodillas, no con los pies.", "Recorrido completo."],
+    mistakes: ["Abrir con impulso.", "Dejar que el peso te cierre las piernas de golpe."],
+  },
+  hipAdduction: {
+    steps: [
+      "Siéntate con la espalda apoyada y las almohadillas por dentro de las rodillas.",
+      "Junta las piernas apretando la parte interna de los muslos.",
+      "Aguanta un momento y abre despacio hasta notar el estiramiento.",
+    ],
+    cues: ["Empieza con una apertura que no moleste.", "Espalda y cadera quietas.", "Controla la vuelta."],
+    mistakes: ["Abrir más de lo que tu cadera tolera.", "Dejar que el peso te abra las piernas de golpe."],
+  },
+  rearDelt: {
+    steps: [
+      "Coloca el torso estable y los brazos delante, a la altura de los hombros, con los codos algo flexionados.",
+      "Abre los brazos hacia los lados y atrás hasta la línea de los hombros.",
+      "Vuelve despacio sin perder la tensión.",
+    ],
+    cues: ["Piensa en separar las manos, no en juntar la espalda.", "El ángulo del codo no cambia.", "Hombros lejos de las orejas."],
+    mistakes: ["Usar demasiado peso y tirar con la espalda.", "Encoger los hombros."],
+  },
+  gluteKick: {
+    steps: [
+      "Apoya el torso y las manos, con el abdomen firme.",
+      "Empuja la pierna hacia atrás hasta alinearla con el cuerpo, apretando el glúteo.",
+      "Vuelve despacio hasta notar el estiramiento y, al terminar, cambia de pierna.",
+    ],
+    cues: ["Empuja con el talón.", "La cadera mira al frente todo el tiempo.", "Aguanta un segundo atrás."],
+    mistakes: ["Arquear la zona lumbar para subir más.", "Balancear la pierna."],
+  },
+  pullover: {
+    steps: [
+      "De pie frente a la polea alta, con el torso algo inclinado y los brazos casi estirados.",
+      "Baja las manos en arco hasta los muslos, llevando los codos hacia la cadera.",
+      "Sube despacio hasta notar el estiramiento en los dorsales.",
+    ],
+    cues: ["El ángulo del codo no cambia.", "Costillas abajo y abdomen firme.", "Tira con la espalda, no con las manos."],
+    mistakes: ["Doblar los codos y convertirlo en un jalón.", "Ayudarte con el torso."],
+  },
+  serratusPunch: {
+    steps: [
+      "Coloca los brazos estirados delante del pecho, con el peso o la polea en las manos.",
+      "Empuja hacia delante separando las escápulas, sin doblar los codos.",
+      "Vuelve despacio juntando las escápulas.",
+    ],
+    cues: ["El recorrido es corto: solo se mueven las escápulas.", "Codos siempre estirados.", "Hombros lejos de las orejas."],
+    mistakes: ["Doblar los codos y convertirlo en un press.", "Encoger los hombros."],
+  },
+  overheadTriceps: {
+    steps: [
+      "Lleva las manos por encima o por detrás de la cabeza, con los codos flexionados y mirando al frente.",
+      "Estira los brazos del todo moviendo solo los antebrazos.",
+      "Vuelve despacio hasta notar el estiramiento en el tríceps.",
+    ],
+    cues: ["Los codos se quedan quietos y cerca de la cabeza.", "Abdomen firme y costillas abajo.", "Recorrido completo."],
+    mistakes: ["Abrir los codos.", "Arquear la zona lumbar."],
+  },
+  dumbbellShoulderPress: {
+    steps: [
+      "Con la espalda recta, sube las mancuernas a la altura de los hombros y los codos debajo de las manos.",
+      "Empuja hacia arriba hasta estirar los brazos.",
+      "Baja despacio hasta que las mancuernas vuelvan a la altura de las orejas.",
+    ],
+    cues: ["Codos algo por delante del cuerpo.", "Costillas abajo: sin arquear la espalda.", "Muñecas rectas."],
+    mistakes: ["Arquear la zona lumbar para empujar.", "Chocar las mancuernas arriba."],
+  },
+  machinePress: {
+    steps: [
+      "Ajusta el asiento para que los agarres queden a la altura del pecho, o de los hombros si el press es vertical.",
+      "Espalda y cabeza apoyadas, escápulas atrás, y empuja hasta casi estirar los brazos.",
+      "Vuelve despacio hasta notar el estiramiento.",
+    ],
+    cues: ["Muñecas rectas, en línea con los antebrazos.", "Codos algo por debajo de los hombros.", "Los hombros no se despegan del respaldo."],
+    mistakes: ["Bloquear los codos de golpe.", "Dejar caer el peso entre repeticiones."],
+  },
+  dumbbellPress: {
+    steps: [
+      "Túmbate en el banco, plano o a unos 30° si es inclinado, con las escápulas juntas y los pies firmes.",
+      "Con las mancuernas a los lados del pecho, empuja hacia arriba hasta estirar los brazos.",
+      "Baja despacio hasta notar el estiramiento en el pecho.",
+    ],
+    cues: ["Codos a unos 45° del torso, no abiertos en cruz.", "Muñecas rectas sobre los codos.", "Las dos mancuernas suben a la vez."],
+    mistakes: ["Chocar las mancuernas arriba.", "Perder la posición de las escápulas al empujar."],
+  },
   skill: {
     steps: [
       "Calienta muñecas, hombros y escápulas antes de empezar.",
@@ -377,6 +485,18 @@ const normalize = (value: string) =>
 // El orden importa: lo específico antes que lo general ("curl femoral" antes que "curl",
 // "triceps" antes que "jalon", "goblet" antes que "sentadilla").
 const NAME_RULES: { test: RegExp; guide: ExerciseGuide }[] = [
+  { test: /plancha lateral|side plank/, guide: GUIDES.sidePlank },
+  { test: /(crunch|abdominal(es)?|encogimiento).*(polea|cable)/, guide: GUIDES.cableCrunch },
+  { test: /\babductor/, guide: GUIDES.hipAbduction },
+  { test: /\baductor/, guide: GUIDES.hipAdduction },
+  { test: /pajaro|deltoides? posterior|reverse fly|rear delt/, guide: GUIDES.rearDelt },
+  { test: /patada de gluteo|glute kickback|extension de cadera/, guide: GUIDES.gluteKick },
+  { test: /\bpull ?over/, guide: GUIDES.pullover },
+  { test: /serrat/, guide: GUIDES.serratusPunch },
+  { test: /triceps.*(encima|cabeza|overhead)|press frances|skull/, guide: GUIDES.overheadTriceps },
+  { test: /press (militar|(de )?hombros?).*mancuernas?/, guide: GUIDES.dumbbellShoulderPress },
+  { test: /press .*maquina/, guide: GUIDES.machinePress },
+  { test: /press .*mancuernas?/, guide: GUIDES.dumbbellPress },
   { test: /hip thrust|puente de gluteo|glute bridge/, guide: GUIDES.hipThrust },
   { test: /rumano|\brdl\b|romanian/, guide: GUIDES.romanianDeadlift },
   { test: /peso muerto|deadlift/, guide: GUIDES.deadlift },
@@ -386,7 +506,7 @@ const NAME_RULES: { test: RegExp; guide: ExerciseGuide }[] = [
   { test: /prensa|leg press/, guide: GUIDES.legPress },
   { test: /lever|planche|plancha (tuck|straddle|completa|full|lean)|muscle.?up|handstand|\bpino\b|l-sit|\bl sit\b|bandera|human flag/, guide: GUIDES.skill },
   { test: /sentadilla|squat/, guide: GUIDES.squat },
-  { test: /press (de )?banca|bench/, guide: GUIDES.benchPress },
+  { test: /press (de )?banca|press horizontal (en|con) barra|bench/, guide: GUIDES.benchPress },
   { test: /press militar|press (de )?hombros?|overhead|press arnold/, guide: GUIDES.overheadPress },
   { test: /fondos|\bdips?\b/, guide: GUIDES.dips },
   { test: /flexion(es)? de brazos|flexiones|push.?ups?/, guide: GUIDES.pushUp },
@@ -399,7 +519,7 @@ const NAME_RULES: { test: RegExp; guide: ExerciseGuide }[] = [
   { test: /curl femoral|femoral|leg curl|hamstring curl/, guide: GUIDES.legCurl },
   { test: /extensi(on|ones) de (cuadriceps|pierna)|leg extension/, guide: GUIDES.legExtension },
   { test: /\bcurl\b/, guide: GUIDES.bicepsCurl },
-  { test: /apertura|cruce de polea|pec deck|contractora|\bfly\b|\bflyes?\b/, guide: GUIDES.chestFly },
+  { test: /apertura|cruce de polea|peck? deck|contractora|\bfly\b|\bflyes?\b/, guide: GUIDES.chestFly },
   { test: /rueda|ab wheel|rollout/, guide: GUIDES.rollout },
   { test: /elevaci(on|ones) de piernas|leg raise|rodillas al pecho/, guide: GUIDES.legRaise },
   { test: /plancha|plank/, guide: GUIDES.plank },
@@ -449,21 +569,4 @@ export function getExerciseGuide(input: {
   const byMuscle = MUSCLE_TO_PATTERN[normalize(input.muscleGroup ?? "")];
   if (byMuscle) return PATTERN_GUIDES[byMuscle];
   return GENERIC_GUIDE;
-}
-
-/**
- * Qué figura 3D enseña el ejercicio (`public/exercise-3d/<clave>.mp4|webp`, renderizadas en Blender
- * con el músculo que trabaja en dorado). Mismas reglas que la técnica: nombre, patrón y grupo
- * muscular. `null` si no hay figura para él. La app lo replica en `ExerciseFigure.swift`.
- */
-export function exerciseFigureKey(input: {
-  name?: string | null;
-  movementPattern?: string | null;
-  muscleGroup?: string | null;
-}): string | null {
-  const guide = getExerciseGuide(input);
-  if (guide === GENERIC_GUIDE) return null;
-  for (const [key, value] of Object.entries(GUIDES)) if (value === guide) return key;
-  for (const [key, value] of Object.entries(PATTERN_GUIDES)) if (value === guide) return key;
-  return null;
 }

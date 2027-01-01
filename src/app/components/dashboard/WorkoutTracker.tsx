@@ -1,3 +1,4 @@
+import { restLabel } from "@/shared/lib/planEditorValues";
 import { figureSlug } from "@/shared/lib/bundledFigure";
 import { HueTile } from "@/app/components/session/SessionCover";
 import { exerciseFigure } from "@/shared/lib/exerciseFigure";
@@ -1803,7 +1804,7 @@ const WorkoutTracker = ({ advice = true, userId, dayPlans, initialDay, autoStart
             const exerciseStimulus = metadata?.stimulus_type ?? null;
             const exerciseLoad = metadata?.load_level ?? null;
             const displayName = swaps[ex.name] || ex.name;
-            const exerciseMeta = <>{plural(ex.series, "serie", "series")} · {ex.reps} reps · {ex.rest}</>;
+            const exerciseMeta = <>{plural(ex.series, "serie", "series")} · {ex.reps} reps · {restLabel(ex.rest)}</>;
 
             // Antes de empezar, la lista solo informa: cada fila abre la sesión en ese ejercicio.
             if (!started) {

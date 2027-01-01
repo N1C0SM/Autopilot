@@ -180,6 +180,7 @@ struct WorkoutView: View {
         }
         .animation(reduceMotion ? .easeOut(duration: 0.15) : .spring(response: 0.35, dampingFraction: 0.9), value: workout.draft.restEndsAt)
         .screenBackground()
+        .task { await workout.refreshPrevious() }
         .task {
             // En el hilo principal (sin `async let`, que corría fuera de él): la Live Activity arranca
             // al instante (no espera a nada) y las fotos se piden antes de llegar al primer ejercicio.

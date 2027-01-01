@@ -245,7 +245,7 @@ body.keyboard-open main {
   --drop: 36 16% 56%;
     --destructive-foreground: 0 0% 100%;
 
-    --success: 135 64% 50%;
+    --success: var(--brand);
     --success-foreground: 0 0% 100%;
 
     --border: 52 6% 22%;
@@ -324,7 +324,7 @@ body.keyboard-open main {
     --accent-foreground: 40 12% 8%;
     --destructive: 3 72% 45%;
     --destructive-foreground: 0 0% 100%;
-    --success: 135 64% 30%;
+    --success: var(--brand);
     --success-foreground: 0 0% 100%;
     --border: 42 16% 77%;
     --input: 42 16% 77%;

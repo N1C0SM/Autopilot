@@ -20,9 +20,9 @@ const kilos = (text: unknown) => Number(String(text ?? "").replace(",", ".")) ||
 
 /**
  * Los últimos entrenos, del más nuevo al más viejo, tal y como se hicieron. El nombre es el de la sesión de la rutina
- * con la que comparte al menos la mitad de los ejercicios; si no hay ninguna, «Entreno». Es `RecentSession.build` en la app: cambia los dos a la vez.
+ * con la que comparte al menos la mitad de los ejercicios (a igualdad, la del día con que se guardó); si no hay ninguna, «Entreno». Es `RecentSession.build` en la app: cambia los dos a la vez.
  */
-export function buildRecentSessions(rows: SessionLogRow[], plans: { name: string; exercises: string[] }[], limit = 3): RecentSession[] {
+export function buildRecentSessions(rows: SessionLogRow[], plans: { day?: string; name: string; exercises: string[] }[], limit = 3): RecentSession[] {
   const groups = new Map<string, SessionLogRow[]>();
   for (const row of rows) {
     const date = String(row.logged_at ?? "").slice(0, 10);
@@ -46,7 +46,7 @@ export function buildRecentSessions(rows: SessionLogRow[], plans: { name: string
     if (!exercises.length) continue;
     const names = new Set(exercises.map((exercise) => exercise.name));
     const match = plans.map((plan) => ({ plan, shared: plan.exercises.filter((name) => names.has(name)).length }))
-      .sort((a, b) => b.shared - a.shared)[0];
+      .sort((a, b) => b.shared - a.shared || Number(b.plan.day === key.slice(11)) - Number(a.plan.day === key.slice(11)))[0];
     sessions.push({ key, date: key.slice(0, 10), title: match && match.shared * 2 >= names.size ? match.plan.name : "Entreno", volumeKg, sets, exercises });
   }
   return sessions.sort((a, b) => b.date.localeCompare(a.date)).slice(0, limit);

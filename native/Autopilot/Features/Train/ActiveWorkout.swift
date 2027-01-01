@@ -82,6 +82,21 @@ final class ActiveWorkout: ObservableObject {
         self.draft = draft
         _restTarget = Published(initialValue: draft.restTotal ?? 60)
         _swaps = Published(initialValue: draft.swaps ?? [:])
+        // Al continuar un entreno (burbuja, reabrir la app) el «Anterior» y el reto siguen ahí, sin esperar a la red.
+        if let id = UUID(uuidString: draft.userId) { previous = TrainingRepo.previousOnDisk(userId: id, exercises: (draft.day.exercises ?? []).map(\.name)) }
+    }
+
+    /// Lo mismo con lo último del servidor, al abrir un entreno continuado.
+    func refreshPrevious() async {
+        guard !isTour, previousRpe == nil, let id = UUID(uuidString: userId) else { return }
+        let names = exercises.map(\.name)
+        async let sets = TrainingRepo.previousSets(userId: id, exercises: names)
+        async let rpe = TrainingRepo.previousRpe(userId: id, exercises: names)
+        let (last, effort) = await (sets, rpe)
+        guard !last.isEmpty else { return }
+        objectWillChange.send()
+        previous = last
+        previousRpe = effort
     }
 
     convenience init(userId: String, day: DayPlan, previous: [String: [SetLog]]) {

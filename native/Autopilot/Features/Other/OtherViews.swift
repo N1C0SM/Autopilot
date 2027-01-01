@@ -133,6 +133,7 @@ struct PlusWelcome: View {
                 content
                 ScrollView { content }
             }
+            .safeAreaInset(edge: .bottom, spacing: 8) { buttons }
             .frame(maxWidth: 480)
             if step >= 1 { CelebrationConfetti().ignoresSafeArea() }
         }
@@ -146,9 +147,9 @@ struct PlusWelcome: View {
             Spacer(minLength: 8)
             // El candado se abre y, en su sitio, la pantera y la tortuga chocan la mano.
             ZStack {
-                if step >= 2 { Mascot(name: "choca", size: CGSize(width: 200, height: 190)) } else { lock.transition(.scale(scale: 1.04).combined(with: .opacity)) }
+                if step >= 2 { Mascot(name: "choca", size: CGSize(width: 168, height: 160)) } else { lock.transition(.scale(scale: 1.04).combined(with: .opacity)) }
             }
-            .frame(height: 190)
+            .frame(height: 160)
             .accessibilityHidden(true)
 
             VStack(spacing: 6) {
@@ -167,18 +168,23 @@ struct PlusWelcome: View {
             .modifier(Reveal(on: step >= 4))
 
             Spacer(minLength: 0)
-            VStack(spacing: 4) {
-                Button("Ver Nutrición") { Haptics.tap(); onNutrition() }.buttonStyle(.pill)
-                Button { Haptics.tap(); onClose() } label: {
-                    Text("Ahora no").font(.apSubhead.weight(.semibold)).foregroundStyle(Palette.muted)
-                        .frame(maxWidth: .infinity, minHeight: 44).contentShape(Rectangle())
-                }
-                .buttonStyle(.plain)
-            }
-            .modifier(Reveal(on: step >= last))
-            .allowsHitTesting(step >= last)
         }
         .padding(.horizontal, 20).padding(.bottom, 8)
+    }
+
+    /// Siempre a la vista, fuera de lo que se desplaza: con una ventaja más, «Ahora no» se salía por abajo.
+    private var buttons: some View {
+        VStack(spacing: 4) {
+            Button("Ver Nutrición") { Haptics.tap(); onNutrition() }.buttonStyle(.pill)
+            Button { Haptics.tap(); onClose() } label: {
+                Text("Ahora no").font(.apSubhead.weight(.semibold)).foregroundStyle(Palette.muted)
+                    .frame(maxWidth: .infinity, minHeight: 44).contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+        }
+        .padding(.horizontal, 20)
+        .modifier(Reveal(on: step >= last))
+        .allowsHitTesting(step >= last)
     }
 
     private var lock: some View {
@@ -1207,8 +1213,8 @@ struct HelpTopic: Identifiable {
                   answer: "Sí. Con «Añadir serie» sumas las que quieras. Al acabar cada una, toca su casilla.", steps: ["Marca la serie", "¿Una más?"]),
         HelpTopic(id: "tipo", question: "¿Cómo marco una serie de calentamiento?", keys: ["calent", "calenta", "calentamiento", "al fallo", "dropset", "drop set", "superserie", "super serie", "biserie", "tipo de serie", "bajando peso"],
                   answer: "Sí, se puede. Toca el número de la serie y elige calentamiento, al fallo o bajando peso. Ahí mismo haces superseries.", steps: ["Di qué tipo de serie es"]),
-        HelpTopic(id: "descanso", question: "¿Cómo cambio el descanso?", keys: ["descans", "cronometro", "temporizador", "segundos entre", "minutos entre"],
-                  answer: "Empieza solo al marcar la serie. Puedes sumar o quitar 15 segundos, o saltarlo.", steps: ["Descansa lo que te haga falta"]),
+        HelpTopic(id: "descanso", question: "¿Cómo cambio el descanso?", keys: ["descans", "cronometro", "temporizador", "segundos entre", "minutos entre", "sonido", "alarma"],
+                  answer: "Empieza solo al marcar la serie. Puedes sumar o quitar 15 segundos, o saltarlo. El sonido del final se elige en Ajustes, «Tu forma de entrenar».", steps: ["Descansa lo que te haga falta"]),
         HelpTopic(id: "compartir", question: "¿Puedo compartir mi entreno?", keys: ["compart", "instagram", "historias", "tarjeta para", "ensenar mi entreno"],
                   answer: "Sí. Al terminar te salen unas tarjetas con lo que has hecho. Eliges una y la mandas donde quieras.", steps: ["¡Más de 5.000 kilos!"]),
         HelpTopic(id: "racha", question: "¿Qué es la racha?", keys: ["racha", "llama", "fuego", "calendario", "historial", "entrenos pasados", "entrenos anteriores", "que hice"],
@@ -1545,8 +1551,9 @@ struct NutritionView: View {
     @State private var confirmingNew = false
     /// Plus sin preferencias de comidas: se le preguntan antes de prepararlas (como la web).
     @State private var needsSetup = false
-    @State private var selectedMeal: Meal?
-    @State private var selectedMealMacros: MealMacros?
+    /// Comida abierta, con sus cifras dentro: en dos estados sueltos la hoja se abría sin ellas.
+    private struct OpenMeal: Identifiable { let meal: Meal; let macros: MealMacros?; var id: String { meal.id } }
+    @State private var selectedMeal: OpenMeal?
     @State private var setupOpen = false
     /// Nunca ha dicho cuántas comidas hace: se pregunta encima de las suyas, a un toque.
     @State private var asksCount = false
@@ -1612,8 +1619,9 @@ struct NutritionView: View {
                 #endif
             }
         }
-        .sheet(item: $selectedMeal) { meal in
-            MealDetailSheet(meal: meal, image: photos[Self.dish(meal)], macros: selectedMealMacros)
+        .keeping(photos)
+        .sheet(item: $selectedMeal) { open in
+            MealDetailSheet(meal: open.meal, image: photos[Self.dish(open.meal)], macros: open.macros)
                 .presentationDetents([.medium, .large])
                 .presentationBackground(Palette.background)
                 #if os(macOS)
@@ -2077,8 +2085,7 @@ struct NutritionView: View {
             HStack(alignment: .center, spacing: 8) {
                 Button {
                     Haptics.tap()
-                    selectedMealMacros = own
-                    selectedMeal = meal
+                    selectedMeal = OpenMeal(meal: meal, macros: own)
                 } label: {
                     HStack(alignment: .center, spacing: 12) {
                         // El icono de su momento, el mismo estilo en todas: la foto del plato, dentro.
@@ -2167,7 +2174,7 @@ struct NutritionView: View {
         HabitWidget.eaten(Array(done))
         remember()
         // Marcar una comida dice qué ha pasado y se puede deshacer (desmarcar ya es inmediato).
-        if !wasDone { UndoCenter.shared.show("\(name) hecha") { toggle(name) } }
+        if !wasDone { UndoCenter.shared.show("\(name) \(name.hasSuffix("o") ? "hecho" : "hecha")") { toggle(name) } }
     }
 
     private func load() async {
@@ -2204,14 +2211,12 @@ struct NutritionView: View {
             var fresh = row?.macros_json
             if fresh?.protein == nil && fresh?.calories == nil { fresh = await estimatedMacros(id) }
             macros = fresh
-            show(row?.meals_json ?? [])
-            // Si el servidor devuelve comidas, la RLS ya confirmó Plus en esta pantalla; que lo haya en toda la
-            // app (pestaña, bienvenida) solo lo decide `NutritionAccess`: esta respuesta puede ser de antes de irte.
-            if !meals.isEmpty {
-                hasAccess = true
-                if !access.isOn { Task { await confirmAccess() } }
-                Task { await checkCount(id) }
-            }
+            // Que el servidor devuelva comidas no es tener Plus: una cuenta de administrador las lee siempre. Solo lo
+            // decide `NutritionAccess`.
+            let plates = row?.meals_json ?? []
+            if !plates.isEmpty { if access.isOn { hasAccess = true } else { await confirmAccess() } }
+            show(access.isOn ? plates : [])
+            if !meals.isEmpty { Task { await checkCount(id) } }
             // La copia en disco es lo que se ve ahora, también sin fila: así no reaparecen al
             // abrir comidas viejas (de cuando había Plus) que el servidor ya no devuelve.
             Snapshots.save(Row(macros_json: macros, meals_json: meals), Self.cacheKey(id))
@@ -2439,10 +2444,13 @@ private struct MealDetailSheet: View {
                         Spacer(minLength: 0)
                     }
                     if let image {
-                        CachedAsyncImage(url: image, maxSide: MediaSizing.hero) { photo in
-                            photo.resizable().scaledToFill()
-                        } placeholder: { Palette.card }
-                            .frame(maxWidth: .infinity).aspectRatio(4/3, contentMode: .fit)
+                        // La foto rellena un hueco ya medido: a su tamaño ensanchaba la hoja y cortaba los textos.
+                        Color.clear.aspectRatio(4/3, contentMode: .fit).frame(maxWidth: .infinity)
+                            .overlay {
+                                CachedAsyncImage(url: image, maxSide: MediaSizing.hero) { photo in
+                                    photo.resizable().scaledToFill()
+                                } placeholder: { Palette.card }
+                            }
                             .clipShape(RoundedRectangle(cornerRadius: Radius.hero, style: .continuous))
                             .accessibilityHidden(true)
                     }

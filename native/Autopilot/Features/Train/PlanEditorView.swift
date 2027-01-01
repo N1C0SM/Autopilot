@@ -72,14 +72,14 @@ struct PlanEditorView: View {
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("Cancelar") { if dirty { confirmDiscard = true } else { dismiss() } }.tint(Palette.foreground)
+                        .confirmationDialog("Tienes cambios sin guardar en tu rutina.", isPresented: $confirmDiscard, titleVisibility: .visible) {
+                            Button("Descartar cambios", role: .destructive) { dismiss() }
+                            Button("Seguir editando", role: .cancel) {}
+                        }
                 }
                 ToolbarItem(placement: .confirmationAction) {
                     Button(saving ? "Guardando…" : "Guardar") { Task { await save() } }.disabled(saving || !dirty)
                 }
-            }
-            .confirmationDialog("Tienes cambios sin guardar en tu rutina.", isPresented: $confirmDiscard, titleVisibility: .visible) {
-                Button("Descartar cambios", role: .destructive) { dismiss() }
-                Button("Seguir editando", role: .cancel) {}
             }
             .sheet(isPresented: $picking) {
                 ExercisePickerView(existing: Set(exercises.map(\.name))) { picked in editExercises { $0 += picked } }
@@ -948,7 +948,8 @@ enum ExerciseCatalogStore {
     /// estable: nombre y después id. `filter` añade la búsqueda, el grupo o la modalidad del buscador.
     static func fetchAll(_ filter: (PostgrestFilterBuilder) -> PostgrestFilterBuilder = { $0 }) async throws -> [ExercisePickerRow] {
         try await Backend.allRows { from, to -> [ExercisePickerRow] in
-            try await filter(Backend.client.from("exercises").select(ExercisePickerRow.columns))
+            // Solo lo publicado: una cuenta de administrador también lee los borradores.
+            try await filter(Backend.client.from("exercises").select(ExercisePickerRow.columns).eq("status", value: "published"))
                 .order("name").order("id").range(from: from, to: to).execute().value
         }
     }

@@ -72,7 +72,7 @@ enum Palette {
     /// --destructive: en claro, un rojo más oscuro que se lee como texto
     static let destructive = dynamic(dark: (1.0, 0.271, 0.227), light: (0.774, 0.158, 0.126))
     /// --success
-    static let success = dynamic(dark: (0.18, 0.82, 0.34), light: (0.108, 0.492, 0.204))
+    static let success = brandGold
     /// --border: separador de iOS (#38383A / #C6C6C8)
     static let separator = dynamic(dark: (0.233, 0.230, 0.207), light: (0.807, 0.785, 0.733),
                                darkHigh: (0.466, 0.458, 0.414), lightHigh: (0.622, 0.597, 0.538))

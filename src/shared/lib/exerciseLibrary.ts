@@ -81,6 +81,9 @@ const LEGACY_GROUPS: Record<string, string[]> = {
   Isquiotibiales: ["Isquiotibiales"], Glúteos: ["Glúteos"], Abductores: ["Glúteos"], Gemelos: ["Gemelos"],
   "Cuerpo completo": ["Cuerpo completo"], Cardio: ["Cuerpo completo"],
 };
+/** Sin músculos enlazados, el que dice su ficha cuando es más concreto que el grupo del filtro («Aductores», no «Cuádriceps»). */
+export const legacyPrimary = (muscleGroup: string | null | undefined): string[] =>
+  muscleGroup && !(legacyGroups(muscleGroup).includes(muscleGroup)) && !["Piernas", "Core", "Abdominales", "Cardio"].includes(muscleGroup) ? [muscleGroup] : [];
 export const legacyGroups = (muscleGroup: string | null | undefined): string[] =>
   (muscleGroup && LEGACY_GROUPS[muscleGroup]) || [];
 

@@ -362,7 +362,7 @@ struct AdminDashboardView: View {
         let users = Array(data.clients.sorted { $0.created_at > $1.created_at }.prefix(5))
         return AdminList(header: "Últimos en llegar") {
             if users.isEmpty {
-                EmptyStateView(symbol: "person.2", title: "Todavía no hay usuarios", message: "Cuando alguien se registre aparecerá aquí.")
+                EmptyStateView(symbol: "person.2", title: data.profiles.isEmpty ? "Todavía no hay usuarios" : "Nadie nuevo de momento", message: data.profiles.isEmpty ? "Cuando alguien se registre aparecerá aquí." : "Las cuentas de prueba y las del equipo no cuentan.")
             }
             ForEach(Array(users.enumerated()), id: \.element.id) { index, user in
                 Button { Haptics.tap(); onNavigate(.adminUsers) } label: {

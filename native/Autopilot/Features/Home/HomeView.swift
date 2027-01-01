@@ -690,12 +690,18 @@ struct HomeView: View {
             case .nutrition: onNavigate(.nutrition)
             }
         }
-        .onChange(of: snapshot?.completedToday ?? false) { _, done in if done { celebrateIfNeeded() } }
+        .onChange(of: snapshot?.completedToday ?? false) { _, done in
+            guard done else { return }
+            // Al terminar se vuelve a hoy, aunque el entreno se abriera desde la portada de otro día.
+            selectedDate = LocalDate.string()
+            celebrateIfNeeded()
+        }
         .sheet(item: $sheetRequest, onDismiss: {
             guard startAfterDismiss else { return }
             startAfterDismiss = false
             if let plan = sheetPlan { Task { await startRoutine(plan) } }
         }) { request in sheetView(request) }
+        .keeping(streakDays)
         .sheet(isPresented: $streakOpen) {
             StreakSheet(info: streak, days: streakDays, userId: session.userId, plans: model.sessions)
                 .presentationDetents([.large])
@@ -989,7 +995,7 @@ struct HomeView: View {
                 let kg = last[exercise.name]?.last { $0.done && $0.isWarmup != true }.flatMap { Progression.weight($0.weight) }
                 return .init(name: exercise.name, goal: "\(exercise.series) × \(exercise.reps)" + (kg.map { " · \(Progression.kgText($0)) kg" } ?? ""), kg: kg.map { "\(Progression.kgText($0)) kg" })
             }
-            widget.meals = snap.meals
+            widget.meals = NutritionAccess.shared.isOn ? snap.meals : []
             _ = HabitWidget.collectMeals(session.userIdString)
             widget.mealsEaten = Array(eatenMeals)
             widget.mealsDay = WidgetSnapshot.dayKey()
@@ -1130,13 +1136,10 @@ private struct HomeDashboardExtras: View {
 
     var body: some View {
         VStack(spacing: 14) {
-            HomeNutritionCard(kcal: calorieTarget, macros: macros, mealsDone: mealsDone, mealCount: mealCount, offersPlus: !hasPlus, action: onNutrition)
+            HomeNutritionCard(kcal: calorieTarget, macros: macros, mealsDone: mealsDone, mealCount: nutrition.isOn ? mealCount : 0, offersPlus: !nutrition.isOn, action: onNutrition)
             HomeScanCard(userId: userId, action: onScan)
         }
     }
-
-    /// Con comidas, el servidor ya confirmó Plus (la RLS solo las deja leer con Plus).
-    private var hasPlus: Bool { mealCount > 0 || nutrition.isOn }
 }
 
 // MARK: - Estado y caché de «hoy»
@@ -1183,6 +1186,7 @@ struct HeaderStreak: View {
         }
         .task(id: session.userIdString) { load() }
         .onReceive(NotificationCenter.default.publisher(for: .habitDaysChanged)) { _ in load() }
+        .keeping(plans)
         .sheet(isPresented: $open) {
             StreakSheet(info: info, days: days, userId: session.userId, plans: plans)
                 .presentationDetents([.large])

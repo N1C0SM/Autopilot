@@ -69,7 +69,7 @@ export function ExerciseSwap({ original, current, movementPattern, muscleGroup, 
         if (obError) throw obError;
         if (ob?.equipment_type) style = ob.equipment_type;
       }
-      let query = supabase.from("exercises").select("name, image_url, video_url, muscle_group, exercise_type, movement_pattern, stimulus_type, load_level").neq("name", original).limit(60);
+      let query = supabase.from("exercises").select("name, image_url, video_url, muscle_group, exercise_type, movement_pattern, stimulus_type, load_level").eq("status", "published").neq("name", original).limit(60);
       if (movementPattern) query = query.eq("movement_pattern", movementPattern);
       else if (muscleGroup) query = query.eq("muscle_group", muscleGroup);
       const { data, error } = await query;

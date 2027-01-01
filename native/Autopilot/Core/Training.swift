@@ -153,15 +153,14 @@ extension DayPlan {
     /// ejercicios (hasta tres). Igual que `sessionMuscles` en la web.
     var sessionMuscles: String {
         guard isGym else { return "" }
-        let parts = title.components(separatedBy: " · ")
-        if parts.count > 1 { return parts.dropFirst().joined(separator: " · ") }
-        guard (muscle_focus ?? "").trimmingCharacters(in: .whitespaces).isEmpty else { return "" }
         var groups: [String] = []
         for group in (exercises ?? []).compactMap({ $0.muscle_group?.trimmingCharacters(in: .whitespaces) }) where !group.isEmpty {
             if !groups.contains(group) { groups.append(group) }
         }
         let shown = Array(groups.prefix(3))
-        return shown.isEmpty ? "" : DayPlan.formatFocus(shown.joined(separator: ", "))
+        if !shown.isEmpty { return DayPlan.formatFocus(shown.joined(separator: ", ")) }
+        // El foco guardado se queda viejo al cambiar ejercicios: solo cuando no se sabe el músculo de ninguno.
+        return title.components(separatedBy: " · ").dropFirst().joined(separator: " · ")
     }
 
     /// La línea de la sesión en Entrenar: «6 ejercicios · ≈ 45 min» en el gimnasio (sin ejercicios, la

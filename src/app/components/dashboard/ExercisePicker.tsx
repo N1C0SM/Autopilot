@@ -79,6 +79,8 @@ const ExercisePicker = ({ open, onOpenChange, onPick, existing = [] }: Props) =>
     void fetchAllRows((from, to) => supabase
       .from("exercises")
       .select("id,name,muscle_group,exercise_type,movement_pattern,stimulus_type,load_level,image_url,video_url,tracking_mode,fatigue_level")
+      // Solo lo publicado: una cuenta de administrador también lee los borradores.
+      .eq("status", "published")
       .order("name").order("id")
       .range(from, to))
       .then(({ data, error }) => {

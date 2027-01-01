@@ -784,7 +784,7 @@ describe("paridad web ↔ apps nativas", () => {
     expect(read("src/app/components/ExercisePreviewSheet.tsx")).not.toContain("Todavía sin vídeo");
     // Progreso sigue con la foto quieta en los dos lados (la cifra es la protagonista).
     expect(read("src/app/components/dashboard/WorkoutProgress.tsx")).not.toContain("video=");
-    expect(read("native/Autopilot/Features/Progress/ProgressScreen.swift")).toContain("ProgressRecordThumb(url: image, size: 52)");
+    expect(read("native/Autopilot/Features/Progress/ProgressScreen.swift")).toContain("url: image, size: 52)");
   });
 
   it("Admin → Biblioteca: «Generar vídeos de los ejercicios de los planes» con la misma cuenta, el mismo coste, confirmación, uno a uno y «Parar», en la web y en la app", () => {
@@ -1566,7 +1566,7 @@ describe("paridad web ↔ apps nativas", () => {
     const pairs: Array<[string, string]> = [
       ["background", "background"], ["foreground", "foreground"], ["card", "card"], ["secondary", "secondary"],
       ["muted", "muted-foreground"], ["accent", "accent"], ["border", "border"], ["separator", "border"],
-      ["success", "success"],
+      // `success` es el color de marca en los dos lados.
     ];
     pairs.forEach(([p, t]) => close(`Palette.${p} ↔ --${t}`, palette(p), token(t)));
     // Textos, iconos y botones van en tinta; el amarillo de marca (`--brand`, fuera de la capa base) es el mismo en los dos.
@@ -1700,7 +1700,7 @@ describe("paridad web ↔ apps nativas", () => {
     expect(app).toContain(".symbolSize(220)");
     // Sin foto del ejercicio, su huella; nunca un cuadro gris.
     expect(strengthWeb).toContain("<ExerciseThumb image={images[open]} name={open} size=\"lg\" />");
-    expect(app).toContain("ProgressRecordThumb(url: image, size: 72)");
+    expect(app).toContain("url: image, size: 72)");
     // Récords vacío: misma portada, textos y acción en las dos.
     for (const text of ["Tu primer récord está a un entreno", "Cada vez que registras una serie con peso, guardamos tu mejor marca de ese ejercicio.", "Ir a entrenar"]) {
       expect(app, text).toContain(text);

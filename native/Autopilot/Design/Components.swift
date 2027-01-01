@@ -1506,3 +1506,9 @@ extension View {
         onReceive(TourBus.taps) { if demo { perform($0) } }
     }
 }
+
+extension View {
+    /// Un estado que solo se lee dentro de una hoja no la pone al día: se abría con el valor de antes de cargar
+    /// (tus niveles vacíos contra un amigo, la comida sin foto). Nombrarlo aquí lo hace parte de la pantalla.
+    func keeping<Value>(_ value: Value) -> Self { self }
+}

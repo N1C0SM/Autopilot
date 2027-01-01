@@ -24,6 +24,12 @@ describe("buildRecentSessions", () => {
     expect(sessions[0].title).toBe("Entreno");
   });
 
+  it("si dos sesiones comparten lo mismo, es la del día con que se guardó", () => {
+    const plans = [{ day: "Lunes", name: "Full Body A", exercises: ["Press banca", "Remo"] }, { day: "Viernes", name: "Full Body C", exercises: ["Press banca"] }];
+    const [session] = buildRecentSessions([{ exercise_name: "Press banca", day_label: "Viernes", logged_at: "2026-12-30", sets_completed: [set(4, "")] }], plans);
+    expect(session.title).toBe("Full Body C");
+  });
+
   it("dice el día como lo dirías", () => {
     const now = new Date(2026, 11, 29, 0, 30);
     expect(sessionDay("2026-12-29", now)).toBe("Hoy");

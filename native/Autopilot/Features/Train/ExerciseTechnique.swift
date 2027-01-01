@@ -166,9 +166,9 @@ enum ExerciseGuide {
             mistakes: ["Tirar por detrás de la nuca.", "Balancear el torso para mover el peso."]),
         "row": ExerciseGuideContent(
             steps: [
-                "Inclina el torso con la espalda neutra, o apóyate en un banco.",
+                "Espalda recta y pecho abierto: sentado, inclinado o apoyado, según el remo.",
                 "Tira del peso hacia la parte baja del pecho llevando los codos atrás.",
-                "Baja controlado hasta estirar los brazos.",
+                "Vuelve controlado hasta estirar los brazos.",
             ],
             cues: ["Junta las escápulas al final del tirón.", "El torso no ayuda a subir el peso.", "Cuello alineado con la espalda."],
             mistakes: ["Redondear la espalda.", "Encoger los hombros al tirar."]),
@@ -268,6 +268,102 @@ enum ExerciseGuide {
             ],
             cues: ["Pausa arriba y abajo.", "Recorrido completo.", "Rodillas estiradas, o flexionadas en la variante sentado."],
             mistakes: ["Rebotar abajo.", "Hacer medias repeticiones."]),
+        "sidePlank": ExerciseGuideContent(
+            steps: [
+                "Túmbate de lado con el antebrazo en el suelo, el codo bajo el hombro y los pies juntos.",
+                "Sube la cadera hasta que el cuerpo quede recto de la cabeza a los pies.",
+                "Mantén la posición respirando y repite con el otro lado.",
+            ],
+            cues: ["Empuja el suelo con el antebrazo.", "Cadera alta y mirando al frente, sin girarla.", "Con las rodillas apoyadas es más fácil."],
+            mistakes: ["Dejar caer la cadera.", "Hundir el hombro de apoyo."]),
+        "cableCrunch": ExerciseGuideContent(
+            steps: [
+                "De rodillas frente a la polea alta, con la cuerda a los lados de la cabeza.",
+                "Enrolla el torso llevando los codos hacia los muslos.",
+                "Sube despacio hasta notar el abdomen estirado.",
+            ],
+            cues: ["La cadera no se mueve: solo se enrolla la columna.", "Las manos van quietas, junto a la cabeza.", "Suelta el aire al bajar."],
+            mistakes: ["Tirar con los brazos.", "Sentarte sobre los talones para bajar el peso."]),
+        "hipAbduction": ExerciseGuideContent(
+            steps: [
+                "Siéntate con la espalda apoyada y las almohadillas por fuera de las rodillas.",
+                "Abre las piernas empujando con las rodillas hasta donde llegues.",
+                "Aguanta un momento y cierra despacio, sin que las placas se toquen.",
+            ],
+            cues: ["La cadera no se despega del asiento.", "Empuja con las rodillas, no con los pies.", "Recorrido completo."],
+            mistakes: ["Abrir con impulso.", "Dejar que el peso te cierre las piernas de golpe."]),
+        "hipAdduction": ExerciseGuideContent(
+            steps: [
+                "Siéntate con la espalda apoyada y las almohadillas por dentro de las rodillas.",
+                "Junta las piernas apretando la parte interna de los muslos.",
+                "Aguanta un momento y abre despacio hasta notar el estiramiento.",
+            ],
+            cues: ["Empieza con una apertura que no moleste.", "Espalda y cadera quietas.", "Controla la vuelta."],
+            mistakes: ["Abrir más de lo que tu cadera tolera.", "Dejar que el peso te abra las piernas de golpe."]),
+        "rearDelt": ExerciseGuideContent(
+            steps: [
+                "Coloca el torso estable y los brazos delante, a la altura de los hombros, con los codos algo flexionados.",
+                "Abre los brazos hacia los lados y atrás hasta la línea de los hombros.",
+                "Vuelve despacio sin perder la tensión.",
+            ],
+            cues: ["Piensa en separar las manos, no en juntar la espalda.", "El ángulo del codo no cambia.", "Hombros lejos de las orejas."],
+            mistakes: ["Usar demasiado peso y tirar con la espalda.", "Encoger los hombros."]),
+        "gluteKick": ExerciseGuideContent(
+            steps: [
+                "Apoya el torso y las manos, con el abdomen firme.",
+                "Empuja la pierna hacia atrás hasta alinearla con el cuerpo, apretando el glúteo.",
+                "Vuelve despacio hasta notar el estiramiento y, al terminar, cambia de pierna.",
+            ],
+            cues: ["Empuja con el talón.", "La cadera mira al frente todo el tiempo.", "Aguanta un segundo atrás."],
+            mistakes: ["Arquear la zona lumbar para subir más.", "Balancear la pierna."]),
+        "pullover": ExerciseGuideContent(
+            steps: [
+                "De pie frente a la polea alta, con el torso algo inclinado y los brazos casi estirados.",
+                "Baja las manos en arco hasta los muslos, llevando los codos hacia la cadera.",
+                "Sube despacio hasta notar el estiramiento en los dorsales.",
+            ],
+            cues: ["El ángulo del codo no cambia.", "Costillas abajo y abdomen firme.", "Tira con la espalda, no con las manos."],
+            mistakes: ["Doblar los codos y convertirlo en un jalón.", "Ayudarte con el torso."]),
+        "serratusPunch": ExerciseGuideContent(
+            steps: [
+                "Coloca los brazos estirados delante del pecho, con el peso o la polea en las manos.",
+                "Empuja hacia delante separando las escápulas, sin doblar los codos.",
+                "Vuelve despacio juntando las escápulas.",
+            ],
+            cues: ["El recorrido es corto: solo se mueven las escápulas.", "Codos siempre estirados.", "Hombros lejos de las orejas."],
+            mistakes: ["Doblar los codos y convertirlo en un press.", "Encoger los hombros."]),
+        "overheadTriceps": ExerciseGuideContent(
+            steps: [
+                "Lleva las manos por encima o por detrás de la cabeza, con los codos flexionados y mirando al frente.",
+                "Estira los brazos del todo moviendo solo los antebrazos.",
+                "Vuelve despacio hasta notar el estiramiento en el tríceps.",
+            ],
+            cues: ["Los codos se quedan quietos y cerca de la cabeza.", "Abdomen firme y costillas abajo.", "Recorrido completo."],
+            mistakes: ["Abrir los codos.", "Arquear la zona lumbar."]),
+        "dumbbellShoulderPress": ExerciseGuideContent(
+            steps: [
+                "Con la espalda recta, sube las mancuernas a la altura de los hombros y los codos debajo de las manos.",
+                "Empuja hacia arriba hasta estirar los brazos.",
+                "Baja despacio hasta que las mancuernas vuelvan a la altura de las orejas.",
+            ],
+            cues: ["Codos algo por delante del cuerpo.", "Costillas abajo: sin arquear la espalda.", "Muñecas rectas."],
+            mistakes: ["Arquear la zona lumbar para empujar.", "Chocar las mancuernas arriba."]),
+        "machinePress": ExerciseGuideContent(
+            steps: [
+                "Ajusta el asiento para que los agarres queden a la altura del pecho, o de los hombros si el press es vertical.",
+                "Espalda y cabeza apoyadas, escápulas atrás, y empuja hasta casi estirar los brazos.",
+                "Vuelve despacio hasta notar el estiramiento.",
+            ],
+            cues: ["Muñecas rectas, en línea con los antebrazos.", "Codos algo por debajo de los hombros.", "Los hombros no se despegan del respaldo."],
+            mistakes: ["Bloquear los codos de golpe.", "Dejar caer el peso entre repeticiones."]),
+        "dumbbellPress": ExerciseGuideContent(
+            steps: [
+                "Túmbate en el banco, plano o a unos 30° si es inclinado, con las escápulas juntas y los pies firmes.",
+                "Con las mancuernas a los lados del pecho, empuja hacia arriba hasta estirar los brazos.",
+                "Baja despacio hasta notar el estiramiento en el pecho.",
+            ],
+            cues: ["Codos a unos 45° del torso, no abiertos en cruz.", "Muñecas rectas sobre los codos.", "Las dos mancuernas suben a la vez."],
+            mistakes: ["Chocar las mancuernas arriba.", "Perder la posición de las escápulas al empujar."]),
         "skill": ExerciseGuideContent(
             steps: [
                 "Calienta muñecas, hombros y escápulas antes de empezar.",

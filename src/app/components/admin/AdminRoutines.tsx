@@ -7,6 +7,7 @@ import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, 
 import { Textarea } from "@/shared/components/ui/textarea";
 import { supabase } from "@/shared/integrations/supabase/client";
 import { hapticNotify, hapticTap } from "@/shared/lib/native";
+import { figureImage } from "@/shared/lib/bundledFigure";
 import { useLightMedia } from "@/shared/lib/exerciseLightMedia";
 import { COMMUNITY_ROUTINES, withoutAnimation, type CommunityRoutine } from "@/shared/lib/communityRoutines";
 import { limitsLine, publishProblems, REVIEW_REASONS } from "@/shared/lib/publishRules";
@@ -126,12 +127,15 @@ const AdminRoutines = () => {
   const row = (item: Template) => {
     const wrong = blockers(item.name, item.days);
     const count = item.days.reduce((total, day) => total + (day.exercises?.length ?? 0), 0);
+    const figure = item.days.flatMap((day) => day.exercises ?? []).map((exercise) => figureImage(exercise.name, true, false)).find(Boolean);
     return (
       <li key={item.id} className="flex items-center gap-3 py-3 pl-4 pr-2">
         <button type="button" onClick={() => open(item)} className="flex min-w-0 flex-1 items-center gap-3 text-left transition-opacity active:opacity-60">
           {item.cover_url
-            ? <img src={item.cover_url} alt="" className="h-12 w-12 shrink-0 rounded-full object-cover" />
-            : <span className="grid h-12 w-12 shrink-0 place-items-center rounded-full bg-secondary"><Dumbbell className="h-5 w-5" aria-hidden="true" /></span>}
+            ? <img src={item.cover_url} alt="" className="h-12 w-12 shrink-0 rounded-[10px] object-cover" />
+            : figure
+              ? <span className="tone-beige grid h-12 w-12 shrink-0 place-items-center overflow-hidden rounded-[10px]"><img src={figure} alt="" loading="lazy" className="h-[88%] w-[88%] object-contain" /></span>
+              : <span className="grid h-12 w-12 shrink-0 place-items-center rounded-[10px] bg-secondary"><Dumbbell className="h-5 w-5" aria-hidden="true" /></span>}
           <span className="min-w-0 flex-1">
             <span className="block type-headline">{item.name}</span>
             <span className="block type-footnote tabular-nums text-muted-foreground">{plural(item.days.length, "sesión", "sesiones")} · {plural(count, "ejercicio", "ejercicios")}</span>

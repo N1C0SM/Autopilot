@@ -57,7 +57,7 @@ const AdminHome = ({ users, toReview, notices, onNavigate, onSelectUser, onOpenN
       </button>
 
       <ListGroup header="Últimos en llegar">
-        {recent.length === 0 && <ListRow title="Todavía no hay usuarios" subtitle="Cuando alguien se registre aparecerá aquí." />}
+        {recent.length === 0 && <ListRow title="Nadie nuevo de momento" subtitle="Las cuentas de prueba y las del equipo no cuentan." />}
         {recent.slice(0, 5).map((u) => {
           const name = u.name?.trim() || u.email;
           return (

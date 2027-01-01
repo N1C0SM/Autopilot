@@ -163,7 +163,7 @@ const GoalPhysiquesEditor = () => {
     <div className="space-y-6">
       <div className="space-y-4">
         <p className="type-subhead text-muted-foreground">
-          Físicos de referencia que verán los usuarios en el AI Scan. Pueden elegir uno como objetivo en vez de subir su propia foto.
+          Físicos de referencia que verán los usuarios en el escáner. Pueden elegir uno como objetivo en vez de subir su propia foto.
         </p>
         <Button type="button" size="lg" className="w-full md:w-auto" onClick={add}>
           Añadir físico
@@ -232,7 +232,7 @@ const GoalPhysiquesEditor = () => {
                   enterKeyHint="done"
                 />
               </div>
-              <ListGroup inset footer="Si lo ocultas, los usuarios no lo verán en el AI Scan.">
+              <ListGroup inset footer="Si lo ocultas, los usuarios no lo verán en el escáner.">
                 <ListRow
                   title="Visible"
                   trailing={

@@ -30,7 +30,12 @@ export function normalizeMuscle(raw?: string | null): string[] {
 
 // Biomechanical synergists by exercise name.
 const RULES: { test: RegExp; primary?: string[]; synergists: string[] }[] = [
-  { test: /press.*(banca|inclinad|declinad|pecho)|bench|flexion|push.?up|fondos.*pecho|aperturas/, primary: ["Pecho"], synergists: ["Tríceps", "Hombros"] },
+  { test: /serratus|serrato/, primary: ["Serrato"], synergists: [] },
+  { test: /abductor/, primary: ["Abductores"], synergists: ["Glúteos"] },
+  { test: /aductor/, primary: ["Aductores"], synergists: [] },
+  { test: /pull.?over/, primary: ["Espalda"], synergists: ["Pecho", "Tríceps"] },
+  { test: /hiperextension|lumbar|superman/, primary: ["Lumbares"], synergists: ["Glúteos", "Isquiotibiales"] },
+  { test: /press.*(banca|inclinad|declinad|pecho|horizontal|plano)|bench|flexion(?!.*piern)|push.?up|fondos.*pecho|aperturas|peck.?deck|contractora|cruce/, primary: ["Pecho"], synergists: ["Tríceps", "Hombros"] },
   { test: /fondos|dips/, primary: ["Tríceps"], synergists: ["Pecho", "Hombros"] },
   { test: /press.*(militar|hombro|arnold)|overhead|pike|handstand|pino/, primary: ["Hombros"], synergists: ["Tríceps", "Trapecios"] },
   { test: /elevacion.*lateral|pajaro|face.?pull/, primary: ["Hombros"], synergists: ["Trapecios"] },

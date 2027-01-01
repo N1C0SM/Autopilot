@@ -124,7 +124,7 @@ function figureTone(img: HTMLImageElement): HTMLCanvasElement {
 /** Lo que hay que tener cargado antes de dibujar: la letra, las figuras y los vehículos. */
 async function loadArt(card: WorkoutCard, light: boolean): Promise<Art> {
   const urls = card.id === "resumen" || card.id === "record" ? [card.figure ?? pantherWin] : card.id === "volumen" ? [card.image]
-    : card.id === "ejercicios" ? card.lines.slice(0, 6).map((l) => figureImage(l.text, light, false)).filter((x): x is string => !!x) : [];
+    : card.id === "ejercicios" ? card.lines.slice(0, 6).map((l) => figureImage(l.text, true, false)).filter((x): x is string => !!x) : [];
   const [images] = await Promise.all([Promise.all(urls.map((url) => loadStoryImage(url))), loadStoryFonts()]);
   return Object.fromEntries(urls.map((url, i) => { const img = images[i]; return [url, img && isFigure(url) ? figureTone(img) : img]; }));
 }
@@ -256,11 +256,11 @@ export function drawWorkoutCard(ctx: CanvasRenderingContext2D, card: WorkoutCard
   } else {
     header(card.title, exerciseCount(card.lines.length));
     card.lines.slice(0, 6).forEach((line, i) => {
-      const y = u(118) + i * u(46), url = figureImage(line.text, light, false);
-      ctx.beginPath(); ctx.arc(pad + u(18), y, u(18), 0, Math.PI * 2); ctx.fillStyle = light ? "#fff" : "rgba(255,255,255,0.1)"; ctx.fill();
+      const y = u(118) + i * u(46), url = figureImage(line.text, true, false);
+      ctx.beginPath(); ctx.arc(pad + u(18), y, u(18), 0, Math.PI * 2); ctx.fillStyle = light ? "#fff" : "#eee6d8"; ctx.fill();
       const img = url ? art[url] : null;
       if (img) { ctx.save(); ctx.clip(); image(img, pad + u(18), y, u(34), u(34)); ctx.restore(); }
-      else text(line.text.slice(0, 1), pad + u(18), y, 15, 700, soft, "center");
+      else text(line.text.slice(0, 1), pad + u(18), y, 15, 700, "rgba(0,0,0,0.55)", "center");
       ctx.font = `700 ${u(16)}px ${STORY_FONT}`;
       const right = ctx.measureText(line.detail).width;
       text(line.detail, W - pad, y, 16, 700, ink, "right");
