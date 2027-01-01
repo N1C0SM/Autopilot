@@ -112,8 +112,7 @@ struct AccountView: View {
     @State private var onboardingLoaded = false
     /// Sección abierta desde el índice (su propia pantalla).
     @State private var openPage: SettingsPage?
-    /// «Amigos», abierta desde tu perfil: la flecha vuelve a él.
-    @State private var friendsPage = false
+    @ObservedObject private var social = Friends.shared
     /// Igual que la web: «training» = Plus; «full», «transform», «personal» = Coach.
     private var tierName: String { ["full", "transform", "personal"].contains(subTier ?? "") ? "Coach" : subTier == "training" ? "Plus" : "Free" }
     /// El plan que tienes de verdad: si el pago ya no está en vigor es Free, aunque la ficha recuerde el nombre de antes.
@@ -459,18 +458,18 @@ struct AccountView: View {
                             .textInputAutocapitalization(.words)
                             #endif
                     }
+                    // Tu nombre es cómo te llamamos; el usuario, único, es con el que te encuentran.
+                    if session.role == .user, social.username != nil { UsernameRow() }
                     fieldRow("Correo") {
                         Text(session.session?.user.email ?? "").foregroundStyle(Palette.muted).lineLimit(1).truncationMode(.middle)
                     }
                 }
+                .task(id: session.userIdString) { await social.load(session.userId) }
                 // En iPhone, iPad y Mac se guarda desde la barra; el admin, que lo ve todo seguido, aquí.
                 if isAdmin {
                     Button { Task { await saveProfile() } } label: { Text("Guardar cambios") }
                         .buttonStyle(.pill).disabled(busy)
                 }
-
-                // Tus amigos y tu nombre de usuario, en tu perfil.
-                if session.role == .user { FriendsCard { friendsPage = true } }
 
     }
 
@@ -985,7 +984,6 @@ struct AccountView: View {
     @ViewBuilder private func sections(_ page: SettingsPage) -> some View {
         switch page {
         case .perfil: profileSection
-        case .amigos: FriendsSection()
         case .datos: dataSection
         case .plan: planSection
         case .entreno: trainingSection
@@ -996,13 +994,6 @@ struct AccountView: View {
         case .legal: legalSection
         case .cuentas: accountsSection
         }
-    }
-
-    /// «Perfil» abre «Amigos» encima. Solo él lleva ese destino: si cada página lo llevase, se crearían unas a otras sin fin.
-    @ViewBuilder private func page(_ page: SettingsPage) -> some View {
-        if page == .perfil {
-            pageContent(page).navigationDestination(isPresented: $friendsPage) { pageContent(.amigos) }
-        } else { pageContent(page) }
     }
 
     /// Pantalla de una sección: su contenido con el mismo lienzo, aviso y teclado que el índice.
@@ -1056,7 +1047,7 @@ struct AccountView: View {
 
     var body: some View {
         if let only {
-            page(only)
+            pageContent(only)
                 .task { await load() }
                 .task { if let fresh = await AppLook.load() { look = fresh } }
                 .onTourTap(demo) { tap in
@@ -1115,8 +1106,7 @@ struct AccountView: View {
         }
         .screenBackground()
         .sheet(item: $legalDoc) { key in LegalDocView(key: key.id) }
-        .navigationDestination(item: $openPage) { page($0) }
-        .onChange(of: openPage) { friendsPage = false }
+        .navigationDestination(item: $openPage) { pageContent($0) }
         // Otra pantalla pidió una página concreta (Nutrición → «Tus datos y objetivo»): se abre directa.
         .onAppear { if let target = SettingsPage.pending { SettingsPage.pending = nil; openPage = target } }
         .onReceive(NotificationCenter.default.publisher(for: .openSettingsPage)) { _ in
@@ -1940,7 +1930,7 @@ struct FoodPicker: View {
 
 /// Pantallas de Ajustes que abre el índice (como `SettingsPanel.tsx`).
 enum SettingsPage: String, Identifiable, Hashable {
-    case perfil, amigos, datos, plan, entreno, apariencia, sugerencias, contrasena, privacidad, legal, cuentas
+    case perfil, datos, plan, entreno, apariencia, sugerencias, contrasena, privacidad, legal, cuentas
     var id: String { rawValue }
     /// Página que Ajustes debe abrir al llegar (enlace directo desde otra pestaña).
     @MainActor static var pending: SettingsPage?
@@ -1953,7 +1943,6 @@ enum SettingsPage: String, Identifiable, Hashable {
     var title: String {
         switch self {
         case .perfil: "Perfil"
-        case .amigos: "Amigos"
         case .datos: "Tus datos y objetivo"
         case .plan: "Suscripción"
         case .entreno: "Tu forma de entrenar"

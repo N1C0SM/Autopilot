@@ -633,7 +633,7 @@ struct HabitProgressSection: View {
         VStack(spacing: 12) {
         // Tu cuerpo, lo primero: cada músculo del color de su nivel y qué tienes mejor.
         if let data, !data.muscles.isEmpty { musclesCard(data) }
-        // Tu marca en un disco y tu último logro en una medalla. Los amigos viven en tu perfil, con tu nombre de usuario.
+        // Tu marca en un disco y tu último logro en una medalla. Los amigos viven en su icono, arriba.
         if let data {
             HStack(spacing: 12) {
                 widget("Mejores marcas", action: onMarks) {
@@ -2324,7 +2324,7 @@ struct FriendsButton: View {
     private func after(_ next: @escaping () -> Void) { open = nil; Task { try? await Task.sleep(for: .seconds(0.45)); next() } }
 }
 
-/// La página «Amigos», abierta desde arriba: la misma que en tu perfil.
+/// La página «Amigos», abierta desde arriba: el único sitio donde viven.
 struct FriendsPage: View {
     var body: some View {
         ScrollView {
@@ -3372,7 +3372,9 @@ struct AddFriendCard: View {
                 UsernameField(placeholder: "@usuario", text: $input) { Task { await add() } }
                 Button("Añadir") { Task { await add() } }.buttonStyle(PillButtonStyle(kind: .primary, height: 48)).fixedSize().disabled(busy || !ready)
             }
+            // El tuyo, para poder decírselo; se cambia en Perfil.
             if let note { Text(note).font(.apFootnote).foregroundStyle(Palette.muted).fixedSize(horizontal: false, vertical: true).transition(.opacity) }
+            else if let mine = social.username { Text("El tuyo es @\(mine)").font(.apFootnote).foregroundStyle(Palette.muted).textSelection(.enabled) }
         }
         .padding(16).frame(maxWidth: .infinity, alignment: .leading).surface(Radius.card)
         .onChange(of: input) { _, new in if !new.isEmpty { note = nil } }
@@ -3406,55 +3408,32 @@ private struct UsernameField: View {
     }
 }
 
-/// Tus amigos en tu perfil: la lista (y quién te lo ha pedido) y tu nombre de usuario (`FriendsCard` en la web).
-struct FriendsCard: View {
-    let onOpen: () -> Void
+/// Tu nombre de usuario, debajo de tu nombre en Perfil; se cambia ahí mismo (`UsernameRow` en la web).
+struct UsernameRow: View {
     @ObservedObject private var social = Friends.shared
-    @EnvironmentObject private var session: SessionModel
     @State private var draft: String?
     @State private var note: String?
     @State private var busy = false
 
     var body: some View {
-        // Con un contenedor de verdad: en un `Group` vacío la carga no llegaba a arrancar y la tarjeta no salía nunca.
-        VStack(spacing: 0) {
-            if let username = social.username {
-                VStack(spacing: 0) {
-                    Button { Haptics.selection(); onOpen() } label: {
-                        HStack(spacing: 8) {
-                            Text("Amigos").font(.apHeadline).foregroundStyle(Palette.foreground)
-                            Spacer()
-                            if !social.requests.isEmpty {
-                                Text(social.requests.count == 1 ? "1 solicitud" : "\(social.requests.count) solicitudes").font(.apFootnote.weight(.semibold)).foregroundStyle(Palette.onGold)
-                                    .padding(.horizontal, 10).padding(.vertical, 3).background(Palette.brandGold, in: Capsule())
-                            } else if !social.friends.isEmpty {
-                                Text("\(social.friends.count)").font(.apBody.monospacedDigit()).foregroundStyle(Palette.muted)
-                            }
-                            DisclosureChevron().foregroundStyle(Palette.muted)
+        if let username = social.username {
+            VStack(spacing: 0) {
+                if draft == nil {
+                    Button { Haptics.tap(); withAnimation(.snappy) { draft = username } } label: {
+                        HStack(spacing: 12) {
+                            Text("Usuario").font(.apBody).foregroundStyle(Palette.foreground)
+                            Spacer(minLength: 0)
+                            Text("@\(username)").font(.apBody).foregroundStyle(Palette.foreground).rowLine()
+                            Text("Cambiar").font(.apSubhead.weight(.semibold)).foregroundStyle(Palette.muted)
                         }
-                        .frame(minHeight: 52).contentShape(Rectangle())
+                        .frame(minHeight: 44).contentShape(Rectangle())
                     }
-                    .buttonStyle(.plain)
-                    Rectangle().fill(Palette.separator).frame(height: 0.5)
-                    if draft == nil {
-                        Button { Haptics.tap(); withAnimation(.snappy) { draft = username } } label: {
-                            HStack(spacing: 12) {
-                                Text("Tu usuario").font(.apBody).foregroundStyle(Palette.muted)
-                                Spacer(minLength: 0)
-                                Text("@\(username)").font(.apHeadline).foregroundStyle(Palette.foreground).rowLine()
-                                Text("Cambiar").font(.apSubhead.weight(.semibold)).foregroundStyle(Palette.muted)
-                            }
-                            .frame(minHeight: 52).contentShape(Rectangle())
-                        }
-                        .buttonStyle(.plain).accessibilityLabel("Tu usuario, \(username). Cambiarlo")
-                    } else {
-                        editor
-                    }
+                    .buttonStyle(.plain).accessibilityLabel("Tu usuario, \(username). Cambiarlo")
+                } else {
+                    editor
                 }
-                .padding(.horizontal, 16).surface(Radius.card)
             }
         }
-        .task(id: session.userIdString) { await social.load(session.userId) }
     }
 
     private var editor: some View {

@@ -93,8 +93,8 @@ function AddFriendField({ onAdded }: { onAdded: () => void }) {
   );
 }
 
-/** «Tu usuario», que se cambia ahí mismo (`UsernameRow` en la app). */
-function UsernameRow({ username, onSaved }: { username: string; onSaved: (name: string) => void }) {
+/** Tu nombre de usuario, debajo de tu nombre en Perfil; se cambia ahí mismo (`UsernameRow` en la app). */
+export function UsernameRow({ username, onSaved }: { username: string; onSaved: (name: string) => void }) {
   const [draft, setDraft] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState<string | null>(null);
@@ -110,8 +110,8 @@ function UsernameRow({ username, onSaved }: { username: string; onSaved: (name: 
   };
   if (draft === null) return (
     <button type="button" onClick={() => { void hapticTap(); setDraft(username); }} aria-label={`Tu usuario, ${username}. Cambiarlo`} className="flex min-h-[52px] w-full items-center gap-3 text-left transition-opacity active:opacity-60">
-      <span className="type-body text-muted-foreground">Tu usuario</span>
-      <span className="min-w-0 flex-1 truncate text-right type-headline">@{username}</span>
+      <span className="type-body">Usuario</span>
+      <span className="min-w-0 flex-1 truncate text-right type-body">@{username}</span>
       <span aria-hidden="true" className="type-subhead font-semibold text-muted-foreground">Cambiar</span>
     </button>
   );
@@ -128,23 +128,6 @@ function UsernameRow({ username, onSaved }: { username: string; onSaved: (name: 
       </span>
       <p role="status" className="mt-2 type-footnote text-muted-foreground">{note ?? "Con este nombre te encuentran tus amigos."}</p>
     </form>
-  );
-}
-
-/** Tus amigos en tu perfil: la lista (y quién te lo ha pedido) y tu nombre de usuario (`FriendsCard` en la app). */
-export function FriendsCard({ social, onOpen }: { social: ReturnType<typeof useFriends>; onOpen: () => void }) {
-  if (!social.username) return null;
-  return (
-    <section aria-label="Amigos" className="surface-card px-4">
-      <button type="button" onClick={onOpen} className="flex min-h-[52px] w-full items-center gap-2 text-left active:opacity-60">
-        <span className="flex-1 type-headline">Amigos</span>
-        {social.requests.length > 0
-          ? <span className="rounded-full bg-[hsl(var(--brand))] px-2.5 py-0.5 type-footnote font-semibold text-black">{social.requests.length === 1 ? "1 solicitud" : `${social.requests.length} solicitudes`}</span>
-          : social.friends.length > 0 && <span className="type-body tabular-nums text-muted-foreground">{social.friends.length}</span>}
-        <ChevronRight className="h-4 w-4 text-muted-foreground/70" strokeWidth={2.5} aria-hidden="true" />
-      </button>
-      <div className="sep-t"><UsernameRow username={social.username} onSaved={social.setUsername} /></div>
-    </section>
   );
 }
 
@@ -182,6 +165,8 @@ export function AddFriendCard({ social }: { social: ReturnType<typeof useFriends
       <h3 className="type-title3">{social.friends.length ? "Añadir amigo" : "Entrena con un amigo"}</h3>
       {social.friends.length === 0 && <p className="type-subhead text-muted-foreground">Escribe su nombre de usuario. Os pasáis rutinas y montáis grupos.</p>}
       <AddFriendField onAdded={() => void social.load()} />
+      {/* El tuyo, para poder decírselo; se cambia en Perfil. */}
+      {social.username && <p className="select-text type-footnote text-muted-foreground">El tuyo es @{social.username}</p>}
     </section>
   );
 }

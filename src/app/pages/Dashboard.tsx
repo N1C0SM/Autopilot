@@ -269,7 +269,7 @@ const Dashboard = () => {
   const [friendsFrom, setFriendsFrom] = useState<MobileTab | null>(null);
   useEffect(() => { if (section !== "settings") { setSettingsPage(null); setFriendsFrom(null); } }, [section]);
   const openFriends = (id?: string) => { openFriendNext(id ?? null); setFriendsFrom(section === "settings" ? null : section); setSection("settings"); openSettingsPage("ajustes-amigos"); };
-  const leaveSettingsPage = () => { if (friendsFrom && settingsPage === "ajustes-amigos") setSection(friendsFrom); else openSettingsPage(settingsPage === "ajustes-amigos" ? "ajustes-perfil" : null); };
+  const leaveSettingsPage = () => { if (friendsFrom && settingsPage === "ajustes-amigos") setSection(friendsFrom); else openSettingsPage(null); };
   const settingsTitle = section === "settings" && settingsPage ? SETTINGS_PAGE_TITLES[settingsPage] ?? null : null;
 
   const [tourOpen, setTourOpen] = useState<false | "new" | "again" | readonly HelpStep[]>(false);

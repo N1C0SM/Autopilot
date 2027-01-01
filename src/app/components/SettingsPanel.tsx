@@ -47,7 +47,7 @@ import {
   AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
 } from "@/shared/components/ui/alert-dialog";
 import { MONTHLY_PRICE_EUR, DEFAULT_YEARLY_PRICE_EUR } from "@/shared/config/pricing";
-import { FriendsCard, useFriends } from "@/app/components/habit/Friends";
+import { UsernameRow, useFriends } from "@/app/components/habit/Friends";
 import FriendsPage from "@/app/components/habit/FriendsPage";
 import { getWorkoutLayout, getWorkoutRestSeconds, REST_PRESETS, setWorkoutLayout, setWorkoutRestSeconds, getWorkoutView, setWorkoutView, type WorkoutLayout, type WorkoutView } from "@/shared/lib/workoutPreferences";
 import { getConsumerPlan, type ConsumerPlan } from "@/shared/lib/entitlements";
@@ -938,11 +938,6 @@ const SettingsPanel = ({ onUpgrade, kcal, adminMode = false, page: controlledPag
       </div>
 
       <div className={wide ? "flex min-w-0 flex-col gap-6" : "contents"}>
-      {wide && page === "ajustes-amigos" && (
-        <button type="button" onClick={() => { void hapticTap(); openPage("ajustes-perfil"); }} className="-mb-4 inline-flex min-h-11 items-center gap-1 self-start type-body transition-opacity active:opacity-60">
-          <ChevronLeft className="h-5 w-5" aria-hidden="true" />Perfil
-        </button>
-      )}
       {wide && page && <h2 className="type-title1">{SETTINGS_PAGE_TITLES[page]}</h2>}
       {/* Profile */}
       {!adminMode && social.username && (
@@ -1029,6 +1024,8 @@ const SettingsPanel = ({ onUpgrade, kcal, adminMode = false, page: controlledPag
               className={rowInput}
             />
           </FieldRow>
+          {/* Tu nombre es cómo te llamamos; el usuario, único, es con el que te encuentran. */}
+          {!adminMode && social.username && <div className="sep-b"><UsernameRow username={social.username} onSaved={social.setUsername} /></div>}
           <FieldRow label="Correo" htmlFor="settings-email">
             <Input
               id="settings-email"
@@ -1048,9 +1045,6 @@ const SettingsPanel = ({ onUpgrade, kcal, adminMode = false, page: controlledPag
           </FieldRow>
         </ListGroup>
         <SaveAction inBar={page === "ajustes-perfil"} state={profileSaveState} changed={profileKey !== savedProfileKey} label="Guardar perfil" onSave={() => void saveProfile()} />
-
-        {/* Tus amigos y tu nombre de usuario, en tu perfil. */}
-        {!adminMode && <FriendsCard social={social} onOpen={() => { void hapticTap(); openPage("ajustes-amigos"); }} />}
       </div>
 
       {/* Lo que la gente quiere contarnos. */}
