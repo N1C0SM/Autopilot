@@ -419,7 +419,7 @@ struct AppTour: View {
         Page(section: .progress, scene: .achievements, panther: "pantera-alto", turtle: "tortuga-salta", ask: "¿Me dais una medalla?",
              title: "Tus logros", detail: "Ganas uno al entrenar más días, mover más kilos o mantener la racha.", reply: "¡Me la cuelgo ya!"),
         Page(section: .progress, scene: .friends, panther: "pantera-explica", turtle: "tortuga-duda", ask: "Mi primo dice que entrena más",
-             title: "Invítale y lo vemos", detail: "Búscale por su nombre de usuario: os pasáis rutinas y, con Plus, competís.", reply: "¡Se va a enterar!", friends: true),
+             title: "Invítale y lo vemos", detail: "Aquí están tus amigos y tus grupos. Entras siempre con el icono de las dos personas, arriba.", reply: "¡Se va a enterar!", friends: true),
         Page(section: .home, scene: .settings(.entreno), panther: "pantera-senala", turtle: "tortuga-duda", ask: "¿Y si se me olvida venir?",
              title: "Yo te aviso", detail: "Si te toca entrenar, te lo recuerdo. Si toca descansar, también.", reply: "Vale, pero con cariño."),
         Page(section: .home, scene: .account, panther: "pantera-movil", turtle: "tortuga-duda", ask: "¿Y si cambio de objetivo?",
@@ -468,7 +468,8 @@ struct AppTour: View {
         if let steps = tour.steps {
             let asked: [Page] = steps.compactMap { step in
                 guard var page = (all + Self.allPages).first(where: { $0.title == step.title }) else { return nil }
-                if let say = step.say, !say.isEmpty { page.detail = say }
+                // En Amigos ya estás dentro: «toca arriba» no tendría nada que tocar.
+                if let say = step.say, !say.isEmpty, !page.friends { page.detail = say }
                 return page
             }
             return asked.isEmpty ? all : asked

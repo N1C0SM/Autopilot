@@ -1362,6 +1362,8 @@ const Dashboard = () => {
 
   /** Recorrido y bienvenida a Plus, encima de todo: el recorrido mueve el panel de verdad por sus pestañas. */
   const showInTour = (target: TourSection) => {
+    if (target === "friends") { openFriends(); return; }
+    if (target === "settings") openSettingsPage(null);
     setSection(target === "scan" ? "progress" : target);
     if (target === "scan" || target === "progress") setProgressTab(target === "scan" ? "photos" : "evolution");
     window.scrollTo({ top: 0 });

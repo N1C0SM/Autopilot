@@ -46,8 +46,8 @@ export default function AppTour({ fresh = false, steps, plusPrice, nutrition, on
   const touchX = useRef<number | null>(null);
   // Con Plus activo (o en campaña) se enseñan también tus comidas.
   const all = plusPrice || !nutrition ? TOUR_PAGES.filter((item) => !item.nutrition && (!item.plus || plusPrice)) : TOUR_PAGES.filter((item) => !item.plus);
-  // Lo que ha pedido el chat, en su orden y con las palabras que ha elegido para ti.
-  const asked = (steps ?? []).flatMap(({ title, say }) => TOUR_PAGES.filter((item) => item.title === title).map((item) => (say ? { ...item, detail: say } : item)));
+  // Lo que ha pedido el chat, en su orden y con las palabras que ha elegido para ti (en Amigos ya estás dentro: «toca arriba» no vale).
+  const asked = (steps ?? []).flatMap(({ title, say }) => TOUR_PAGES.filter((item) => item.title === title).map((item) => (say && item.section !== "friends" ? { ...item, detail: say } : item)));
   const pages = asked.length ? asked : fresh ? all.filter((item) => TOUR_CORE.includes(item.title)) : all;
   const count = pages.length + (plusPrice && !steps ? 1 : 0);
   const onPlus = index >= pages.length;

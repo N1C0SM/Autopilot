@@ -5,7 +5,7 @@ export const PLUS_WELCOME = {
 };
 
 export interface TourPage {
-  section: "home" | "training" | "progress" | "scan" | "library" | "nutrition" | "settings"; panther: string; turtle: string; ask: string; title: string; detail: string;
+  section: "home" | "training" | "progress" | "scan" | "library" | "nutrition" | "settings" | "friends"; panther: string; turtle: string; ask: string; title: string; detail: string;
   /** Lo que contesta la tortuga después. */
   reply: string;
   /** Lo que tocas tú, en orden (`data-tour`). */
@@ -117,8 +117,8 @@ export const TOUR_PAGES: readonly TourPage[] = [
     title: "Tus logros", detail: "Ganas uno al entrenar más días, mover más kilos o mantener la racha.", reply: "¡Me la cuelgo ya!",
   },
   {
-    section: "settings", panther: "pantera-explica", turtle: "tortuga-duda", ask: "Mi primo dice que entrena más",
-    title: "Invítale y lo vemos", detail: "Búscale por su nombre de usuario: os pasáis rutinas y, con Plus, competís.", reply: "¡Se va a enterar!",
+    section: "friends", panther: "pantera-explica", turtle: "tortuga-duda", ask: "Mi primo dice que entrena más",
+    title: "Invítale y lo vemos", detail: "Aquí están tus amigos y tus grupos. Entras siempre con el icono de las dos personas, arriba.", reply: "¡Se va a enterar!",
   },
   {
     section: "settings", panther: "pantera-movil", turtle: "tortuga-duda", ask: "¿Y si cambio de objetivo?",
