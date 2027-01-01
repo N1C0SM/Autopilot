@@ -329,7 +329,7 @@ enum HabitReminders {
 
     static func welcome() async {
         UserDefaults.standard.set(true, forKey: "notifications-welcome")
-        let content = NoticeVoice.panther.content("Notificaciones activadas", "Te diré qué toca cada día. Elige cuáles quieres en Ajustes, «Privacidad y mis datos».")
+        let content = NoticeVoice.panther.content("Notificaciones activadas", "Elige cuáles quieres en Ajustes, «Privacidad y mis datos».")
         try? await UNUserNotificationCenter.current().add(UNNotificationRequest(
             identifier: "welcome", content: content, trigger: UNTimeIntervalNotificationTrigger(timeInterval: 4, repeats: false)))
     }
@@ -515,8 +515,8 @@ enum HabitReminders {
             .filter { $0.done && $0.isWarmup != true && $0.reps > 0 }
         guard let best = sets.max(by: { (kg($0), $0.reps) < (kg($1), $1.reps) }) else { return fallback }
         let mark = kg(best) > 0 ? "\(best.weight) kg × \(best.reps)" : "\(best.reps) repeticiones"
-        return ["\(exercise): la última vez, \(mark). Supéralo.",
-                "Empiezas por \(exercise). Calienta y ve a por más de \(mark).",
+        return ["\(exercise): supera \(mark).",
+                "Empiezas por \(exercise). Supera \(mark).",
                 "Marca a batir en \(exercise): \(mark)."][turn % 3]
     }
 }
