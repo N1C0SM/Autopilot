@@ -1060,6 +1060,8 @@ export type Database = {
           invited_by: string | null
           is_admin: boolean
           joined_at: string | null
+          muted: boolean
+          read_at: string | null
           user_id: string
         }
         ComputedFields: never
@@ -1070,6 +1072,8 @@ export type Database = {
           invited_by?: string | null
           is_admin?: boolean
           joined_at?: string | null
+          muted?: boolean
+          read_at?: string | null
           user_id: string
         }
         Update: {
@@ -1079,6 +1083,8 @@ export type Database = {
           invited_by?: string | null
           is_admin?: boolean
           joined_at?: string | null
+          muted?: boolean
+          read_at?: string | null
           user_id?: string
         }
         Relationships: [
@@ -1147,6 +1153,7 @@ export type Database = {
           medals_public: boolean
           routines_public: boolean
           user_id: string
+          workouts_public: boolean
         }
         ComputedFields: never
         Insert: {
@@ -1154,12 +1161,14 @@ export type Database = {
           medals_public?: boolean
           routines_public?: boolean
           user_id: string
+          workouts_public?: boolean
         }
         Update: {
           medals?: NonNullable<Json>
           medals_public?: boolean
           routines_public?: boolean
           user_id?: string
+          workouts_public?: boolean
         }
         Relationships: []
       }
@@ -1258,6 +1267,69 @@ export type Database = {
           user_id?: string
         }
         Relationships: []
+      }
+      group_message_cheers: {
+        Row: {
+          message_id: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          message_id: string
+          user_id: string
+        }
+        Update: {
+          message_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "group_message_cheers_message_id_fkey"
+            columns: ["message_id"]
+            isOneToOne: false
+            referencedRelation: "group_messages"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      group_messages: {
+        Row: {
+          body: string
+          created_at: string
+          group_id: string
+          id: string
+          kind: string
+          user_id: string
+          workout_day: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          body: string
+          created_at?: string
+          group_id: string
+          id?: string
+          kind?: string
+          user_id: string
+          workout_day?: string | null
+        }
+        Update: {
+          body?: string
+          created_at?: string
+          group_id?: string
+          id?: string
+          kind?: string
+          user_id?: string
+          workout_day?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "group_messages_group_id_fkey"
+            columns: ["group_id"]
+            isOneToOne: false
+            referencedRelation: "friend_groups"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       launch_state: {
         Row: {
@@ -1440,6 +1512,7 @@ export type Database = {
           id: string
           message: string
           read: boolean
+          ref: string | null
           title: string
           type: string
           user_id: string
@@ -1450,6 +1523,7 @@ export type Database = {
           id?: string
           message: string
           read?: boolean
+          ref?: string | null
           title: string
           type?: string
           user_id: string
@@ -1459,6 +1533,7 @@ export type Database = {
           id?: string
           message?: string
           read?: boolean
+          ref?: string | null
           title?: string
           type?: string
           user_id?: string
@@ -2929,6 +3004,7 @@ export type Database = {
       }
       user_feedback: {
         Row: {
+          chat_message: string | null
           created_at: string
           id: string
           kind: string
@@ -2939,6 +3015,7 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          chat_message?: string | null
           created_at?: string
           id?: string
           kind: string
@@ -2948,6 +3025,7 @@ export type Database = {
           user_id: string
         }
         Update: {
+          chat_message?: string | null
           created_at?: string
           id?: string
           kind?: string
@@ -2956,7 +3034,15 @@ export type Database = {
           reason?: string | null
           user_id?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "user_feedback_chat_message_fkey"
+            columns: ["chat_message"]
+            isOneToOne: false
+            referencedRelation: "group_messages"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       user_roles: {
         Row: {
@@ -3256,6 +3342,10 @@ export type Database = {
       block_user: { Args: { p_on?: boolean; p_user: string }; Returns: boolean }
       cancel_test_plus: { Args: Record<PropertyKey, never>; Returns: boolean }
       check_launch: { Args: { p_apple?: boolean }; Returns: Json }
+      cheer_workout: {
+        Args: { p_id: string; p_on?: boolean }
+        Returns: boolean
+      }
       claim_acquisition: {
         Args: {
           _campaign?: string
@@ -3270,6 +3360,7 @@ export type Database = {
         Returns: string
       }
       claim_routine_link: { Args: { _code: string }; Returns: string }
+      clean_chat_text: { Args: { _text: string }; Returns: string }
       clean_routine_days: {
         Args: { _days: Json; _name: string }
         Returns: Json
@@ -3287,6 +3378,7 @@ export type Database = {
         Args: { _cover?: string; _days: Json; _name: string }
         Returns: string
       }
+      delete_group_message: { Args: { p_id: string }; Returns: boolean }
       dismiss_shared_routine: { Args: { _id: string }; Returns: undefined }
       exercise_name_key: { Args: { _name: string }; Returns: string }
       friend_groups_all: {
@@ -3494,6 +3586,10 @@ export type Database = {
           price: number
         }[]
       }
+      group_chat: {
+        Args: { p_before?: string; p_group: string }
+        Returns: Json
+      }
       group_muscle_levels: {
         Args: { p_group: string }
         Returns: {
@@ -3501,6 +3597,7 @@ export type Database = {
           user_id: string
         }[]
       }
+      group_name_of: { Args: { _user: string }; Returns: string }
       has_active_nutrition_access: {
         Args: { _user_id: string }
         Returns: boolean
@@ -3514,6 +3611,7 @@ export type Database = {
         Returns: boolean
       }
       has_social_plus: { Args: Record<PropertyKey, never>; Returns: boolean }
+      in_group: { Args: { _group: string }; Returns: boolean }
       invite_to_group: {
         Args: { p_friends: string[]; p_group: string }
         Returns: boolean
@@ -3528,6 +3626,7 @@ export type Database = {
         Returns: boolean
       }
       leave_shared_routine: { Args: { _key: string }; Returns: undefined }
+      mute_group: { Args: { p_group: string; p_on: boolean }; Returns: boolean }
       my_blocks: {
         Args: Record<PropertyKey, never>
         Returns: {
@@ -3561,6 +3660,20 @@ export type Database = {
           username: string
         }[]
       }
+      my_group_chats: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          group_id: string
+          last_at: string
+          last_body: string
+          last_kind: string
+          last_name: string
+          muted: boolean
+          name: string
+          photo_url: string
+          unread: number
+        }[]
+      }
       my_routine_friends: {
         Args: Record<PropertyKey, never>
         Returns: {
@@ -3585,6 +3698,7 @@ export type Database = {
         Returns: {
           medals_public: boolean
           routines_public: boolean
+          workouts_public: boolean
         }[]
       }
       my_username: { Args: Record<PropertyKey, never>; Returns: string }
@@ -3606,6 +3720,7 @@ export type Database = {
       remove_friend: { Args: { p_friend: string }; Returns: undefined }
       report_abuse: {
         Args: {
+          p_chat?: string
           p_group?: string
           p_message?: string
           p_reason: string
@@ -3628,6 +3743,10 @@ export type Database = {
         Args: { _kind: string; _message?: string; _reason?: string }
         Returns: boolean
       }
+      send_group_message: {
+        Args: { p_body: string; p_group: string; p_id: string }
+        Returns: string
+      }
       set_group_admin: {
         Args: { p_admin: boolean; p_group: string; p_user: string }
         Returns: boolean
@@ -3635,7 +3754,7 @@ export type Database = {
       set_my_medals: { Args: { p_ids: Json }; Returns: undefined }
       set_my_muscle_levels: { Args: { p_levels: Json }; Returns: undefined }
       set_my_showcase: {
-        Args: { p_medals: boolean; p_routines: boolean }
+        Args: { p_medals: boolean; p_routines: boolean; p_workouts?: boolean }
         Returns: undefined
       }
       set_username: { Args: { p_username: string }; Returns: string }
@@ -3696,6 +3815,10 @@ export type Database = {
           p_photo?: string
         }
         Returns: boolean
+      }
+      workout_session_name: {
+        Args: { _label: string; _user: string }
+        Returns: string
       }
     }
     Enums: {
