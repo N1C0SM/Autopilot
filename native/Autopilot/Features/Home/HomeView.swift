@@ -595,7 +595,7 @@ struct HomeView: View {
             mealsDone: mealsDone?.done ?? 0,
             mealCount: snapshot?.mealCount ?? 0,
             onNutrition: { onNavigate(.nutrition) },
-            onScan: { onNavigate(.scan) }
+            onScan: { ProgressModel.shared.opensBody = true; onNavigate(.progress) }
         )
     }
 

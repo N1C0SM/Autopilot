@@ -919,7 +919,7 @@ const Dashboard = () => {
             }}
             // «Ver plan» y la cifra de Sesiones: Entrenar, con la rutina y lo hecho esta semana.
             onOpenPlan={() => openTraining()}
-            onOpenScan={() => { setSection("progress"); setProgressTab("scan"); window.scrollTo({ top: 0 }); }}
+            onOpenScan={() => { setSection("progress"); setProgressTab("photos"); window.scrollTo({ top: 0 }); }}
             onUpgrade={plans.plus && !campaign && !isIOSNative() && consumerPlan === "free" && !nutrition ? () => handleCompletePayment("training") : undefined}
             onEditRoutine={() => setEditorOpen(true)}
             onStartWorkout={startSession}

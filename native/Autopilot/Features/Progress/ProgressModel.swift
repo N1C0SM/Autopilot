@@ -64,6 +64,8 @@ struct PhotoScanInfo {
 final class ProgressModel: ObservableObject {
     /// Uno para toda la app: se prepara al abrirla y Progreso sale ya pintado.
     static let shared = ProgressModel()
+    /// El escáner de Hoy abre Progreso por «Cuerpo», con tus escáneres debajo.
+    @Published var opensBody = false
 
     /// Tras pintar Hoy: lo último guardado y la silueta se leen fuera del hilo principal; la red pone los datos al día.
     func preload(userId: UUID) async {

@@ -94,6 +94,7 @@ struct ProgressScreen: View {
                 ScrollView {
                     VStack(alignment: .leading, spacing: 16) {
                         GreetingHeader(.progress)
+                            .onChange(of: model.opensBody, initial: true) { _, asked in if asked { tab = 1; model.opensBody = false } }
                         SegmentedPill(options: ["Fuerza", "Cuerpo"], selection: $tab, gold: true)
                         switch tab {
                         case 0: summary
