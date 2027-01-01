@@ -39,7 +39,7 @@ beforeAll(async () => {
     INSERT INTO auth.users VALUES ('${NICO}'), ('${ANA}'), ('${LUIS}'), ('${EVA}');
     INSERT INTO public.user_roles VALUES ('${EVA}', 'admin');
     INSERT INTO public.profiles VALUES ('${NICO}', 'Nico San', true, true, null), ('${ANA}', 'Ana Ruiz', true, true, null), ('${LUIS}', 'Luis Gil', false, false, null), ('${EVA}', 'Eva', true, true, null);
-    INSERT INTO public.training_plan VALUES ('${ANA}', '[{"day": "Lunes", "day_title": "Push"}]', '[]');
+    INSERT INTO public.training_plan VALUES ('${ANA}', '[{"day": "Lunes", "day_title": "Push"}]', '[]'), ('${NICO}', '[{"day": "Jueves", "type": "gimnasio", "routine_name": "Full Body A · Pecho y espalda"}]', '[]');
   `);
   for (const file of ["20261228170000_friends.sql", "20261229130000_friend_ranking.sql", "20261229213000_friend_muscle_levels.sql", "20261231100000_community_authors.sql", "20261231120000_share_routines.sql", "20261231200000_user_feedback.sql",
     "20261231210000_usernames.sql", "20261231220000_routine_links.sql", "20261231230000_friend_groups.sql", "20261231233000_group_muscle_levels.sql", "20261231234000_group_admins.sql", "20261231235000_group_social.sql", "20261231236000_friend_showcase.sql",
@@ -86,7 +86,7 @@ it("al entrenar se publica solo, una vez al día y con el nombre de la sesión; 
   expect(await as(LUIS, "SELECT * FROM public.my_showcase()")).toEqual([{ medals_public: true, routines_public: false, workouts_public: false }]);
   await as(LUIS, `INSERT INTO public.day_completions VALUES ('${LUIS}', 'Jueves', current_date)`);
   await as(NICO, `INSERT INTO public.day_completions VALUES ('${NICO}', 'Jueves', current_date)`);
-  expect((await chat(ANA)).messages.filter((m) => m.kind === "workout").map((m) => [m.name, m.body])).toEqual([["Ana", "Push"], ["Nico", ""]]);
+  expect((await chat(ANA)).messages.filter((m) => m.kind === "workout").map((m) => [m.name, m.body])).toEqual([["Ana", "Push"], ["Nico", "Full Body A"]]);
 });
 
 it("silenciar quita los avisos, los insultos se tapan y escribir sin parar tiene un tope", async () => {
