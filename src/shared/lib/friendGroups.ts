@@ -28,7 +28,19 @@ export const groupInvite = (group: FriendGroup) => `${group.from_name ?? "Un ami
 /** `null` si el servidor aún no tiene las funciones: no se enseña nada. */
 export async function loadGroups(): Promise<FriendGroup[] | null> {
   const { data, error } = await rpc("my_friend_groups", { p_today: toYmd(new Date()) });
-  return error || !Array.isArray(data) ? null : data as FriendGroup[];
+  if (error || !Array.isArray(data)) return null;
+  known = data as FriendGroup[];
+  return known;
+}
+// Los últimos leídos: el chat se abre al tocar, sin esperar a la red.
+let known: FriendGroup[] | null = null;
+export const knownGroups = () => known;
+export const forgetGroups = () => { known = null; };
+/** Con un solo grupo (o uno solo que leer) y ninguna invitación, el icono de arriba abre su chat; si no, Amigos (`GroupChats.direct` en la app). */
+export function directGroup(groups: readonly FriendGroup[] | null, unread: readonly string[]): FriendGroup | null {
+  if (!groups || groups.some((g) => !g.joined)) return null;
+  if (groups.length === 1) return groups[0];
+  return unread.length === 1 ? groups.find((g) => g.id === unread[0]) ?? null : null;
 }
 const yes = async (fn: string, args: Record<string, unknown>) => { const { data, error } = await rpc(fn, args); return !error && data === true; };
 export const answerGroup = (id: string, accept: boolean) => yes("answer_group_invite", { p_group: id, p_accept: accept });
@@ -54,3 +66,8 @@ export async function saveGroup(group: FriendGroup | null, draft: GroupDraft, pi
   const photo = draft.photo === (group.photo_url ?? null) ? null : draft.photo ?? "";
   return await yes("update_friend_group", { p_group: group.id, p_name: draft.name, p_description: draft.description, p_photo: photo }) ? "ok" : "error";
 }
+
+let next: string | null = null;
+/** A quién abrir al llegar a Amigos desde el grupo. */
+export const openFriendNext = (id: string | null) => { next = id; };
+export const friendToOpen = () => next;

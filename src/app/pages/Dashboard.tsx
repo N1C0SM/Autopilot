@@ -1,4 +1,5 @@
-import { unreadLine, useGroupChats, useGroupChatSync } from "@/shared/lib/groupChat";
+import { openFriendNext } from "@/shared/lib/friendGroups";
+import { useGroupChatSync } from "@/shared/lib/groupChat";
 import { claimPendingFriend } from "@/shared/lib/friendInvites";
 import { syncMuscleRanks } from "@/app/components/habit/Friends";
 import { avatarSrc } from "@/shared/lib/avatarChoices";
@@ -63,6 +64,7 @@ import { NUTRITION_TOUR, OPEN_PLUS, OPEN_PLUS_WELCOME, OPEN_TOUR, plusJustUnlock
 import type { HelpStep } from "@/shared/lib/helpTopics";
 
 const AppTour = lazy(() => import("@/app/components/dashboard/AppTour"));
+const FriendsButton = lazy(() => import("@/app/components/habit/FriendsButton"));
 const HelpChat = lazy(() => import("@/app/components/dashboard/HelpChat"));
 const PlusWelcome = lazy(() => import("@/app/components/dashboard/PlusWelcome"));
 const Chat = lazy(() => import("@/app/components/Chat"));
@@ -142,7 +144,6 @@ const Dashboard = () => {
   const navigate = useNavigate();
   const isMobile = useIsMobile();
   useGroupChatSync(user?.id);
-  const unreadMessages = unreadLine(useGroupChats() ?? []).count;
   /**
    * Copia de la última visita: el panel se abre al instante con ella y la red
    * refresca por detrás. Sin copia, el esqueleto de siempre.
@@ -264,7 +265,11 @@ const Dashboard = () => {
   // Sección de Ajustes abierta: su nombre es el título grande y «Ajustes» pasa a ser el botón de volver.
   const [settingsPage, setSettingsPage] = useState<string | null>(null);
   const openSettingsPage = useCallback((page: string | null) => { setSettingsPage(page); window.scrollTo({ top: 0 }); }, []);
-  useEffect(() => { if (section !== "settings") setSettingsPage(null); }, [section]);
+  /** Amigos abierto desde arriba: la flecha vuelve a la pestaña donde estabas. */
+  const [friendsFrom, setFriendsFrom] = useState<MobileTab | null>(null);
+  useEffect(() => { if (section !== "settings") { setSettingsPage(null); setFriendsFrom(null); } }, [section]);
+  const openFriends = (id?: string) => { openFriendNext(id ?? null); setFriendsFrom(section === "settings" ? null : section); setSection("settings"); openSettingsPage("ajustes-amigos"); };
+  const leaveSettingsPage = () => { if (friendsFrom && settingsPage === "ajustes-amigos") setSection(friendsFrom); else openSettingsPage(settingsPage === "ajustes-amigos" ? "ajustes-perfil" : null); };
   const settingsTitle = section === "settings" && settingsPage ? SETTINGS_PAGE_TITLES[settingsPage] ?? null : null;
 
   const [tourOpen, setTourOpen] = useState<false | "new" | "again" | readonly HelpStep[]>(false);
@@ -816,9 +821,10 @@ const Dashboard = () => {
   };
   const todaySession = completedToday ? undefined : nextPendingSession(routineSessions(dayPlans), completedDays);
 
-  /** Arriba, siempre lo mismo: la racha (en Progreso la dicen los logros), la pregunta y tu foto. */
+  /** Arriba, siempre lo mismo: la racha (en Progreso la dicen los logros), tus amigos, la pregunta y tu foto. */
   const helpChat = user && (
-    <Suspense fallback={<span className="h-11 w-11" />}>
+    <Suspense fallback={<span className="h-11 w-[88px]" />}>
+      <FriendsButton userId={user.id} onOpenPage={openFriends} />
       <HelpChat hasPlus={nutrition} onShow={(steps) => { window.scrollTo({ top: 0 }); setTourOpen(steps.some((step) => step.title === "*") ? "again" : steps); }} />
     </Suspense>
   );
@@ -1414,7 +1420,7 @@ const Dashboard = () => {
       />
       <MobileAppShell
         title={settingsTitle ?? MOBILE_TITLES[section]}
-        back={settingsTitle ? { label: "Ajustes", onClick: () => { void hapticTap(); openSettingsPage(settingsPage === "ajustes-amigos" ? "ajustes-perfil" : null); } } : undefined}
+        back={settingsTitle ? { label: friendsFrom ? MOBILE_TITLES[friendsFrom] : "Ajustes", onClick: () => { void hapticTap(); leaveSettingsPage(); } } : undefined}
         // Una página de Ajustes lleva su título en la barra, como en la app.
         largeTitle={LARGE_TITLE_TABS.includes(section) && !settingsTitle}
         greeting={greetingHeader}
@@ -1423,7 +1429,6 @@ const Dashboard = () => {
         onChange={setSection}
         profileName={profileName}
         profileAvatar={avatarSrc(profileAvatar)}
-        unread={unreadMessages}
         lockedTabs={[]}
         hiddenTabs={hideChat ? ["chat"] : []}
         nutritionTab={nutrition && !plusWelcome}
@@ -1475,11 +1480,11 @@ const Dashboard = () => {
               // En PC la lista de Ajustes sigue a la vista: no hace falta volver.
               <button
                 type="button"
-                onClick={() => { void hapticTap(); openSettingsPage(settingsPage === "ajustes-amigos" ? "ajustes-perfil" : null); }}
-                aria-label="Volver a Ajustes"
+                onClick={() => { void hapticTap(); leaveSettingsPage(); }}
+                aria-label={`Volver a ${friendsFrom ? SECTION_LABELS[friendsFrom] : "Ajustes"}`}
                 className="-ml-1 flex min-h-11 items-center gap-0.5 px-1 type-body text-primary transition-opacity active:opacity-60 lg:hidden"
               >
-                <ChevronLeft className="h-5 w-5" strokeWidth={2.5} aria-hidden />Ajustes
+                <ChevronLeft className="h-5 w-5" strokeWidth={2.5} aria-hidden />{friendsFrom ? SECTION_LABELS[friendsFrom] : "Ajustes"}
               </button>
             )}
             {/* El título ya va grande en la pantalla; aquí solo si no lo lleva. */}

@@ -1597,7 +1597,11 @@ struct FriendGroup: Decodable, Identifiable, Equatable {
     static let failed = "No se pudo guardar. Inténtalo de nuevo."
 
     /// `nil` si el servidor aún no tiene las funciones: no se enseña nada.
-    static func load() async -> [FriendGroup]? { try? await Backend.client.rpc("my_friend_groups", params: ["p_today": LocalDate.string()]).execute().value }
+    static func load() async -> [FriendGroup]? {
+        let next: [FriendGroup]? = try? await Backend.client.rpc("my_friend_groups", params: ["p_today": LocalDate.string()]).execute().value
+        if let next { await GroupChats.shared.keep(next) }
+        return next
+    }
     static func answer(_ id: UUID, _ accept: Bool) async -> Bool {
         struct Params: Encodable { let p_group: UUID; let p_accept: Bool }
         return (try? await Backend.client.rpc("answer_group_invite", params: Params(p_group: id, p_accept: accept)).execute().value) ?? false
@@ -1662,9 +1666,9 @@ struct FriendGroupsSection: View {
         .frame(maxWidth: .infinity)
         .task(id: session.userIdString) {
             async let lines: Void = chats.refresh(session.userIdString)
-            let all = await load()
-            if let id = chats.pending { chats.pending = nil; open = all.first { $0.id == id && $0.joined } }
-            await lines
+            if groups == nil { groups = chats.groups }
+            await load()
+            _ = await lines
         }
         .sheet(item: $open) { group in
             GroupScreen(group: group, reload: load, onOpenFriend: { id in open = nil; Task { try? await Task.sleep(for: .seconds(0.45)); onOpenFriend(id) } })
@@ -1994,19 +1998,28 @@ struct GroupMessage: Decodable, Identifiable, Equatable {
 
     /// `nil`: el servidor aún no lo tiene y no se enseña nada.
     @Published private(set) var all: [Info]?
-    /// El grupo que hay que abrir al llegar a Amigos.
-    var pending: UUID?
+    /// Los últimos leídos: el chat se abre al tocar, sin esperar a la red.
+    private(set) var groups: [FriendGroup]?
     private var userId: String?
+    func keep(_ next: [FriendGroup]) { groups = next }
 
     var unread: Int { (all ?? []).reduce(0) { $0 + $1.unread } }
     func info(_ group: UUID) -> Info? { all?.first { $0.group_id == group } }
-    var unreadTitle: String { let waiting = (all ?? []).filter { $0.unread > 0 }; return waiting.count == 1 ? waiting[0].name : "Tus grupos" }
+    /// Con un solo grupo (o uno solo que leer) y ninguna invitación, el icono de arriba abre su chat; si no, Amigos.
+    var direct: FriendGroup? {
+        guard let groups, groups.allSatisfy(\.joined) else { return nil }
+        if groups.count == 1 { return groups[0] }
+        let waiting = (all ?? []).filter { $0.unread > 0 }
+        return waiting.count == 1 ? groups.first { $0.id == waiting[0].group_id } : nil
+    }
     var unreadText: String { unread == 1 ? "1 mensaje nuevo" : "\(unread) mensajes nuevos" }
 
     func refresh(_ user: String?) async {
-        if user != userId { userId = user; all = nil }
+        if user != userId { userId = user; all = nil; groups = nil }
         guard user != nil, let next: [Info] = try? await Backend.client.rpc("my_group_chats").execute().value, user == userId else { return }
         if next != all { all = next }
+        // La primera vez, y cuando entras o sales de uno desde otro sitio.
+        if groups == nil || Set(next.map(\.group_id)) != Set((groups ?? []).filter(\.joined).map(\.id)) { _ = await FriendGroup.load() }
     }
     func refresh() async { await refresh(userId) }
     func markRead(_ group: UUID) {
@@ -2284,11 +2297,56 @@ private struct GroupChatView: View {
     }
 }
 
+/// Tus amigos y tu grupo, arriba en todas las pestañas (`FriendsButton.tsx` en la web): un toque y estás en el chat.
+struct FriendsButton: View {
+    /// Abre la página «Amigos».
+    let onOpenPage: () -> Void
+    @EnvironmentObject private var session: SessionModel
+    @ObservedObject private var chats = GroupChats.shared
+    @ObservedObject private var social = Friends.shared
+    @State private var open: FriendGroup?
+    @State private var rival: FriendsSection.Friend?
+
+    var body: some View {
+        Button { Haptics.selection(); if let group = chats.direct { open = group } else { onOpenPage() } } label: {
+            Image(systemName: "person.2")
+                .overlay(alignment: .topTrailing) { if chats.unread > 0 { Circle().fill(Palette.brandGold).frame(width: 9, height: 9).offset(x: 3, y: -3) } }
+        }
+        .tint(Palette.foreground)
+        .accessibilityLabel(chats.unread > 0 ? "Amigos y grupos, \(chats.unreadText)" : "Amigos y grupos")
+        .sheet(item: $open) { group in
+            GroupScreen(group: group, reload: { await FriendGroup.load() ?? chats.groups ?? [] }, onOpenFriend: { id in after { rival = social.friends.first { $0.friend_id == id } } }, onAll: { after(onOpenPage) })
+                .task { if !social.loaded { await social.load(session.userId) } }
+        }
+        .sheet(item: $rival) { friend in FriendVersus(friend: friend, ranks: session.userIdString.flatMap { HabitProgress.ready[$0]?.ranks } ?? [:], faces: social.faces) { await social.load(session.userId) } }
+    }
+    /// Primero se cierra el chat.
+    private func after(_ next: @escaping () -> Void) { open = nil; Task { try? await Task.sleep(for: .seconds(0.45)); next() } }
+}
+
+/// La página «Amigos», abierta desde arriba: la misma que en tu perfil.
+struct FriendsPage: View {
+    var body: some View {
+        ScrollView {
+            FriendsSection().padding(.horizontal, 20).padding(.top, 8).padding(.bottom, 16)
+                .frame(maxWidth: 680, alignment: .leading).frame(maxWidth: .infinity)
+        }
+        .scrollDismissesKeyboard(.interactively)
+        .screenBackground()
+        .navigationTitle("Amigos")
+        #if os(iOS)
+        .navigationBarTitleDisplayMode(.inline)
+        #endif
+    }
+}
+
 /// Un grupo abierto: su chat y, en «Grupo», el ranking, quién está, editarlo y salir.
 private struct GroupScreen: View {
     @State var group: FriendGroup
     let reload: () async -> [FriendGroup]
     let onOpenFriend: (UUID) -> Void
+    /// Abierto desde arriba: a tus amigos y los demás grupos.
+    var onAll: (() -> Void)?
     @ObservedObject private var social = Friends.shared
     @Environment(\.dismiss) private var dismiss
     @State private var editing: GroupEditor.Mode?
@@ -2320,7 +2378,10 @@ private struct GroupScreen: View {
             #if os(iOS)
             .navigationBarTitleDisplayMode(.inline)
             #endif
-            .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Cerrar") { dismiss() } } }
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) { Button("Cerrar") { dismiss() } }
+                if let onAll { ToolbarItem(placement: .primaryAction) { Button("Amigos") { Haptics.selection(); onAll() } } }
+            }
         }
         .sheet(item: $editing) { mode in GroupEditor(mode: mode, group: group) { await refresh() } }
         .confirmationDialog("¿Sacar a \(removing?.name ?? "") de «\(group.name)»?", isPresented: asksRemoval, titleVisibility: .visible, presenting: removing) { person in

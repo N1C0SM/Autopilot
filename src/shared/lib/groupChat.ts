@@ -1,4 +1,5 @@
 import { useEffect, useSyncExternalStore } from "react";
+import { forgetGroups, knownGroups, loadGroups } from "@/shared/lib/friendGroups";
 import { supabase } from "@/shared/integrations/supabase/client";
 
 /** El chat de un grupo (`GroupChat` en la app; `20270101150000_group_chat.sql`): gratis, entre quienes están dentro. */
@@ -29,7 +30,7 @@ export const lastLine = (chat: GroupChatInfo | undefined) => !chat?.last_kind ? 
   : `${chat.last_name}: ${chat.last_body}`;
 export const unreadLine = (chats: readonly GroupChatInfo[]) => {
   const waiting = chats.filter((c) => c.unread > 0), count = waiting.reduce((sum, c) => sum + c.unread, 0);
-  return { count, title: waiting.length === 1 ? waiting[0].name : "Tus grupos", text: count === 1 ? "1 mensaje nuevo" : `${count} mensajes nuevos` };
+  return { count, groups: waiting.map((c) => c.group_id), text: count === 1 ? "1 mensaje nuevo" : `${count} mensajes nuevos` };
 };
 /** «Hoy», «Ayer» o «12 de enero», encima del primer mensaje de cada día. */
 export function chatDay(iso: string, now = new Date()): string {
@@ -60,13 +61,17 @@ export const deleteMessage = (id: string) => yes("delete_group_message", { p_id:
 export const cheerWorkout = (id: string, on: boolean) => yes("cheer_workout", { p_id: id, p_on: on });
 export const muteGroup = (group: string, on: boolean) => yes("mute_group", { p_group: group, p_on: on });
 
-// Cómo está cada chat: un solo sitio para la foto de la barra, Ajustes y la lista de grupos. `null`: el servidor aún no lo tiene.
+// Cómo está cada chat: un solo sitio para el icono de arriba y la lista de grupos. `null`: el servidor aún no lo tiene.
 let chats: GroupChatInfo[] | null = null;
 const listeners = new Set<() => void>();
 const publish = (next: GroupChatInfo[] | null) => { chats = next; listeners.forEach((tell) => tell()); };
 export async function refreshGroupChats(): Promise<void> {
   const { data, error } = await rpc("my_group_chats");
-  if (!error && Array.isArray(data)) publish(data as GroupChatInfo[]);
+  if (error || !Array.isArray(data)) return;
+  const next = data as GroupChatInfo[], mine = knownGroups()?.filter((g) => g.joined).map((g) => g.id);
+  publish(next);
+  // La primera vez, y cuando entras o sales de uno desde otro sitio.
+  if (!mine || mine.length !== next.length || next.some((c) => !mine.includes(c.group_id))) await loadGroups();
 }
 export const markChatRead = (group: string) => { if (chats?.some((c) => c.group_id === group && c.unread)) publish(chats.map((c) => (c.group_id === group ? { ...c, unread: 0 } : c))); };
 export const useGroupChats = () => useSyncExternalStore((tell) => { listeners.add(tell); return () => { listeners.delete(tell); }; }, () => chats);
@@ -74,6 +79,7 @@ export const useGroupChats = () => useSyncExternalStore((tell) => { listeners.ad
 export function useGroupChatSync(userId: string | undefined) {
   useEffect(() => {
     publish(null);
+    forgetGroups();
     if (!userId) return;
     const load = () => { if (document.visibilityState === "visible") void refreshGroupChats(); };
     load();
@@ -82,8 +88,3 @@ export function useGroupChatSync(userId: string | undefined) {
     return () => { window.clearInterval(timer); document.removeEventListener("visibilitychange", load); };
   }, [userId]);
 }
-
-/** El grupo que hay que abrir al llegar a Amigos (desde el aviso de Ajustes). */
-let pending: string | null = null;
-export const openGroupNext = (id: string) => { pending = id; };
-export const takeGroupToOpen = () => { const id = pending; pending = null; return id; };

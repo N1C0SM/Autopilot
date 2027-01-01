@@ -12,8 +12,8 @@ import { Tabs, TabsList, TabsTrigger } from "@/shared/components/ui/tabs";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/shared/components/ui/dropdown-menu";
 import { Button } from "@/shared/components/ui/button";
 import { ADD_ANSWERS } from "@/shared/lib/friendInvites";
-import { answerGroup, askGroupFriend, GROUP_COPY, groupInvite, groupPlace, inviteToGroup, leaveGroup, loadGroups, saveGroup, setAdmin, type FriendGroup } from "@/shared/lib/friendGroups";
-import { CHAT_COPY, lastLine, muteGroup, refreshGroupChats, takeGroupToOpen, useGroupChats } from "@/shared/lib/groupChat";
+import { answerGroup, askGroupFriend, GROUP_COPY, groupInvite, groupPlace, inviteToGroup, knownGroups, leaveGroup, loadGroups, saveGroup, setAdmin, type FriendGroup } from "@/shared/lib/friendGroups";
+import { CHAT_COPY, lastLine, muteGroup, refreshGroupChats, useGroupChats } from "@/shared/lib/groupChat";
 import { hapticNotify, hapticSelection, hapticTap } from "@/shared/lib/native";
 import { uploadRoutineCover } from "@/shared/lib/routineCover";
 import { cn } from "@/shared/lib/utils";
@@ -160,22 +160,27 @@ function GroupCompare({ group, isFriend, onFriend }: { group: FriendGroup; isFri
 }
 
 /** Tus grupos en Amigos: invitaciones, cómo vas en cada uno y crear otro (`FriendGroupsSection` en la app). */
-export default function FriendGroups({ social, userId, onOpenFriend }: { social: Social; userId: string; onOpenFriend: (id: string) => void }) {
-  const [groups, setGroups] = useState<FriendGroup[] | null>(null);
-  const [openId, setOpenId] = useState<string | null>(null);
+export default function FriendGroups({ social, userId, onOpenFriend, direct }: { social: Social; userId: string; onOpenFriend: (id: string) => void;
+  /** Abierto desde arriba: solo la hoja de este grupo, sin la lista. `onAll` lleva a Amigos. */
+  direct?: { group: FriendGroup; onClose: () => void; onAll: () => void } }) {
+  const [groups, setGroups] = useState<FriendGroup[] | null>(knownGroups);
+  const [openId, setOpenId] = useState<string | null>(direct?.group.id ?? null);
   const [editing, setEditing] = useState<Editing | null>(null);
   /** A quién le acabas de pedir amistad. */
   const [asked, setAsked] = useState<string[]>([]);
   const [reporting, setReporting] = useState<ReportTarget | null>(null);
   /** Lo primero, hablar; «Grupo» tiene el ranking, la gente y lo demás. Sin nadie más dentro, al revés. */
-  const [tab, setTab] = useState<"chat" | "info">("chat");
+  const [tab, setTab] = useState<"chat" | "info">(direct && direct.group.people.length < 2 ? "info" : "chat");
   const chats = useGroupChats();
   const openGroup = useCallback((group: FriendGroup) => { setTab(group.people.length > 1 ? "chat" : "info"); setOpenId(group.id); }, []);
   const load = useCallback(async () => { const next = await loadGroups(); if (next) setGroups(next); return next; }, []);
   useEffect(() => {
     void refreshGroupChats();
-    void load().then((next) => { const target = takeGroupToOpen(), group = next?.find((g) => g.id === target && g.joined); if (group) openGroup(group); });
-  }, [load, openGroup]);
+    void load();
+  }, [load]);
+  const closed = openId === null && editing === null, onClose = direct?.onClose;
+  // Se desmonta cuando la hoja ya se ha ido.
+  useEffect(() => { if (!closed || !onClose) return; const timer = window.setTimeout(onClose, 400); return () => window.clearTimeout(timer); }, [closed, onClose]);
   // Al cerrar, la hoja conserva lo que enseñaba mientras se va.
   const last = useRef<FriendGroup | null>(null);
   const open = groups?.find((g) => g.id === openId) ?? null;
@@ -185,7 +190,7 @@ export default function FriendGroups({ social, userId, onOpenFriend }: { social:
   if (!groups) return null;
 
   const invites = groups.filter((g) => !g.joined), mine = groups.filter((g) => g.joined);
-  if (!invites.length && !mine.length && !social.friends.length) return null;
+  if (!direct && !invites.length && !mine.length && !social.friends.length) return null;
   const answer = async (group: FriendGroup, accept: boolean) => {
     void hapticTap();
     setGroups(accept ? groups.map((g) => (g.id === group.id ? { ...g, joined: true } : g)) : groups.filter((g) => g.id !== group.id));
@@ -230,7 +235,7 @@ export default function FriendGroups({ social, userId, onOpenFriend }: { social:
   };
   return (
     <>
-      {invites.map((group) => (
+      {!direct && invites.map((group) => (
         <section key={group.id} aria-label={`Invitación a ${group.name}`} className="surface-card p-4">
           <span className="flex items-center gap-3">
             <FriendFace name={group.name} url={group.photo_url} size={48} />
@@ -244,7 +249,7 @@ export default function FriendGroups({ social, userId, onOpenFriend }: { social:
           </span>
         </section>
       ))}
-      <section aria-label={GROUP_COPY.title} className="surface-card px-4 pb-1 pt-4">
+      {!direct && <section aria-label={GROUP_COPY.title} className="surface-card px-4 pb-1 pt-4">
         <h3 className="type-title3">{GROUP_COPY.title}</h3>
         {!mine.length && <p className="mt-1 type-subhead text-muted-foreground">{GROUP_COPY.hint}</p>}
         <ul className="mt-1">
@@ -264,8 +269,8 @@ export default function FriendGroups({ social, userId, onOpenFriend }: { social:
             <span className="flex-1 type-body">{GROUP_COPY.create}</span><Plus className="h-5 w-5" strokeWidth={2} aria-hidden="true" />
           </button>
         )}
-      </section>
-      <ResponsiveSheet open={!!open && editing === null} onOpenChange={(on) => { if (!on) setOpenId(null); }} title={shown?.name ?? ""}>
+      </section>}
+      <ResponsiveSheet bar action={direct && { label: "Amigos", onClick: () => { void hapticSelection(); setOpenId(null); direct.onAll(); } }} open={!!open && editing === null} onOpenChange={(on) => { if (!on) setOpenId(null); }} title={shown?.name ?? ""}>
         {shown && chats && (
           <Tabs value={tab} onValueChange={(next) => { void hapticSelection(); setTab(next as "chat" | "info"); }} className="mb-3 shrink-0">
             <TabsList aria-label="Ver" className="flex w-full"><TabsTrigger value="chat">{CHAT_COPY.tab}</TabsTrigger><TabsTrigger value="info">{CHAT_COPY.info}</TabsTrigger></TabsList>

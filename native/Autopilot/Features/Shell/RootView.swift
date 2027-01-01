@@ -297,7 +297,9 @@ struct MainShell: View {
     @ObservedObject private var nutrition = NutritionAccess.shared
     @ObservedObject private var tour = AppTourState.shared
     @Environment(\.scenePhase) private var scenePhase
-    @ObservedObject private var groupChats = GroupChats.shared
+    private let groupChats = GroupChats.shared
+    /// La pestaña sobre la que está abierta «Amigos».
+    @State private var friendsFrom: AppSection?
     private var userTabs: [AppSection] { AppSection.withNutrition(AppSection.userTabs, nutrition.tabOn) }
     /// La pestaña visible (Hoy si todavía no hay ninguna).
     private var currentTab: AppSection { selection.flatMap { userTabs.contains($0) ? $0 : nil } ?? .home }
@@ -405,7 +407,7 @@ struct MainShell: View {
         }
         // Re-tocar la pestaña activa cierra la página abierta, como iOS.
         .onReceive(NotificationCenter.default.publisher(for: .tabReselected)) { note in
-            if let tab = note.object as? AppSection { pushedSections[tab] = nil }
+            if let tab = note.object as? AppSection { pushedSections[tab] = nil; friendsFrom = nil }
         }
     }
 
@@ -445,9 +447,8 @@ struct MainShell: View {
         let account = accounts.accounts.first { $0.id == session.userIdString }
         return Button { Haptics.tap(); action() } label: {
             AvatarView(name: account?.name ?? "", url: account?.avatar, size: 30)
-                .overlay(alignment: .topTrailing) { if groupChats.unread > 0 { Circle().fill(Palette.brandGold).frame(width: 9, height: 9) } }
         }
-        .accessibilityLabel(groupChats.unread > 0 ? "Perfil y ajustes, \(groupChats.unreadText)" : "Perfil y ajustes")
+        .accessibilityLabel("Perfil y ajustes")
     }
 
     private func tabRoot(_ section: AppSection) -> some View {
@@ -459,6 +460,7 @@ struct MainShell: View {
                         ToolbarItem(placement: .topBarLeading) { HeaderStreak() }
                     }
                     ToolbarItemGroup(placement: .topBarTrailing) {
+                        FriendsButton { friendsFrom = section }
                         HelpChatButton(hasPlus: nutrition.isOn)
                         profileButton { open(.settings, from: section) }
                     }
@@ -466,6 +468,7 @@ struct MainShell: View {
                 .navigationDestination(item: Binding(get: { pushedSections[section] }, set: { pushedSections[section] = $0 })) { page in
                     SectionView(section: page, onNavigate: { open($0, from: section) }, pushed: true)
                 }
+                .navigationDestination(isPresented: Binding(get: { friendsFrom == section }, set: { if !$0, friendsFrom == section { friendsFrom = nil } })) { FriendsPage() }
         }
         .safeAreaInset(edge: .bottom, spacing: 0) {
             VStack(spacing: 0) {
@@ -776,9 +779,11 @@ struct MainShell: View {
                             if (selection ?? defaultSection) == .home {
                                 ToolbarItem(placement: .primaryAction) { HomeQuickMenu() }
                             }
+                            ToolbarItem(placement: .primaryAction) { FriendsButton { friendsFrom = selection ?? defaultSection } }
                             ToolbarItem(placement: .primaryAction) { HelpChatButton(hasPlus: nutrition.isOn) }
                         }
                     }
+                    .navigationDestination(isPresented: Binding(get: { friendsFrom != nil }, set: { if !$0 { friendsFrom = nil } })) { FriendsPage() }
             }
                 // Negro de borde a borde, también bajo la barra de título de la ventana.
                 .background(Palette.background.ignoresSafeArea())

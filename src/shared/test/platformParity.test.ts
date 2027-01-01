@@ -1728,7 +1728,7 @@ describe("paridad web ↔ apps nativas", () => {
     expect(app).toContain(".navigationTitle(page.title)");
     const dashboard = read("src/app/pages/Dashboard.tsx");
     expect(dashboard).toContain("title={settingsTitle ?? MOBILE_TITLES[section]}");
-    expect(dashboard).toContain('back={settingsTitle ? { label: "Ajustes"');
+    expect(dashboard).toContain(': "Ajustes", onClick: () => { void hapticTap(); leaveSettingsPage(); }');
     // Un solo «Guardar datos» en «Tus datos y objetivo», como el iPhone.
     expect(read("src/app/components/SettingsPanel.tsx")).not.toContain('"Guardar cambios"}');
   });

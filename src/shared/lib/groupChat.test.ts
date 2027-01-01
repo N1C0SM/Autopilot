@@ -16,8 +16,8 @@ it("lo que se lee en la fila y en el chat", () => {
   expect(lastLine(info({}))).toBe("");
   expect(lastLine(info({ last_kind: "text", last_name: "Tú", last_body: "voy" }))).toBe("Tú: voy");
   expect(lastLine(info({ last_kind: "workout", last_name: "Tú", last_body: "Push" }))).toBe("Has entrenado Push");
-  expect(unreadLine([info({ unread: 1 }), info({})])).toMatchObject({ count: 1, title: "Gym", text: "1 mensaje nuevo" });
-  expect(unreadLine([info({ unread: 1 }), info({ unread: 2 })])).toMatchObject({ title: "Tus grupos", text: "3 mensajes nuevos" });
+  expect(unreadLine([info({ unread: 1 }), info({})])).toMatchObject({ count: 1, groups: ["g"], text: "1 mensaje nuevo" });
+  expect(unreadLine([info({ unread: 1 }), info({ unread: 2 })])).toMatchObject({ count: 3, text: "3 mensajes nuevos" });
   expect([chatDay("2027-01-01T09:00:00"), chatDay("2026-12-31T23:59:00"), chatDay("2026-12-12T09:00:00")].length).toBe(3);
   expect(chatDay("2026-12-31T23:59:00", new Date("2027-01-01T00:10:00"))).toBe("Ayer");
 });

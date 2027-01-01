@@ -36,7 +36,6 @@ private struct CachedProfile: Codable {
 /// y los grupos Perfil, Privacidad, Tus datos, Objetivo, Disponibilidad, Tu forma de entrenar,
 /// Cambiar contraseña, Cuentas en este dispositivo, Legal y Sesión.
 struct AccountView: View {
-    @ObservedObject private var groupChats = GroupChats.shared
     /// Solo esta pantalla de Ajustes, para el recorrido.
     private let only: SettingsPage?
     init(only: SettingsPage? = nil) { self.only = only }
@@ -256,30 +255,8 @@ struct AccountView: View {
             }
             .buttonStyle(.plain)
             .accessibilityHint("Abre tu perfil")
-            if groupChats.unread > 0 { unreadRow }
             if planKnown { plusBanner }
         }
-    }
-
-    /// Solo mientras te espera algo que leer: abre el chat directamente.
-    private var unreadRow: some View {
-        Button {
-            Haptics.tap()
-            groupChats.pending = groupChats.all?.first { $0.unread > 0 }?.group_id
-            openPage = .amigos
-        } label: {
-            HStack(spacing: 14) {
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(groupChats.unreadTitle).font(.apHeadline).foregroundStyle(Palette.foreground).rowLine()
-                    Text(groupChats.unreadText).font(.apSubhead).foregroundStyle(Palette.muted)
-                }
-                Spacer(minLength: 0)
-                Circle().fill(Palette.brandGold).frame(width: 10, height: 10).accessibilityHidden(true)
-                DisclosureChevron().foregroundStyle(Palette.muted.opacity(0.6)).accessibilityHidden(true)
-            }
-            .padding(16).surface(Radius.card).contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
     }
 
     /// Lo único de la suscripción en el índice: sin plan de pago, Plus; con él, tu plan, que se gestiona dentro.
