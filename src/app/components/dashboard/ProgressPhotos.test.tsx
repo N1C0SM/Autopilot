@@ -17,6 +17,7 @@ const mocks = vi.hoisted(() => ({
 
 vi.mock("@/shared/integrations/supabase/client", () => ({
   supabase: {
+    functions: { invoke: async () => ({ data: { next_at: null }, error: null }) },
     from: () => ({
       select: () => ({ eq: () => ({ order: mocks.orderByTakenAt }) }),
       insert: mocks.insert,
