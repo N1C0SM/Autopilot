@@ -13,7 +13,7 @@ export interface GroupGuest { user_id: string; name: string; avatar_url: string 
 export interface FriendGroup { id: string; name: string; description?: string; photo_url?: string | null; /** Lo administras. */ mine: boolean; joined: boolean; from_name: string | null; size: number; people: GroupPerson[]; /** Invitados que aún no han dicho nada. */ waiting: string[]; pending?: GroupGuest[] }
 
 export const GROUP_COPY = {
-  title: "Grupos", create: "Crear un grupo", hint: "Para entrenar entre unos cuantos y pasaros rutinas.", sees: "Dentro veis los días que entrenáis y el nivel de cada músculo. Nunca los kilos.", name: "Nombre del grupo", placeholder: "Los del gym",
+  title: "Grupos", create: "Crear un grupo", hint: "Para hablar, animaros y pasaros rutinas entre unos cuantos.", sees: "Dentro hay un chat, y veis cuándo entrenáis, qué sesión y el nivel de cada músculo. Nunca los kilos.", name: "Nombre del grupo", placeholder: "Los del gym",
   edit: "Editar grupo", invite: "Añadir personas", description: "Descripción", descriptionHint: "De qué va el grupo (si quieres)", photo: "Poner foto", change: "Cambiar foto", noPhoto: "Quitar la foto",
   admin: "Administrador", compare: "Comparar músculos", add: "Añadir a amigos", asked: "Solicitud enviada", makeAdmin: "Hacer administrador", dropAdmin: "Quitar como administrador", remove: "Sacar del grupo", everyone: "Tus amigos ya están en el grupo.", leave: "Salir del grupo", limit: "Ya estás en diez grupos. Sal de uno para crear otro.", failed: "No se pudo guardar. Inténtalo de nuevo.",
 };

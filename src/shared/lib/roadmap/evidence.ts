@@ -30,6 +30,7 @@ export const neverPlanned: { title: string; file: string }[] = [
   { title: 'Niveles por músculo', file: 'src/shared/lib/muscleRanks.ts' },
   { title: 'Amigos por nombre de usuario y comparación', file: 'src/app/components/habit/FriendVersus.tsx' },
   { title: 'Grupos de amigos con su ranking', file: 'src/app/components/habit/FriendGroups.tsx' },
+  { title: 'Chat de grupo', file: 'src/shared/lib/groupChat.ts' },
   { title: 'Denunciar y bloquear', file: 'src/shared/lib/safety.ts' },
   { title: 'Un premio por cada medalla', file: 'src/shared/lib/rewards.ts' },
   { title: 'Rutinas compartidas con amigos', file: 'src/app/components/dashboard/ShareRoutineSheet.tsx' },

@@ -165,6 +165,8 @@ struct AdminFeedbackView: View {
     @State private var rows: [Feedback.Row]?
     @State private var people: [UUID: String] = [:]
     @State private var failed = false
+    /// La denuncia cuyo mensaje se va a borrar del chat.
+    @State private var removing: Feedback.Row?
 
     private var reasons: [(title: String, count: Int)] {
         Feedback.reasons.map { reason in (reason.title, (rows ?? []).filter { $0.kind == "cancel" && $0.reason == reason.id }.count) }
@@ -200,6 +202,14 @@ struct AdminFeedbackView: View {
         .screenBackground()
         .refreshable { await load() }
         .task { await load() }
+        .confirmationDialog("¿Borrar este mensaje del chat del grupo?", isPresented: Binding(get: { removing != nil }, set: { if !$0 { removing = nil } }), titleVisibility: .visible, presenting: removing) { item in
+            Button("Borrar el mensaje", role: .destructive) {
+                Task {
+                    guard let id = item.chat_message, await GroupChats.delete(id) else { Haptics.error(); return }
+                    Haptics.success(); await load()
+                }
+            }
+        } message: { _ in Text("No se puede deshacer.") }
     }
 
     private func row(_ item: Feedback.Row, first: Bool) -> some View {
@@ -212,13 +222,14 @@ struct AdminFeedbackView: View {
             }
             .font(.apFootnote).foregroundStyle(Palette.muted)
             if !item.message.isEmpty { Text(item.message).font(.apBody.weight(item.read_at == nil ? .semibold : .regular)).fixedSize(horizontal: false, vertical: true).textSelection(.enabled) }
+            if item.chat_message != nil { Button("Borrar el mensaje") { Haptics.warning(); removing = item }.buttonStyle(PillButtonStyle(kind: .secondary, height: 44)).padding(.top, 8) }
         }
         .frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, 16).padding(.vertical, 14)
         .overlay(alignment: .top) { if !first { Rectangle().fill(Palette.separator).frame(height: 0.5).padding(.leading, 16) } }
     }
 
     private func load() async {
-        guard let fresh: [Feedback.Row] = try? await Backend.client.from("user_feedback").select("id, user_id, kind, reason, message, read_at, created_at")
+        guard let fresh: [Feedback.Row] = try? await Backend.client.from("user_feedback").select()
             .order("created_at", ascending: false).limit(200).execute().value else { failed = rows == nil; return }
         failed = false
         rows = fresh

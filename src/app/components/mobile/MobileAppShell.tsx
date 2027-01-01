@@ -20,6 +20,8 @@ interface Props {
   onChange: (tab: MobileTab) => void;
   profileName?: string;
   profileAvatar?: string;
+  /** Mensajes de tus grupos sin leer. */
+  unread?: number;
   lockedTabs?: MobileTab[];
   hiddenTabs?: MobileTab[];
   /** Nutrición como pestaña (Plus). */
@@ -62,6 +64,7 @@ const MobileAppShell = ({
   onChange,
   profileName,
   profileAvatar,
+  unread,
   lockedTabs,
   hiddenTabs,
   nutritionTab = false,
@@ -273,6 +276,7 @@ const MobileAppShell = ({
           title={title}
           profileName={profileName}
           profileAvatar={profileAvatar}
+          unread={unread}
           onSettings={onSettings}
           onResources={onResources}
           titleVisible={titleVisible}

@@ -10,7 +10,7 @@ import { blockUser, reportAbuse, SAFETY_COPY } from "@/shared/lib/safety";
 import { cn } from "@/shared/lib/utils";
 
 /** A quién se denuncia: una persona, un grupo o una persona dentro de un grupo. */
-export interface ReportTarget { name: string; user?: string; group?: string }
+export interface ReportTarget { name: string; user?: string; group?: string; /** El mensaje del chat. */ chat?: string }
 
 function ReportForm({ target, onDone }: { target: ReportTarget; onDone: (blocked: boolean) => void }) {
   const [reason, setReason] = useState<ReportReason | null>(null);

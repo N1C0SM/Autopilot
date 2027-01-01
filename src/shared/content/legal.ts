@@ -67,7 +67,7 @@ export function legalDocs(hasCoach: boolean): Record<LegalSlug, LegalDoc> {
           hasCoach
             ? "Comunicaciones: mensajes intercambiados con tu entrenador a través del chat de la app."
             : "Comunicaciones: los emails que intercambias con nosotros para soporte y avisos del servicio.",
-          "Amigos y grupos: tu nombre de usuario, tus amigos, las solicitudes, los grupos en los que estás (nombre, foto, descripción y quién los administra), las rutinas que compartes y las personas que bloqueas.",
+          "Amigos y grupos: tu nombre de usuario, tus amigos, las solicitudes, los grupos en los que estás (nombre, foto, descripción y quién los administra), los mensajes que escribes en sus chats, las rutinas que compartes y las personas que bloqueas.",
           "Mensajes que nos escribes: lo que preguntas al asistente de la app, tus sugerencias y las denuncias que envías.",
           "Datos de pago: gestionados íntegramente por Stripe (en la web) o por Apple (en el iPhone). Nosotros solo conservamos el identificador de cliente y el estado de la suscripción, nunca el número de tarjeta.",
           "Datos técnicos: dirección IP, tipo de dispositivo y navegador, registros de acceso, datos de errores. Se utilizan exclusivamente para seguridad y depuración.",
@@ -94,6 +94,7 @@ export function legalDocs(hasCoach: boolean): Record<LegalSlug, LegalDoc> {
         list: [
           "Datos de cuenta y planes: mientras tu cuenta esté activa y hasta 30 días tras su eliminación, salvo obligaciones legales de conservación.",
           "Fotos de progreso y escáneres: hasta que los elimines tú o elimines tu cuenta.",
+          "Mensajes en los chats de grupo: hasta que los borres tú o quien administra el grupo, el grupo desaparezca o elimines tu cuenta.",
           ...(hasCoach ? ["Mensajes de chat: durante toda la vigencia de la cuenta. Tras la baja se eliminan en un plazo máximo de 30 días."] : []),
           "Facturación: 6 años conforme a la normativa fiscal española.",
           "Datos de pago en Stripe: regidos por la política de retención de Stripe.",
@@ -104,6 +105,8 @@ export function legalDocs(hasCoach: boolean): Record<LegalSlug, LegalDoc> {
         paragraphs: ["Solo quien aceptas como amigo o quien está en un grupo en el que has entrado, y nunca tus kilos, tu peso, tus fotos de progreso ni tus escáneres."],
         list: [
           "Tus amigos y tu grupo: tu nombre de usuario, los días que entrenas y tu nivel por músculo.",
+          "En el chat de un grupo: lo que escribes y, al acabar un entreno, qué sesión has hecho. Lo segundo lo apagas en Ajustes → Privacidad y mis datos.",
+          "Un mensaje denunciado lo lee nuestro equipo para revisarlo. Puedes borrar los tuyos cuando quieras; al eliminar tu cuenta se borran todos.",
           "Tu nombre, tu foto, tus medallas y tus rutinas: solo si los enciendes en Ajustes → Privacidad y mis datos.",
           "Una rutina que compartes por enlace la ve cualquiera que tenga ese enlace, sin tus kilos.",
           "Si bloqueas a alguien, dejáis de veros. Si denuncias, solo lo lee nuestro equipo.",
@@ -223,7 +226,7 @@ export function legalDocs(hasCoach: boolean): Record<LegalSlug, LegalDoc> {
         list: [
           "Proporcionar información veraz y mantenerla actualizada.",
           "No compartir tu cuenta con terceros.",
-          "En amigos, grupos y rutinas compartidas no se tolera el contenido ofensivo, el acoso ni hacerse pasar por otra persona. Puedes denunciar y bloquear desde la app; revisamos cada denuncia y retiramos el contenido y la cuenta de quien incumpla.",
+          "En amigos, grupos, chats y rutinas compartidas no se tolera el contenido ofensivo, el acoso ni hacerse pasar por otra persona. Puedes denunciar y bloquear desde la app; revisamos cada denuncia y retiramos el contenido y la cuenta de quien incumpla.",
           "No utilizar el servicio para fines ilícitos, ofensivos o que puedan dañar a otros usuarios o al propio servicio.",
           `Respetar el trato profesional con ${hasCoach ? "el entrenador" : "el equipo de Autopilot"}. Nos reservamos el derecho a suspender cuentas con comportamientos abusivos.`,
         ],

@@ -10,6 +10,8 @@ interface Props {
   title: string;
   profileName?: string;
   profileAvatar?: string;
+  /** Mensajes de tus grupos sin leer. */
+  unread?: number;
   onSettings?: () => void;
   /** Entrada a Recursos. Solo se pinta si el Dashboard pasa el handler. */
   onResources?: () => void;
@@ -45,7 +47,7 @@ const HeaderAvatar = ({ name, src }: { name?: string; src?: string }) => {
 };
 
 const MobileHeader = forwardRef<HTMLElement, Props>(
-  ({ title, profileName, profileAvatar, onSettings, onResources, titleVisible = true, solid = true, titleAsHeading = true, brand = false, action, leading, back }, ref) => {
+  ({ title, profileName, profileAvatar, unread = 0, onSettings, onResources, titleVisible = true, solid = true, titleAsHeading = true, brand = false, action, leading, back }, ref) => {
     // Mantener pulsado el avatar abre «¿Quién entrena?» (solo apps nativas).
     const longPress = useAccountLongPress();
     return (
@@ -88,10 +90,11 @@ const MobileHeader = forwardRef<HTMLElement, Props>(
                 onSettings?.();
               }}
               {...longPress.handlers}
-              aria-label={supportsMultipleAccounts() ? "Perfil y ajustes. Mantén pulsado para cambiar de cuenta" : "Perfil y ajustes"}
-              className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full transition-opacity active:opacity-60"
+              aria-label={`Perfil y ajustes${unread ? `, ${unread === 1 ? "1 mensaje nuevo" : `${unread} mensajes nuevos`}` : ""}${supportsMultipleAccounts() ? ". Mantén pulsado para cambiar de cuenta" : ""}`}
+              className="relative flex h-11 w-11 shrink-0 items-center justify-center rounded-full transition-opacity active:opacity-60"
             >
               <HeaderAvatar key={profileAvatar} name={profileName} src={profileAvatar} />
+              {unread > 0 && <span aria-hidden="true" className="absolute right-1 top-1 h-3 w-3 rounded-full border-2 border-background bg-[hsl(var(--brand))]" />}
             </button>
           </div>
         )}

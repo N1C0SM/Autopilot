@@ -1297,7 +1297,7 @@ struct SocialPlusCard: View {
 enum Safety {
     struct Blocked: Decodable, Identifiable, Equatable { let user_id: UUID; let name: String; var id: UUID { user_id } }
     /// A quién se denuncia: una persona, un grupo o una persona dentro de un grupo.
-    struct Target: Identifiable { let name: String; var user: UUID?; var group: UUID?; var id: String { "\(user?.uuidString ?? "")-\(group?.uuidString ?? "")" } }
+    struct Target: Identifiable { let name: String; var user: UUID?; var group: UUID?; /** El mensaje del chat. */ var chat: UUID?; var id: String { "\(user?.uuidString ?? "")-\(group?.uuidString ?? "")-\(chat?.uuidString ?? "")" } }
     static let reasons: [(id: String, title: String)] = [("offensive", "Es ofensivo"), ("harass", "Me molesta"), ("fake", "Se hace pasar por otro"), ("other", "Otra cosa")]
     static let blockHint = "Dejáis de ser amigos, no os veis en los grupos y no puede volver a pedírtelo. No se lo decimos."
 
@@ -1308,9 +1308,9 @@ enum Safety {
     /// Vacío también si el servidor aún no tiene la función.
     static func blocks() async -> [Blocked] { (try? await Backend.client.rpc("my_blocks").execute().value) ?? [] }
     static func report(_ reason: String, _ message: String, _ target: Target) async -> Bool {
-        struct Params: Encodable { let p_reason: String; let p_message: String; let p_user: UUID?; let p_group: UUID? }
+        struct Params: Encodable { let p_reason: String; let p_message: String; let p_user: UUID?; let p_group: UUID?; let p_chat: UUID? }
         let text = String(message.trimmingCharacters(in: .whitespacesAndNewlines).prefix(600))
-        return (try? await Backend.client.rpc("report_abuse", params: Params(p_reason: reason, p_message: text, p_user: target.user, p_group: target.group)).execute().value) ?? false
+        return (try? await Backend.client.rpc("report_abuse", params: Params(p_reason: reason, p_message: text, p_user: target.user, p_group: target.group, p_chat: target.chat)).execute().value) ?? false
     }
 }
 
@@ -1645,6 +1645,7 @@ struct FriendGroupsSection: View {
     let onOpenFriend: (UUID) -> Void
     @EnvironmentObject private var session: SessionModel
     @ObservedObject private var social = Friends.shared
+    @ObservedObject private var chats = GroupChats.shared
     @State private var groups: [FriendGroup]?
     @State private var open: FriendGroup?
     @State private var creating = false
@@ -1659,11 +1660,22 @@ struct FriendGroupsSection: View {
             }
         }
         .frame(maxWidth: .infinity)
-        .task(id: session.userIdString) { await load() }
+        .task(id: session.userIdString) {
+            async let lines: Void = chats.refresh(session.userIdString)
+            let all = await load()
+            if let id = chats.pending { chats.pending = nil; open = all.first { $0.id == id && $0.joined } }
+            await lines
+        }
         .sheet(item: $open) { group in
             GroupScreen(group: group, reload: load, onOpenFriend: { id in open = nil; Task { try? await Task.sleep(for: .seconds(0.45)); onOpenFriend(id) } })
         }
         .sheet(isPresented: $creating) { GroupEditor(mode: .new, group: nil) { await load() } }
+    }
+
+    /// Lo último que se ha dicho o, sin nada, cómo vas.
+    private func under(_ group: FriendGroup) -> String {
+        let line = chats.info(group.id)?.line ?? ""
+        return line.isEmpty ? group.place(social.board?.plus != false) : line
     }
 
     @discardableResult private func load() async -> [FriendGroup] {
@@ -1681,7 +1693,7 @@ struct FriendGroupsSection: View {
                 }
             }
             if let about = group.description, !about.isEmpty { Text(about).font(.apSubhead).fixedSize(horizontal: false, vertical: true).padding(.top, 8) }
-            Text("Dentro veis los días que entrenáis y el nivel de cada músculo. Nunca los kilos.").font(.apFootnote).foregroundStyle(Palette.muted).fixedSize(horizontal: false, vertical: true).padding(.top, 8)
+            Text("Dentro hay un chat, y veis cuándo entrenáis, qué sesión y el nivel de cada músculo. Nunca los kilos.").font(.apFootnote).foregroundStyle(Palette.muted).fixedSize(horizontal: false, vertical: true).padding(.top, 8)
             HStack(spacing: 8) {
                 Button("Ahora no") { answer(group, false) }.buttonStyle(PillButtonStyle(kind: .secondary, height: 44))
                 Button("Entrar") { answer(group, true) }.buttonStyle(PillButtonStyle(kind: .primary, height: 44))
@@ -1694,16 +1706,20 @@ struct FriendGroupsSection: View {
     private func card(_ mine: [FriendGroup]) -> some View {
         VStack(alignment: .leading, spacing: 0) {
             Text("Grupos").font(.apTitle3).accessibilityAddTraits(.isHeader)
-            if mine.isEmpty { Text("Para entrenar entre unos cuantos y pasaros rutinas.").font(.apSubhead).foregroundStyle(Palette.muted).fixedSize(horizontal: false, vertical: true).padding(.top, 4) }
+            if mine.isEmpty { Text("Para hablar, animaros y pasaros rutinas entre unos cuantos.").font(.apSubhead).foregroundStyle(Palette.muted).fixedSize(horizontal: false, vertical: true).padding(.top, 4) }
             ForEach(mine) { group in
                 Button { Haptics.selection(); open = group } label: {
                     HStack(spacing: 12) {
                         AvatarView(name: group.name, url: group.photo_url, size: 44)
                         VStack(alignment: .leading, spacing: 2) {
                             Text(group.name).font(.apBody.weight(.semibold)).foregroundStyle(Palette.foreground).rowLine()
-                            Text(group.place(social.board?.plus != false)).font(.apFootnote).foregroundStyle(Palette.muted)
+                            Text(under(group)).font(.apFootnote).foregroundStyle(Palette.muted).lineLimit(1)
                         }
                         .frame(maxWidth: .infinity, alignment: .leading)
+                        if let count = chats.info(group.id)?.unread, count > 0 {
+                            Text("\(count)").font(.apFootnote.weight(.semibold).monospacedDigit()).foregroundStyle(Palette.onGold)
+                                .padding(.horizontal, 7).frame(minWidth: 24, minHeight: 24).background(Palette.brandGold, in: Capsule()).accessibilityLabel("\(count) sin leer")
+                        }
                         DisclosureChevron().foregroundStyle(Palette.muted.opacity(0.6)).accessibilityHidden(true)
                     }
                     .frame(minHeight: 64).contentShape(Rectangle())
@@ -1931,7 +1947,344 @@ private struct GroupMusclesCard: View {
     }
 }
 
-/// Un grupo abierto: su ranking, quién falta por aceptar, editarlo y salir.
+// MARK: - Chat de grupo
+
+/// Un mensaje del grupo, o el aviso de que alguien ha entrenado (`groupChat.ts` en la web; `20270101150000_group_chat.sql`).
+struct GroupMessage: Decodable, Identifiable, Equatable {
+    enum State { case sending, failed }
+    let id: UUID; let user_id: UUID; let name: String; let kind: String; let body: String; let at: String; let is_me: Bool
+    var cheers: Int; var cheered: Bool
+    /// Solo en el móvil de quien lo escribe, hasta que llega.
+    var state: State?
+    private enum CodingKeys: String, CodingKey { case id, user_id, name, kind, body, at, is_me, cheers, cheered }
+
+    var workout: Bool { kind == "workout" }
+    var date: Date { ISODate.parse(at) ?? Date() }
+    static func workoutLine(_ name: String, mine: Bool, _ body: String) -> String { (mine ? "Has" : "\(name) ha") + " entrenado" + (body.isEmpty ? "" : " \(body)") }
+    var line: String { Self.workoutLine(name, mine: is_me, body) }
+    func follows(_ other: GroupMessage?) -> Bool {
+        guard let other else { return false }
+        return other.is_me == is_me && other.kind == kind && (is_me || other.user_id == user_id) && Calendar.current.isDate(other.date, inSameDayAs: date)
+    }
+
+    /// Lo nuevo manda; se conserva lo anterior que ya se había cargado y lo que aún está saliendo.
+    static func merge(_ old: [GroupMessage], _ latest: [GroupMessage]) -> [GroupMessage] {
+        let known = Set(latest.map(\.id))
+        var before: [GroupMessage] = []
+        if let first = latest.first?.date { before = old.filter { $0.state == nil && !known.contains($0.id) && $0.date < first } }
+        return before + latest + old.filter { $0.state != nil && !known.contains($0.id) }
+    }
+}
+
+/// Cómo está cada chat: un solo sitio para la foto de la barra, Ajustes y la lista de grupos.
+@MainActor final class GroupChats: ObservableObject {
+    static let shared = GroupChats()
+    struct Info: Decodable, Identifiable, Equatable {
+        let group_id: UUID; let name: String; let photo_url: String?; var unread: Int; let last_name: String?; let last_kind: String?; let last_body: String?; let last_at: String?; let muted: Bool
+        var id: UUID { group_id }
+        /// «Ana: nos vemos a las 7»; vacío si nadie ha dicho nada.
+        var line: String {
+            guard let last_kind, let who = last_name else { return "" }
+            let text = last_body ?? ""
+            return last_kind == "workout" ? GroupMessage.workoutLine(who, mine: who == "Tú", text) : "\(who): \(text)"
+        }
+    }
+    struct Thread: Decodable { let messages: [GroupMessage]; let more: Bool; let muted: Bool }
+    enum Answer: String { case sent, limit, missing, error }
+
+    /// `nil`: el servidor aún no lo tiene y no se enseña nada.
+    @Published private(set) var all: [Info]?
+    /// El grupo que hay que abrir al llegar a Amigos.
+    var pending: UUID?
+    private var userId: String?
+
+    var unread: Int { (all ?? []).reduce(0) { $0 + $1.unread } }
+    func info(_ group: UUID) -> Info? { all?.first { $0.group_id == group } }
+    var unreadTitle: String { let waiting = (all ?? []).filter { $0.unread > 0 }; return waiting.count == 1 ? waiting[0].name : "Tus grupos" }
+    var unreadText: String { unread == 1 ? "1 mensaje nuevo" : "\(unread) mensajes nuevos" }
+
+    func refresh(_ user: String?) async {
+        if user != userId { userId = user; all = nil }
+        guard user != nil, let next: [Info] = try? await Backend.client.rpc("my_group_chats").execute().value, user == userId else { return }
+        if next != all { all = next }
+    }
+    func refresh() async { await refresh(userId) }
+    func markRead(_ group: UUID) {
+        guard let i = all?.firstIndex(where: { $0.group_id == group && $0.unread > 0 }) else { return }
+        all?[i].unread = 0
+    }
+
+    /// Falla si no se pudo leer; `nil` si ya no estás dentro.
+    nonisolated static func thread(_ group: UUID, before: String? = nil) async throws -> Thread? {
+        var params = ["p_group": group.uuidString]
+        if let before { params["p_before"] = before }
+        return try await Backend.client.rpc("group_chat", params: params).execute().value
+    }
+    nonisolated static func send(_ group: UUID, _ message: GroupMessage) async -> Answer {
+        let params = ["p_group": group.uuidString, "p_id": message.id.uuidString, "p_body": message.body]
+        let answer: String? = try? await Backend.client.rpc("send_group_message", params: params).execute().value
+        return answer.flatMap(Answer.init) ?? .error
+    }
+    nonisolated static func delete(_ id: UUID) async -> Bool {
+        (try? await Backend.client.rpc("delete_group_message", params: ["p_id": id.uuidString]).execute().value) ?? false
+    }
+    nonisolated static func cheer(_ id: UUID, _ on: Bool) async -> Bool {
+        struct Params: Encodable { let p_id: UUID; let p_on: Bool }
+        return (try? await Backend.client.rpc("cheer_workout", params: Params(p_id: id, p_on: on)).execute().value) ?? false
+    }
+    nonisolated static func mute(_ group: UUID, _ on: Bool) async -> Bool {
+        struct Params: Encodable { let p_group: UUID; let p_on: Bool }
+        return (try? await Backend.client.rpc("mute_group", params: Params(p_group: group, p_on: on)).execute().value) ?? false
+    }
+}
+
+/// Mensajes, quién ha entrenado y respuestas de un toque (`GroupChat.tsx` en la web). Con él abierto, lo nuevo entra solo.
+private struct GroupChatView: View {
+    let group: FriendGroup
+    let onReport: (Safety.Target) -> Void
+    @State private var messages: [GroupMessage]?
+    @State private var more = false
+    @State private var failed = false
+    @State private var gone = false
+    @State private var text = ""
+    @State private var note: String?
+    /// Sube al escribir tú o al llegar algo nuevo: baja al último.
+    @State private var bottom = 0
+    @FocusState private var writing: Bool
+
+    private static let replies = ["¿Quién entrena hoy?", "Voy para el gym", "Bien hecho", "Hoy descanso"]
+
+    var body: some View {
+        ScrollViewReader { proxy in
+            ScrollView {
+                if let messages, !messages.isEmpty { thread(messages) }
+            }
+            .defaultScrollAnchor(.bottom)
+            .scrollDismissesKeyboard(.interactively)
+            .overlay { if messages?.isEmpty != false { blank } }
+            .onChange(of: bottom) { withAnimation(A11y.reduceMotion ? nil : .smooth(duration: 0.3)) { proxy.scrollTo("end", anchor: .bottom) } }
+            .onChange(of: writing) { if writing { bottom += 1 } }
+        }
+        .safeAreaInset(edge: .bottom, spacing: 0) { if !gone { composer } }
+        .task(id: group.id) {
+            while !Task.isCancelled {
+                await load()
+                try? await Task.sleep(for: .seconds(3))
+            }
+        }
+        .onDisappear { Task { await GroupChats.shared.refresh() } }
+    }
+
+    @ViewBuilder private var blank: some View {
+        if gone { Text("Ya no estás en este grupo.").font(.apSubhead).foregroundStyle(Palette.muted) }
+        else if messages != nil { Text("Aún no hay mensajes. Escribe el primero.").font(.apSubhead).foregroundStyle(Palette.muted) }
+        else if failed {
+            VStack(spacing: 12) {
+                Text("No se ha podido cargar el chat.").font(.apSubhead).foregroundStyle(Palette.muted)
+                Button("Reintentar") { Task { await load() } }.buttonStyle(.pillSecondary).frame(maxWidth: 200)
+            }
+        } else { ProgressView() }
+    }
+
+    private func thread(_ list: [GroupMessage]) -> some View {
+        VStack(spacing: 0) {
+            if more { Button("Ver anteriores") { Task { await older() } }.font(.apSubhead.weight(.semibold)).buttonStyle(.plain).frame(minHeight: 44) }
+            ForEach(Array(list.enumerated()), id: \.element.id) { i, message in
+                let before = i > 0 ? list[i - 1] : nil, after = i + 1 < list.count ? list[i + 1] : nil
+                let newDay = before.map { !Calendar.current.isDate($0.date, inSameDayAs: message.date) } ?? true
+                VStack(spacing: 0) {
+                    if newDay { Text(Self.day(message.date)).font(.apFootnote).foregroundStyle(Palette.muted).padding(.vertical, 12) }
+                    if message.workout { trained(message) }
+                    else { bubble(message, first: !message.follows(before), last: after?.follows(message) != true) }
+                }
+            }
+            Color.clear.frame(height: 1).id("end")
+        }
+        .padding(.horizontal, 16).padding(.bottom, 8).frame(maxWidth: 680).frame(maxWidth: .infinity)
+    }
+
+    private static func day(_ date: Date) -> String {
+        if Calendar.current.isDateInToday(date) { return "Hoy" }
+        if Calendar.current.isDateInYesterday(date) { return "Ayer" }
+        return date.formatted(.dateTime.day().month(.wide).locale(Locale(identifier: "es_ES")))
+    }
+    private static func time(_ date: Date) -> String { date.formatted(.dateTime.hour(.twoDigits(amPM: .omitted)).minute(.twoDigits).locale(Locale(identifier: "es_ES"))) }
+
+    private func face(_ message: GroupMessage, _ size: CGFloat) -> some View {
+        AvatarView(name: message.name.replacingOccurrences(of: "@", with: ""), url: group.people.first { $0.user_id == message.user_id }?.avatar_url, size: size)
+    }
+
+    @ViewBuilder private func options(_ message: GroupMessage) -> some View {
+        if !message.workout { Button("Copiar") { copy(message.body) } }
+        if !message.is_me { Button("Denunciar") { onReport(.init(name: message.name, user: message.user_id, group: group.id, chat: message.id)) } }
+        if message.is_me || group.mine { Button("Borrar", role: .destructive) { remove(message) } }
+    }
+
+    private func bubble(_ message: GroupMessage, first: Bool, last: Bool) -> some View {
+        VStack(alignment: message.is_me ? .trailing : .leading, spacing: 4) {
+        HStack(alignment: .bottom, spacing: 8) {
+            if message.is_me { Spacer(minLength: 56) } else { ZStack { if last { face(message, 28) } }.frame(width: 28).accessibilityHidden(true) }
+            VStack(alignment: message.is_me ? .trailing : .leading, spacing: 4) {
+                if first, !message.is_me { Text(message.name).font(.apFootnote).foregroundStyle(Palette.muted).padding(.leading, 4) }
+                Text(message.body).font(.apBody).foregroundStyle(message.is_me ? Palette.onPrimary : Palette.foreground)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .padding(.horizontal, 14).padding(.vertical, 8)
+                    .background(message.is_me ? Palette.foreground : Palette.secondary, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+                    .opacity(message.state == .sending ? 0.6 : 1)
+                    .contentShape(.contextMenuPreview, RoundedRectangle(cornerRadius: 18, style: .continuous))
+                    .contextMenu { if message.state != .sending { options(message) } }
+                    .accessibilityLabel("\(message.is_me ? "Tú" : message.name): \(message.body)")
+            }
+            if !message.is_me { Spacer(minLength: 40) }
+        }
+            // Debajo, para que la cara quede a la altura del mensaje.
+            Group {
+                if message.state == .failed {
+                    Button("No se ha enviado. Toca para reintentar.") { retry(message) }.font(.apFootnote.weight(.semibold)).buttonStyle(.plain).foregroundStyle(Palette.destructive).frame(minHeight: 44)
+                } else if last {
+                    Text(message.state == .sending ? "Enviando…" : Self.time(message.date)).font(.apFootnote).foregroundStyle(Palette.muted).padding(.horizontal, 4)
+                }
+            }
+            .padding(.leading, message.is_me ? 0 : 36)
+        }
+        .padding(.top, first ? 10 : 4)
+    }
+
+    private func trained(_ message: GroupMessage) -> some View {
+        HStack(spacing: 12) {
+            face(message, 36).accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(message.line).font(.apSubhead.weight(.semibold)).foregroundStyle(Palette.foreground).fixedSize(horizontal: false, vertical: true)
+                Text(under(message)).font(.apFootnote).foregroundStyle(Palette.muted)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading).accessibilityElement(children: .combine)
+            if !message.is_me { cheerButton(message) }
+        }
+        .padding(12).background(Palette.card, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+        .contentShape(.contextMenuPreview, RoundedRectangle(cornerRadius: 16, style: .continuous))
+        .contextMenu { options(message) }
+        .padding(.vertical, 8)
+    }
+    private func under(_ message: GroupMessage) -> String {
+        let time = Self.time(message.date)
+        guard message.is_me, message.cheers > 0 else { return time }
+        return "\(time) · " + (message.cheers == 1 ? "1 te anima" : "\(message.cheers) te animan")
+    }
+    private func cheerButton(_ message: GroupMessage) -> some View {
+        Button { cheer(message) } label: {
+            HStack(spacing: 6) {
+                Image(systemName: message.cheered ? "checkmark" : "dumbbell").font(.system(size: 14, weight: message.cheered ? .bold : .medium))
+                    .foregroundStyle(message.cheered ? Palette.brandGold : Palette.foreground).accessibilityHidden(true)
+                Text(message.cheered ? "Animado" : "Animar")
+                if message.cheers > 0 { Text("\(message.cheers)").monospacedDigit().contentTransition(.numericText()) }
+            }
+            .font(.apSubhead.weight(.semibold)).foregroundStyle(Palette.foreground)
+            .padding(.horizontal, 14).frame(minHeight: 44)
+            .background(message.cheered ? Palette.doneRow : Palette.secondary, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+        }
+        .buttonStyle(.plain).accessibilityAddTraits(message.cheered ? .isSelected : [])
+    }
+
+    private var composer: some View {
+        VStack(spacing: 8) {
+            if let note { Text(note).font(.apFootnote).foregroundStyle(Palette.muted).transition(.opacity) }
+            if text.isEmpty, messages != nil {
+                ScrollView(.horizontal, showsIndicators: false) {
+                    HStack(spacing: 8) {
+                        ForEach(Self.replies, id: \.self) { reply in
+                            Button(reply) { say(reply) }.font(.apSubhead.weight(.semibold)).buttonStyle(.plain).foregroundStyle(Palette.foreground)
+                                .padding(.horizontal, 16).frame(height: 44).background(Palette.secondary, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                        }
+                    }
+                    .padding(.horizontal, 16)
+                }
+            }
+            HStack(alignment: .bottom, spacing: 8) {
+                TextField("Escribe al grupo", text: $text, axis: .vertical).lineLimit(1...5).font(.apBody).textFieldStyle(.plain).focused($writing)
+                    .padding(.horizontal, 16).padding(.vertical, 12).frame(minHeight: 48)
+                    .background(Palette.secondary, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                Button { let words = text; text = ""; say(words) } label: {
+                    Image(systemName: "arrow.up").font(.system(size: 18, weight: .bold)).foregroundStyle(Palette.onPrimary)
+                        .frame(width: 48, height: 48).background(Palette.foreground, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                }
+                .buttonStyle(.plain).disabled(clean(text).isEmpty).opacity(clean(text).isEmpty ? 0.4 : 1).accessibilityLabel("Enviar")
+            }
+            .padding(.horizontal, 16)
+        }
+        .padding(.vertical, 10).frame(maxWidth: 680).frame(maxWidth: .infinity).background(Palette.background)
+    }
+
+    private func clean(_ words: String) -> String { String(words.trimmingCharacters(in: .whitespacesAndNewlines).prefix(500)) }
+
+    private func load() async {
+        do {
+            guard let next = try await GroupChats.thread(group.id) else { gone = true; return }
+            let old = messages ?? [], merged = GroupMessage.merge(old, next.messages), last = old.last?.id
+            failed = false
+            more = more || next.more
+            GroupChats.shared.markRead(group.id)
+            guard merged != old || messages == nil else { return }
+            let fresh = messages != nil && merged.last?.id != last
+            withAnimation(fresh && !A11y.reduceMotion ? .smooth(duration: 0.3) : nil) { messages = merged }
+            if fresh { bottom += 1 }
+        } catch { if !Task.isCancelled { failed = true } }
+    }
+    private func older() async {
+        guard let first = messages?.first(where: { $0.state == nil }) else { return }
+        Haptics.tap()
+        guard let next = try? await GroupChats.thread(group.id, before: first.at) else { tell("No se pudo cargar. Inténtalo de nuevo."); return }
+        more = next.more
+        messages = next.messages + (messages ?? [])
+    }
+    private func say(_ words: String) {
+        let body = clean(words)
+        guard !body.isEmpty else { return }
+        Haptics.tap()
+        let message = GroupMessage(id: UUID(), user_id: UUID(), name: "Tú", kind: "text", body: body, at: ISODate.string(), is_me: true, cheers: 0, cheered: false, state: .sending)
+        withAnimation(A11y.reduceMotion ? nil : .smooth(duration: 0.25)) { messages = (messages ?? []) + [message] }
+        bottom += 1
+        Task { await deliver(message) }
+    }
+    private func retry(_ message: GroupMessage) { Haptics.tap(); edit(message.id) { $0.state = .sending }; Task { await deliver(message) } }
+    private func deliver(_ message: GroupMessage) async {
+        let answer = await GroupChats.send(group.id, message)
+        if answer == .sent { await load(); return }
+        Haptics.error()
+        edit(message.id) { $0.state = .failed }
+        if answer == .missing { gone = true } else { tell(answer == .limit ? "Vas muy rápido. Espera un minuto." : "No se pudo enviar. Inténtalo de nuevo.") }
+    }
+    private func edit(_ id: UUID, _ change: (inout GroupMessage) -> Void) {
+        guard let i = messages?.firstIndex(where: { $0.id == id }) else { return }
+        change(&messages![i])
+    }
+    private func remove(_ message: GroupMessage) {
+        Haptics.selection()
+        withAnimation(A11y.reduceMotion ? nil : .smooth(duration: 0.25)) { messages?.removeAll { $0.id == message.id } }
+        guard message.state == nil else { return }
+        Task { if !(await GroupChats.delete(message.id)) { Haptics.error(); tell("No se pudo borrar. Inténtalo de nuevo."); await load() } }
+    }
+    private func cheer(_ message: GroupMessage) {
+        let on = !message.cheered
+        Haptics.tap()
+        withAnimation(A11y.reduceMotion ? nil : .smooth(duration: 0.25)) { edit(message.id) { $0.cheered = on; $0.cheers = max(0, $0.cheers + (on ? 1 : -1)) } }
+        Task { if !(await GroupChats.cheer(message.id, on)) { Haptics.error(); await load() } }
+    }
+    private func tell(_ words: String) {
+        withAnimation { note = words }
+        A11y.announce(words)
+        Task { try? await Task.sleep(for: .seconds(4)); withAnimation { if note == words { note = nil } } }
+    }
+    private func copy(_ words: String) {
+        #if os(iOS)
+        UIPasteboard.general.string = words
+        #else
+        NSPasteboard.general.clearContents(); NSPasteboard.general.setString(words, forType: .string)
+        #endif
+        Haptics.selection()
+    }
+}
+
+/// Un grupo abierto: su chat y, en «Grupo», el ranking, quién está, editarlo y salir.
 private struct GroupScreen: View {
     @State var group: FriendGroup
     let reload: () async -> [FriendGroup]
@@ -1951,10 +2304,17 @@ private struct GroupScreen: View {
     @EnvironmentObject private var session: SessionModel
     @State private var levels: [UUID: [String: Int]] = [:]
     @State private var muscles: [GroupMuscle] = []
+    @ObservedObject private var chats = GroupChats.shared
+    /// 0, el chat; 1, el grupo. Sin nadie más dentro, al revés.
+    @State private var tab = 0
 
     var body: some View {
         NavigationStack {
-            content
+            VStack(spacing: 0) {
+                if chats.all != nil { SegmentedPill(options: ["Chat", "Grupo"], selection: $tab).padding(.horizontal, 16).padding(.vertical, 8) }
+                if chats.all != nil, tab == 0 { GroupChatView(group: group) { reporting = $0 } } else { content }
+            }
+            .onAppear { if group.people.count < 2 { tab = 1 } }
             .background(Palette.background.ignoresSafeArea())
             .navigationTitle(group.name)
             #if os(iOS)
@@ -1999,6 +2359,9 @@ private struct GroupScreen: View {
                 GroupPeopleCard(group: group, asked: asked, onFriend: onOpenFriend, onAsk: ask, onAdd: { Haptics.tap(); editing = .add }, onAdmin: setAdmin, onRemove: { removing = $0 },
                                 onReport: { reporting = .init(name: $0.name, user: $0.user_id, group: group.id) }, onBlock: { blocking = $0 })
                 if let note { Text(note).font(.apFootnote).foregroundStyle(Palette.muted).padding(.horizontal, 4).transition(.opacity) }
+                if let muted = chats.info(group.id)?.muted {
+                    Button(muted ? "Activar avisos" : "Silenciar avisos") { mute(!muted) }.font(.apBody).buttonStyle(.plain).foregroundStyle(Palette.foreground).frame(maxWidth: .infinity, minHeight: 48)
+                }
                 Button("Denunciar grupo") { Haptics.tap(); reporting = .init(name: "«\(group.name)»", group: group.id) }.font(.apBody).buttonStyle(.plain).foregroundStyle(Palette.foreground).frame(maxWidth: .infinity, minHeight: 48)
                 Button("Salir del grupo", role: .destructive) { leaving = true }.font(.apBody).foregroundStyle(Palette.destructive).frame(maxWidth: .infinity, minHeight: 48)
                 if failed { Text(FriendGroup.failed).font(.apFootnote).foregroundStyle(Palette.muted) }
@@ -2023,6 +2386,16 @@ private struct GroupScreen: View {
         withAnimation(A11y.reduceMotion ? nil : .smooth(duration: 0.3)) {
             if let ranking { board = ranking }
             if let value { levels = value; muscles = GroupMuscle.of(group.people, value) }
+        }
+    }
+    private func mute(_ on: Bool) {
+        Haptics.tap()
+        Task {
+            let done = await GroupChats.mute(group.id, on)
+            if done { Haptics.success() } else { Haptics.error() }
+            await chats.refresh()
+            withAnimation(.smooth(duration: 0.3)) { note = !done ? FriendGroup.failed : on ? "No te avisaremos de este grupo." : "Te avisaremos de lo que se diga." }
+            if let note { A11y.announce(note) }
         }
     }
     /// Ya no os veis: ni aquí ni entre tus amigos.
@@ -2469,7 +2842,9 @@ struct FriendVersus: View {
 /// Sus medallas y sus rutinas (`friendShowcase.ts` en la web; `20261231236000_friend_showcase.sql`). `nil` en lo que no enseña.
 struct FriendShowcase: Decodable {
     struct Routine: Decodable, Identifiable { let key: String; let name: String; let cover_url: String?; let days: [DayPlan]; var id: String { key } }
-    struct Mine: Codable, Equatable { var medals_public: Bool; var routines_public: Bool }
+    struct Mine: Codable, Equatable { var medals_public: Bool; var routines_public: Bool; /** «Ana ha entrenado Push» en tus grupos. */ var workouts_public: Bool?
+        var postsWorkouts: Bool { get { workouts_public ?? true } set { workouts_public = newValue } }
+    }
     let medals: [String]?
     let routines: [Routine]?
 
@@ -2481,7 +2856,9 @@ struct FriendShowcase: Decodable {
         return rows?.first
     }
     static func save(_ value: Mine) async -> Bool {
-        (try? await Backend.client.rpc("set_my_showcase", params: ["p_medals": value.medals_public, "p_routines": value.routines_public]).execute()) != nil
+        var params = ["p_medals": value.medals_public, "p_routines": value.routines_public]
+        if let workouts = value.workouts_public { params["p_workouts"] = workouts }
+        return (try? await Backend.client.rpc("set_my_showcase", params: params).execute()) != nil
     }
     static func publish(_ medals: [HabitRules.Achievement]) async {
         guard !medals.isEmpty else { return }

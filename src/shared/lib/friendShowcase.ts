@@ -6,7 +6,7 @@ import { habitStats, strengthLevel, unlockedAchievements } from "@/shared/lib/ha
 export interface FriendRoutine { key: string; name: string; cover_url: string | null; days: DayPlan[] }
 /** `null` en lo que no enseña. */
 export interface FriendShowcase { medals: string[] | null; routines: FriendRoutine[] | null }
-export interface MyShowcase { medals_public: boolean; routines_public: boolean }
+export interface MyShowcase { medals_public: boolean; routines_public: boolean; /** «Ana ha entrenado Push» en tus grupos. */ workouts_public?: boolean }
 
 const rpc = supabase.rpc.bind(supabase) as unknown as (fn: string, args?: Record<string, unknown>) => PromiseLike<{ data: unknown; error: unknown }>;
 
@@ -15,7 +15,7 @@ export async function loadMyShowcase(): Promise<MyShowcase | null> {
   const { data, error } = await rpc("my_showcase");
   return error || !Array.isArray(data) ? null : (data[0] as MyShowcase | undefined) ?? null;
 }
-export const saveMyShowcase = async (value: MyShowcase) => !(await rpc("set_my_showcase", { p_medals: value.medals_public, p_routines: value.routines_public })).error;
+export const saveMyShowcase = async (value: MyShowcase) => !(await rpc("set_my_showcase", { p_medals: value.medals_public, p_routines: value.routines_public, ...(value.workouts_public !== undefined && { p_workouts: value.workouts_public }) })).error;
 export const publishMedals = (ids: string[]) => { if (ids.length) void Promise.resolve(rpc("set_my_medals", { p_ids: ids })).catch(() => undefined); };
 export async function loadFriendShowcase(friend: string): Promise<FriendShowcase | null> {
   const { data, error } = await rpc("get_friend_showcase", { p_friend: friend });

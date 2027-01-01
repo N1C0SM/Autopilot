@@ -3,14 +3,17 @@ import { Check, ChevronRight, MoreHorizontal, Plus, X } from "lucide-react";
 import { toast } from "sonner";
 import ResponsiveSheet from "@/app/components/dashboard/ResponsiveSheet";
 import { FriendFace, RankingCard, SocialPlusCard, type useFriends } from "@/app/components/habit/Friends";
+import GroupChat from "@/app/components/habit/GroupChat";
 import GroupMuscles from "@/app/components/habit/GroupMuscles";
 import ReportSheet, { askToBlock, type ReportTarget } from "@/app/components/habit/ReportSheet";
 import { loadBoard, type RankBoard } from "@/shared/lib/friendRanking";
 import { SAFETY_COPY } from "@/shared/lib/safety";
+import { Tabs, TabsList, TabsTrigger } from "@/shared/components/ui/tabs";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/shared/components/ui/dropdown-menu";
 import { Button } from "@/shared/components/ui/button";
 import { ADD_ANSWERS } from "@/shared/lib/friendInvites";
 import { answerGroup, askGroupFriend, GROUP_COPY, groupInvite, groupPlace, inviteToGroup, leaveGroup, loadGroups, saveGroup, setAdmin, type FriendGroup } from "@/shared/lib/friendGroups";
+import { CHAT_COPY, lastLine, muteGroup, refreshGroupChats, takeGroupToOpen, useGroupChats } from "@/shared/lib/groupChat";
 import { hapticNotify, hapticSelection, hapticTap } from "@/shared/lib/native";
 import { uploadRoutineCover } from "@/shared/lib/routineCover";
 import { cn } from "@/shared/lib/utils";
@@ -164,13 +167,21 @@ export default function FriendGroups({ social, userId, onOpenFriend }: { social:
   /** A quién le acabas de pedir amistad. */
   const [asked, setAsked] = useState<string[]>([]);
   const [reporting, setReporting] = useState<ReportTarget | null>(null);
-  const load = useCallback(async () => { const next = await loadGroups(); if (next) setGroups(next); }, []);
-  useEffect(() => { void load(); }, [load]);
+  /** Lo primero, hablar; «Grupo» tiene el ranking, la gente y lo demás. Sin nadie más dentro, al revés. */
+  const [tab, setTab] = useState<"chat" | "info">("chat");
+  const chats = useGroupChats();
+  const openGroup = useCallback((group: FriendGroup) => { setTab(group.people.length > 1 ? "chat" : "info"); setOpenId(group.id); }, []);
+  const load = useCallback(async () => { const next = await loadGroups(); if (next) setGroups(next); return next; }, []);
+  useEffect(() => {
+    void refreshGroupChats();
+    void load().then((next) => { const target = takeGroupToOpen(), group = next?.find((g) => g.id === target && g.joined); if (group) openGroup(group); });
+  }, [load, openGroup]);
   // Al cerrar, la hoja conserva lo que enseñaba mientras se va.
   const last = useRef<FriendGroup | null>(null);
   const open = groups?.find((g) => g.id === openId) ?? null;
   if (open) last.current = open;
   const shown = open ?? last.current;
+  const chatOf = (id: string) => chats?.find((c) => c.group_id === id);
   if (!groups) return null;
 
   const invites = groups.filter((g) => !g.joined), mine = groups.filter((g) => g.joined);
@@ -197,6 +208,11 @@ export default function FriendGroups({ social, userId, onOpenFriend }: { social:
   };
   const admin = (group: FriendGroup, id: string, on: boolean) =>
     void change(group, { ...group, people: group.people.map((p) => (p.user_id === id ? { ...p, is_admin: on } : p)) }, setAdmin(group.id, id, on));
+  const mute = async (group: FriendGroup, on: boolean) => {
+    void hapticTap();
+    if (await muteGroup(group.id, on)) { void hapticNotify("success"); toast.success(on ? "No te avisaremos de este grupo." : "Te avisaremos de lo que se diga."); } else { void hapticNotify("error"); toast.error(GROUP_COPY.failed); }
+    void refreshGroupChats();
+  };
   const ask = async (group: FriendGroup, id: string) => {
     void hapticTap();
     setAsked((list) => [...list, id]);
@@ -234,9 +250,10 @@ export default function FriendGroups({ social, userId, onOpenFriend }: { social:
         <ul className="mt-1">
           {mine.map((group) => (
             <li key={group.id} className="sep-b">
-              <button type="button" onClick={() => { void hapticSelection(); setOpenId(group.id); }} className="flex min-h-[64px] w-full items-center gap-3 text-left active:opacity-60">
+              <button type="button" onClick={() => { void hapticSelection(); openGroup(group); }} className="flex min-h-[64px] w-full items-center gap-3 text-left active:opacity-60">
                 <FriendFace name={group.name} url={group.photo_url} size={44} />
-                <span className="min-w-0 flex-1"><span className="block truncate type-body font-semibold">{group.name}</span><span className="block type-footnote text-muted-foreground">{groupPlace(group, social.board?.plus !== false)}</span></span>
+                <span className="min-w-0 flex-1"><span className="block truncate type-body font-semibold">{group.name}</span><span className="block truncate type-footnote text-muted-foreground">{lastLine(chatOf(group.id)) || groupPlace(group, social.board?.plus !== false)}</span></span>
+                {(chatOf(group.id)?.unread ?? 0) > 0 && <span aria-label={`${chatOf(group.id)?.unread} sin leer`} className="flex h-6 min-w-6 shrink-0 items-center justify-center rounded-full bg-[hsl(var(--brand))] px-1.5 type-footnote font-semibold tabular-nums text-black">{chatOf(group.id)?.unread}</span>}
                 <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground/60" strokeWidth={2.5} aria-hidden="true" />
               </button>
             </li>
@@ -249,7 +266,13 @@ export default function FriendGroups({ social, userId, onOpenFriend }: { social:
         )}
       </section>
       <ResponsiveSheet open={!!open && editing === null} onOpenChange={(on) => { if (!on) setOpenId(null); }} title={shown?.name ?? ""}>
-        {shown && (
+        {shown && chats && (
+          <Tabs value={tab} onValueChange={(next) => { void hapticSelection(); setTab(next as "chat" | "info"); }} className="mb-3 shrink-0">
+            <TabsList aria-label="Ver" className="flex w-full"><TabsTrigger value="chat">{CHAT_COPY.tab}</TabsTrigger><TabsTrigger value="info">{CHAT_COPY.info}</TabsTrigger></TabsList>
+          </Tabs>
+        )}
+        {shown && chats && tab === "chat" && open && <GroupChat key={shown.id} group={shown} onReport={setReporting} />}
+        {shown && (!chats || tab === "info") && (
           <div className="flex min-h-0 flex-col gap-4 overflow-y-auto pb-6">
             <div className="flex shrink-0 flex-col items-center gap-2 text-center">
               <FriendFace name={shown.name} url={shown.photo_url} size={84} />
@@ -262,6 +285,7 @@ export default function FriendGroups({ social, userId, onOpenFriend }: { social:
             <GroupPeople group={shown} isFriend={(id) => social.friends.some((f) => f.friend_id === id)} asked={asked} onFriend={(id) => { setOpenId(null); onOpenFriend(id); }} onAsk={(id) => void ask(shown, id)} onAdd={() => { void hapticTap(); setEditing("add"); }} onAdmin={(id, on) => admin(shown, id, on)} onRemove={(id, name) => remove(shown, id, name)}
               onReport={(id, name) => setReporting({ name, user: id, group: shown.id })} onBlock={(id, name) => void block(id, name)} />
             <div className="shrink-0">
+              {chats && <Button type="button" variant="ghost" size="lg" className="w-full" onClick={() => void mute(shown, !chatOf(shown.id)?.muted)}>{chatOf(shown.id)?.muted ? CHAT_COPY.unmute : CHAT_COPY.mute}</Button>}
               <Button type="button" variant="ghost" size="lg" className="w-full" onClick={() => setReporting({ name: `«${shown.name}»`, group: shown.id })}>{SAFETY_COPY.reportGroup}</Button>
               <Button type="button" variant="ghost" size="lg" className="w-full text-destructive" onClick={() => void leave(shown)}>{GROUP_COPY.leave}</Button>
             </div>

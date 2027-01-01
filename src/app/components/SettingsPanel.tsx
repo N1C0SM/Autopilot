@@ -48,6 +48,7 @@ import {
 } from "@/shared/components/ui/alert-dialog";
 import { MONTHLY_PRICE_EUR, DEFAULT_YEARLY_PRICE_EUR } from "@/shared/config/pricing";
 import { FriendsCard, useFriends } from "@/app/components/habit/Friends";
+import { openGroupNext, unreadLine, useGroupChats } from "@/shared/lib/groupChat";
 import FriendsPage from "@/app/components/habit/FriendsPage";
 import { getWorkoutLayout, getWorkoutRestSeconds, REST_PRESETS, setWorkoutLayout, setWorkoutRestSeconds, getWorkoutView, setWorkoutView, type WorkoutLayout, type WorkoutView } from "@/shared/lib/workoutPreferences";
 import { getConsumerPlan, type ConsumerPlan } from "@/shared/lib/entitlements";
@@ -258,6 +259,8 @@ const SettingsPanel = ({ onUpgrade, kcal, adminMode = false, page: controlledPag
   const [gcalLoading, setGcalLoading] = useState(false);
   const [restSeconds, setRestSeconds] = useState(60);
   const social = useFriends();
+  const chats = useGroupChats();
+  const unread = unreadLine(chats ?? []);
   const [workoutView, setWorkoutViewState] = useState<WorkoutView>("list");
   const [workoutLayout, setWorkoutLayoutState] = useState<WorkoutLayout>("rows");
 
@@ -848,6 +851,15 @@ const SettingsPanel = ({ onUpgrade, kcal, adminMode = false, page: controlledPag
             </span>
             <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground/60" strokeWidth={2.5} aria-hidden="true" />
           </button>
+          {/* Solo mientras te espera algo que leer: abre el chat directamente (`unreadRow` en la app). */}
+          {!adminMode && unread.count > 0 && (
+            <button type="button" onClick={() => { void hapticTap(); const first = chats?.find((c) => c.unread > 0); if (first) openGroupNext(first.group_id); openPage("ajustes-amigos"); }}
+              className="surface-card flex w-full items-center gap-3.5 p-4 text-left transition-opacity duration-150 active:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+              <span className="min-w-0 flex-1"><span className="block truncate type-headline">{unread.title}</span><span className="mt-0.5 block type-subhead text-muted-foreground">{unread.text}</span></span>
+              <span aria-hidden="true" className="h-2.5 w-2.5 shrink-0 rounded-full bg-[hsl(var(--brand))]" />
+              <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground/60" strokeWidth={2.5} aria-hidden="true" />
+            </button>
+          )}
           {/* Lo único de la suscripción en el índice (`plusBanner` en la app): sin plan de pago, Plus; con él, tu plan. */}
           {(offersPlus || consumerPlan !== "free") && (
             <button type="button" onClick={() => { void hapticTap(); openPage("ajustes-plan"); }}
@@ -1412,9 +1424,10 @@ const SettingsPanel = ({ onUpgrade, kcal, adminMode = false, page: controlledPag
           {showcase && ([
             ["medals_public", "Medallas visibles para tus amigos", "Las ven al tocar tu nombre."],
             ["routines_public", "Rutinas visibles para tus amigos", "Pueden verlas y guardárselas, sin tus kilos."],
-          ] as const).map(([key, label, hint]) => (
+            ["workouts_public", "Avisar a tus grupos cuando entrenas", "Solo dice qué sesión has hecho. Nunca tus kilos."],
+          ] as const).filter(([key]) => showcase[key] !== undefined).map(([key, label, hint]) => (
             <ListRow key={key} title={label} subtitle={hint}
-              trailing={<Switch checked={showcase[key]} onCheckedChange={(v) => { void hapticSelection(); void updateShowcase(key, v); }} aria-label={label} />} />
+              trailing={<Switch checked={showcase[key] ?? false} onCheckedChange={(v) => { void hapticSelection(); void updateShowcase(key, v); }} aria-label={label} />} />
           ))}
         </ListGroup>
         {blocks.length > 0 && (

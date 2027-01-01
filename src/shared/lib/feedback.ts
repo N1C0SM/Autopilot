@@ -31,7 +31,7 @@ export const CANCEL_COPY = {
   bye: "Hecho. ¡Que te vaya muy bien!",
 };
 
-export interface FeedbackRow { id: string; user_id: string; kind: FeedbackKind; reason: string | null; message: string; read_at: string | null; created_at: string }
+export interface FeedbackRow { id: string; user_id: string; kind: FeedbackKind; reason: string | null; message: string; read_at: string | null; created_at: string; /** El mensaje de chat denunciado, mientras exista. */ chat_message?: string | null }
 export const feedbackLabel = (row: Pick<FeedbackRow, "kind" | "reason">) => row.kind === "report"
   ? `Denuncia: ${REPORT_REASONS.find((r) => r.id === row.reason)?.title.toLowerCase() ?? "otra cosa"}`
   : row.kind === "cancel"
@@ -53,7 +53,7 @@ export async function sendFeedback(kind: FeedbackKind, message: string, reason: 
 }
 /** `null`: no se pudo leer. */
 export async function loadFeedback(): Promise<FeedbackRow[] | null> {
-  const { data, error } = await db.from("user_feedback").select("id, user_id, kind, reason, message, read_at, created_at").order("created_at", { ascending: false }).limit(200);
+  const { data, error } = await db.from("user_feedback").select("*").order("created_at", { ascending: false }).limit(200);
   return error ? null : (data as unknown as FeedbackRow[]);
 }
 export async function markFeedbackRead(ids: string[]): Promise<void> {

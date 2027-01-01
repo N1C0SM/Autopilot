@@ -60,6 +60,7 @@ Deno.serve(async (req) => {
       "friend_showcase",
       "friend_codes",
       "friend_group_members",
+      "group_messages",
     ];
 
     const results: Record<string, unknown> = {};

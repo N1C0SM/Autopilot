@@ -297,6 +297,7 @@ struct MainShell: View {
     @ObservedObject private var nutrition = NutritionAccess.shared
     @ObservedObject private var tour = AppTourState.shared
     @Environment(\.scenePhase) private var scenePhase
+    @ObservedObject private var groupChats = GroupChats.shared
     private var userTabs: [AppSection] { AppSection.withNutrition(AppSection.userTabs, nutrition.tabOn) }
     /// La pestaña visible (Hoy si todavía no hay ninguna).
     private var currentTab: AppSection { selection.flatMap { userTabs.contains($0) ? $0 : nil } ?? .home }
@@ -444,8 +445,9 @@ struct MainShell: View {
         let account = accounts.accounts.first { $0.id == session.userIdString }
         return Button { Haptics.tap(); action() } label: {
             AvatarView(name: account?.name ?? "", url: account?.avatar, size: 30)
+                .overlay(alignment: .topTrailing) { if groupChats.unread > 0 { Circle().fill(Palette.brandGold).frame(width: 9, height: 9) } }
         }
-        .accessibilityLabel("Perfil y ajustes")
+        .accessibilityLabel(groupChats.unread > 0 ? "Perfil y ajustes, \(groupChats.unreadText)" : "Perfil y ajustes")
     }
 
     private func tabRoot(_ section: AppSection) -> some View {
@@ -554,8 +556,15 @@ struct MainShell: View {
         }
         // El plan se confirma al entrar y al volver a la app: al activar Plus, la pestaña sale sola.
         .task(id: session.userIdString) { await nutrition.refresh(session.userId) }
+        // Lo que se dice en tus grupos, al día con la app abierta.
+        .task(id: session.userIdString) {
+            while !Task.isCancelled {
+                if scenePhase != .background { await groupChats.refresh(session.userIdString) }
+                try? await Task.sleep(for: .seconds(60))
+            }
+        }
         .onChange(of: scenePhase) { _, phase in
-            if phase == .active { Task { await nutrition.refresh(session.userId) } }
+            if phase == .active { Task { await nutrition.refresh(session.userId) }; Task { await groupChats.refresh(session.userIdString) } }
             #if os(iOS)
             if phase == .active, let done = WorkoutActivityController.shared.takeFinished() { finishedOnLockScreen = done }
             // Comidas marcadas desde el widget: Hoy y Nutrición se ponen al día.

@@ -22,5 +22,5 @@ export async function loadBlocks(): Promise<Blocked[]> {
   const { data, error } = await rpc("my_blocks");
   return error || !Array.isArray(data) ? [] : data as Blocked[];
 }
-export const reportAbuse = (reason: ReportReason, message: string, target: { user?: string; group?: string }) =>
-  yes("report_abuse", { p_reason: reason, p_message: message.trim(), p_user: target.user ?? null, p_group: target.group ?? null });
+export const reportAbuse = (reason: ReportReason, message: string, target: { user?: string; group?: string; chat?: string }) =>
+  yes("report_abuse", { p_reason: reason, p_message: message.trim(), p_user: target.user ?? null, p_group: target.group ?? null, ...(target.chat && { p_chat: target.chat }) });

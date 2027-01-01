@@ -1,3 +1,4 @@
+import { unreadLine, useGroupChats, useGroupChatSync } from "@/shared/lib/groupChat";
 import { claimPendingFriend } from "@/shared/lib/friendInvites";
 import { syncMuscleRanks } from "@/app/components/habit/Friends";
 import { avatarSrc } from "@/shared/lib/avatarChoices";
@@ -140,6 +141,8 @@ const Dashboard = () => {
   const { user, signOut } = useAuth();
   const navigate = useNavigate();
   const isMobile = useIsMobile();
+  useGroupChatSync(user?.id);
+  const unreadMessages = unreadLine(useGroupChats() ?? []).count;
   /**
    * Copia de la última visita: el panel se abre al instante con ella y la red
    * refresca por detrás. Sin copia, el esqueleto de siempre.
@@ -1420,6 +1423,7 @@ const Dashboard = () => {
         onChange={setSection}
         profileName={profileName}
         profileAvatar={avatarSrc(profileAvatar)}
+        unread={unreadMessages}
         lockedTabs={[]}
         hiddenTabs={hideChat ? ["chat"] : []}
         nutritionTab={nutrition && !plusWelcome}
