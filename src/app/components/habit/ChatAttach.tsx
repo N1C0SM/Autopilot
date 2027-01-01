@@ -13,18 +13,13 @@ import { useLightMedia } from "@/shared/lib/exerciseLightMedia";
 import { ATTACH_COPY, IMAGE_COPY, chatRoutineLine, sendImage } from "@/shared/lib/groupChat";
 import { hapticNotify, hapticTap } from "@/shared/lib/native";
 import { buildRecentSessions, calendarPlans, type SessionLogRow } from "@/shared/lib/recentSessions";
-import { fetchLibrary, groupLibrary, planRoutineName, type LibraryRoutine } from "@/shared/lib/routineLibrary";
-import { routineSessions } from "@/shared/lib/routineOrder";
-import { routinePrint, shareRoutineWithGroup } from "@/shared/lib/routineShares";
+import { myRoutines, planOf } from "@/shared/lib/myRoutines";
+import type { LibraryRoutine } from "@/shared/lib/routineLibrary";
+import { shareRoutineWithGroup } from "@/shared/lib/routineShares";
 import type { ScanResultData } from "@/shared/lib/scanResultFormat";
 import { signedUrlsWithExpiry } from "@/shared/lib/storageSign";
 import { STORY_INK } from "@/shared/lib/storyCanvas";
-import type { DayPlan } from "@/shared/types/training";
 
-const planOf = async (userId: string): Promise<DayPlan[]> => {
-  const { data } = await supabase.from("training_plan").select("workouts_json").eq("user_id", userId).maybeSingle();
-  return Array.isArray(data?.workouts_json) ? data.workouts_json as unknown as DayPlan[] : [];
-};
 /** La tarjeta de tu último entreno; `null` si aún no hay. */
 async function lastWorkout(userId: string, light: boolean): Promise<Blob | null> {
   const [{ data, error }, plans] = await Promise.all([
@@ -46,20 +41,6 @@ async function lastScan(userId: string, light: boolean): Promise<Blob | null> {
   const photo = path ? (await signedUrlsWithExpiry("progress-photos", [path])).urls.get(path) : null;
   return renderScanStory(scan.result as unknown as ScanResultData, { photo }, light ? STORY_INK.light : STORY_INK.dark);
 }
-/** Las de tu semana y las guardadas, sin repetir. */
-async function myRoutines(userId: string): Promise<LibraryRoutine[]> {
-  const [library, plans] = await Promise.all([fetchLibrary(supabase as unknown as Parameters<typeof fetchLibrary>[0], userId), planOf(userId)]);
-  const seen = new Set<string>();
-  const week = routineSessions(plans).filter((p) => p.type === "gimnasio" && p.exercises?.length);
-  // Las sesiones del autopiloto (sin `routine_id`) son días de una misma rutina, como en Mis rutinas.
-  const auto = week.filter((p) => !p.routine_id).map((p) => ({ ...p, day_title: p.day_title?.trim() || p.routine_name?.trim() || undefined }));
-  const own = auto.length ? [{ id: "", name: planRoutineName(auto.map((p) => p.day_title ?? "")), sessions: auto }] : [];
-  return [...own, ...groupLibrary(week.filter((p) => p.routine_id)), ...library.routines].filter((routine) => {
-    const print = routinePrint(routine.sessions);
-    return !!print && !seen.has(print) && !!seen.add(print);
-  });
-}
-
 type Draft = { kind: "image"; title: string; blob: Blob | null; url: string } | { kind: "routines"; list: LibraryRoutine[] | null };
 
 /** El «+» del chat (`ChatAttach` en la app): una foto, tu último entreno, tu último escáner o una rutina tuya. Nada sale sin verlo antes. */

@@ -2612,7 +2612,7 @@ struct ChatDraft: View {
         return ShareRender.png(ScanShareCardView(result: result, photo: photo), name: "autopilot-chat-escaner").flatMap(PlatformImage.saved)
     }
     /// Las de tu semana y las guardadas, sin repetir.
-    private static func own(_ userId: UUID) async -> [Own] {
+    static func own(_ userId: UUID) async -> [Own] {
         async let plans = try? TrainingRepo.plan(userId: userId)
         await CustomRoutines.pullLibrary(userId: userId)
         let week = (await plans ?? []).filter { $0.isGym && !($0.exercises ?? []).isEmpty }
@@ -3801,6 +3801,53 @@ struct AddFriendCard: View {
         if good { input = "" }
         withAnimation(.smooth(duration: 0.3)) { note = Friends.answers[answer] }
         A11y.announce(note ?? "")
+    }
+}
+
+/// Tras tu primer entreno, al tocar «Listo»: con quién entrenas (`TrainTogether.tsx` en la web). Una sola vez y solo sin amigos ni grupos.
+struct TrainTogether: View {
+    struct Invite: Equatable { let name: String; let text: String }
+    let userId: UUID
+    let invite: Invite
+    let onDone: () -> Void
+    @ObservedObject private var social = Friends.shared
+    @State private var sent = false
+
+    private static func key(_ id: UUID) -> String { "train-together-\(id.uuidString.lowercased())" }
+
+    /// Se prepara mientras miras tus tarjetas; `nil` si no toca o si no ha llegado: otro día.
+    static func prepare(_ userId: UUID, day: DayPlan) async -> Invite? {
+        guard !UserDefaults.standard.bool(forKey: key(userId)), !(day.exercises ?? []).isEmpty else { return nil }
+        let social = Friends.shared
+        await social.load(userId)
+        guard social.loaded, social.friends.isEmpty, let username = social.username, let groups = await FriendGroup.load(), groups.isEmpty else { return nil }
+        // Sin leerlos de verdad no se sabe que no hay amigos.
+        let friends: [FriendsSection.Friend]? = try? await Backend.client.rpc("get_friends", params: ["p_today": LocalDate.string()]).execute().value
+        guard friends?.isEmpty == true else { return nil }
+        // La rutina entera de la que sale; un entreno suelto va tal cual.
+        let routine = await ChatDraft.own(userId).first { $0.days.contains { $0.day == day.day } } ?? .init(id: "", name: day.sessionName, days: [day])
+        guard let link = await RoutineLink.text(name: routine.name, days: routine.days) else { return nil }
+        return Invite(name: routine.name, text: "\(link) Añádeme en Amigos: soy @\(username).")
+    }
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 20) {
+                VStack(alignment: .leading, spacing: 8) {
+                    Text("No entrenes solo").font(.apTitle1).accessibilityAddTraits(.isHeader)
+                    Text("Mándale «\(invite.name)» a quien entrena contigo. La abre con un enlace y la guarda de un toque, sin tus kilos.").font(.apBody).foregroundStyle(Palette.muted)
+                }
+                .fixedSize(horizontal: false, vertical: true)
+                ShareLink(item: invite.text) { Label("Mandar mi rutina", systemImage: "square.and.arrow.up") }.buttonStyle(.pill)
+                    .simultaneousGesture(TapGesture().onEnded { Haptics.tap(); withAnimation { sent = true } })
+                AddFriendCard()
+                Button(sent || !social.friends.isEmpty ? "Listo" : "Ahora no") { Haptics.tap(); onDone() }
+                    .font(.apHeadline).buttonStyle(.plain).foregroundStyle(Palette.foreground).frame(maxWidth: .infinity, minHeight: 48).contentShape(Rectangle())
+            }
+            .padding(.horizontal, 20).padding(.top, 36).padding(.bottom, 16).frame(maxWidth: 680, alignment: .leading).frame(maxWidth: .infinity)
+        }
+        .scrollDismissesKeyboard(.interactively)
+        .onAppear { UserDefaults.standard.set(true, forKey: Self.key(userId)) }
     }
 }
 

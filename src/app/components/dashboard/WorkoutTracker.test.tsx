@@ -24,6 +24,7 @@ vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: mocks.toastError } 
 vi.mock("@/shared/lib/native", () => ({ hapticTap: vi.fn(), hapticSelection: vi.fn(), hapticImpact: vi.fn(), hapticNotify: vi.fn(), hapticSignature: vi.fn(), isNative: vi.fn().mockReturnValue(false) }));
 vi.mock("@/shared/hooks/useExerciseMetadata", () => ({ useExerciseMetadata: () => ({ byId: {}, byName: {} }) }));
 vi.mock("@/app/components/ExerciseMedia", () => ({ ExerciseThumb: () => null }));
+vi.mock("@/app/components/habit/TrainTogether", () => ({ default: () => null, useTrainTogether: () => null }));
 vi.mock("@/app/components/ExerciseFocus", () => ({ default: () => null }));
 vi.mock("@/app/components/dashboard/WorkoutSummary", () => ({ WorkoutSummary: ({ onDone }: { onDone?: () => void }) => <><p>Resumen guardado</p>{onDone && <button onClick={onDone}>Cerrar resumen</button>}</> }));
 vi.mock("@/app/components/dashboard/ExerciseSwap", () => ({ ExerciseSwap: () => null }));

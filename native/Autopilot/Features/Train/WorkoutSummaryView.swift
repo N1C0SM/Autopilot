@@ -25,6 +25,9 @@ struct WorkoutSummaryView: View {
     @State private var wins: WorkoutWins?
     /// Las medallas de este entreno, que se dan la vuelta antes de dejarte en las tarjetas.
     @State private var unlocked: Celebration?
+    /// La invitación tras el primer entreno, ya preparada, y si se está viendo.
+    @State private var invite: TrainTogether.Invite?
+    @State private var inviting = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     /// El confeti solo se lanza una vez por resumen (y nunca con «Reducir movimiento»).
     @State private var confettiDone = false
@@ -164,11 +167,17 @@ struct WorkoutSummaryView: View {
     private var currentPage: Page { pages[min(page, pages.count - 1)] }
 
     var body: some View {
+        if inviting, let invite, let userId = session.userId {
+            TrainTogether(userId: userId, invite: invite, onDone: onDone).background(Palette.background.ignoresSafeArea()).transition(.opacity)
+        } else { summary }
+    }
+
+    private var summary: some View {
         VStack(spacing: 0) {
             HStack {
                 saveRoutine
                 Spacer()
-                Button { Haptics.success(); onDone() } label: {
+                Button { Haptics.success(); if invite == nil { onDone() } else { withAnimation(reduceMotion ? nil : .smooth(duration: 0.3)) { inviting = true } } } label: {
                     Text("Listo").font(.apHeadline).foregroundStyle(Palette.gold).frame(minWidth: 44, minHeight: 44)
                 }
                 .buttonStyle(.plain)
@@ -199,6 +208,10 @@ struct WorkoutSummaryView: View {
             wins = found
             cardPack = CardPack(cards: cards)
             withAnimation(.easeOut(duration: 0.25)) { unlocked = Celebration(found.achievements) }
+        }
+        .task {
+            guard invite == nil, let userId = session.userId, workout.draft.userId == session.userIdString else { return }
+            invite = await TrainTogether.prepare(userId, day: workout.draft.day)
         }
         .overlay { if let unlocked { MedalReveal(items: unlocked.items) { withAnimation(.easeOut(duration: 0.25)) { self.unlocked = nil } }.transition(.opacity) } }
         .onChange(of: workout.records) { cardPack = CardPack(cards: cards) }

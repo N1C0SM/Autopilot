@@ -3,6 +3,8 @@ import { figureSlug } from "@/shared/lib/bundledFigure";
 import { HueTile } from "@/app/components/session/SessionCover";
 import { exerciseFigure } from "@/shared/lib/exerciseFigure";
 import { isGymVisual } from "@/shared/lib/gymVisual";
+import TrainTogether, { useTrainTogether } from "@/app/components/habit/TrainTogether";
+import { TOGETHER_COPY } from "@/shared/lib/trainTogether";
 import { ChallengeStrip } from "@/app/components/habit/ChallengeStrip";
 import { habitChallenge, meetsChallenge } from "@/shared/lib/habit";
 import RecordCelebration, { type RecordMoment } from "@/app/components/dashboard/RecordCelebration";
@@ -244,6 +246,8 @@ const WorkoutTracker = ({ advice = true, userId, dayPlans, initialDay, autoStart
   const saveAttemptRef = useRef(0);
   const saveTimeoutRef = useRef<number | null>(null);
   const [showCompletionSummary, setShowCompletionSummary] = useState(false);
+  /** Tras el primer entreno, al tocar «Listo»: la invitación. */
+  const [inviting, setInviting] = useState(false);
   const [swaps, setSwaps] = useState<Record<string, string>>({});
   const [sessionRpe, setSessionRpe] = useState<number | null>(null);
   const [personalRecords, setPersonalRecords] = useState<string[]>([]);
@@ -1343,10 +1347,12 @@ const WorkoutTracker = ({ advice = true, userId, dayPlans, initialDay, autoStart
     />
   ) : undefined;
   const wins = useWorkoutWins(userId, selectedDate, Object.entries(exerciseLogs).map(([name, sets]) => ({ name, sets })), workoutCompleted && showCompletionSummary);
+  const together = useTrainTogether(workoutCompleted && showCompletionSummary, userId, activePlan);
+  const closeSummary = () => { setShowCompletionSummary(false); setInviting(false); onExit?.(); };
   const renderSummary = (inDialog: boolean) => (
     <WorkoutSummary
       sheet={inDialog}
-      onDone={inDialog ? () => { setShowCompletionSummary(false); onExit?.(); } : undefined}
+      onDone={inDialog ? () => { if (together) setInviting(true); else closeSummary(); } : undefined}
       Title={inDialog ? DialogTitle : "h2"}
       Desc={inDialog ? DialogDescription : "p"}
       dateLabel={completedDateLabel}
@@ -1645,13 +1651,13 @@ const WorkoutTracker = ({ advice = true, userId, dayPlans, initialDay, autoStart
             </div>
           )}
 
-          <Dialog open={workoutCompleted && showCompletionSummary} onOpenChange={setShowCompletionSummary}>
+          <Dialog open={workoutCompleted && showCompletionSummary} onOpenChange={(open) => { setShowCompletionSummary(open); if (!open) setInviting(false); }}>
             {workoutCompleted && showCompletionSummary && (
               // Hoja grande con «Listo» propio: se oculta el aspa por defecto.
               <DialogContent onOpenAutoFocus={(event) => event.preventDefault()} className="flex max-h-[92dvh] flex-col gap-0 overflow-hidden pb-[max(0.75rem,var(--safe-bottom))] [&>button:last-child]:hidden sm:max-h-[85dvh] sm:max-w-md sm:pt-2">
                 {/* El resumen trae su propio margen lateral: se saca del de la hoja. */}
                 <div className="-mx-4 flex min-h-0 flex-1 flex-col sm:-mx-6 [&_*]:min-w-0">
-                  {renderSummary(true)}
+                  {inviting && together ? <><DialogTitle className="sr-only">{TOGETHER_COPY.title}</DialogTitle><TrainTogether userId={userId} invite={together} onDone={closeSummary} /></> : renderSummary(true)}
                 </div>
               </DialogContent>
             )}
