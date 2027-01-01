@@ -794,9 +794,11 @@ enum ScanMacros {
 /// Plan C del Scan cuando el servidor no responde: la misma estimación que `estimateFromBiometrics`
 /// en analyze-physique (IMC y Deurenberg), marcada como orientativa.
 enum ScanFallback {
-    /// Solo para la falta de conexión: cualquier otro fallo (también el límite de análisis) da la
-    /// estimación, así el Scan nunca se queda en un aviso.
-    static func isHardStop(_ error: Error) -> Bool { error is URLError }
+    /// La falta de conexión y el escáner gratis ya gastado (403): cualquier otro fallo da la estimación.
+    static func isHardStop(_ error: Error) -> Bool {
+        if case let FunctionsError.httpError(code, _) = error { return code == 403 }
+        return error is URLError
+    }
 
     static func estimate(_ b: ScanView.Biometrics) -> Data {
         let h = b.height ?? 0, w = b.weight ?? 0, age = Double(b.age ?? 30)
@@ -829,5 +831,36 @@ enum ScanFallback {
         obj["summary"] = "No hemos podido leer tus fotos en este momento, así que te damos una estimación orientativa con tu altura, peso y edad. Repite el escáner más tarde para la lectura completa por foto."
         obj["improvements"] = lose ? loseList : gainList
         return (try? JSONSerialization.data(withJSONObject: obj)) ?? Data("{}".utf8)
+    }
+}
+
+/// Free: un escáner cada cuatro semanas; lo decide el servidor (`scan-limit.ts`; `useFreeScan` en la web, mismos textos).
+@MainActor final class FreeScan: ObservableObject {
+    static let shared = FreeScan()
+    static let detail = "Gratis tienes uno cada 4 semanas, lo que tarda en notarse un cambio. Con Plus, cuando quieras."
+    static let spent = "Ya has hecho tu escáner gratis de estas 4 semanas. Con Plus puedes repetirlo cuando quieras."
+    /// Cuándo toca el siguiente; `nil`, ya se puede.
+    @Published private(set) var next: Date?
+    private var userId: String?
+
+    private static func key(_ id: String) -> String { "free-scan-next|\(id)" }
+    static func title(_ next: Date) -> String {
+        "Tu próximo escáner, el \(next.formatted(.dateTime.day().month(.wide).locale(Locale(identifier: "es_ES"))))"
+    }
+    private func show(_ date: Date?) {
+        let value = date.flatMap { $0 > Date() ? $0 : nil }
+        if value != next { next = value }
+    }
+
+    /// Lo último que dijo el servidor sale al instante; luego se vuelve a preguntar.
+    func refresh(_ id: String?) async {
+        if id != userId { userId = id; show(id.flatMap { UserDefaults.standard.object(forKey: Self.key($0)) as? Date }) }
+        guard let id else { return }
+        struct Body: Encodable { let check = true }
+        struct Reply: Decodable { let next_at: String? }
+        guard let reply: Reply = try? await Backend.client.functions.invoke("analyze-physique", options: FunctionInvokeOptions(body: Body())), id == userId else { return }
+        let date = reply.next_at.flatMap { ISODate.parse($0) }
+        UserDefaults.standard.set(date, forKey: Self.key(id))
+        show(date)
     }
 }

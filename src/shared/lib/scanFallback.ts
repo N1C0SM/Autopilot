@@ -1,3 +1,5 @@
+import { errorStatus } from "@/shared/lib/runtimeValues";
+
 /**
  * Plan C del Scan cuando el servidor no responde: la misma estimación que `estimateFromBiometrics`
  * en analyze-physique y `ScanFallback` en la app (IMC y Deurenberg), marcada como orientativa.
@@ -26,8 +28,8 @@ export function estimateScanFromBiometrics(b: Bio) {
   };
 }
 
-/** Solo para la falta de conexión: cualquier otro fallo (también el límite) da la estimación. */
+/** La falta de conexión y el escáner gratis ya gastado (403): cualquier otro fallo da la estimación. */
 export function isScanHardStop(e: unknown): boolean {
   const err = e as { name?: string } | null;
-  return err?.name === "FunctionsFetchError" || (typeof navigator !== "undefined" && navigator.onLine === false);
+  return errorStatus(e) === 403 || err?.name === "FunctionsFetchError" || (typeof navigator !== "undefined" && navigator.onLine === false);
 }

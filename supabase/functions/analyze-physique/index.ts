@@ -5,6 +5,7 @@ import { generateText } from "npm:ai";
 import { createOpenAICompatible } from "npm:@ai-sdk/openai-compatible";
 import { getAiConfig } from "../_shared/ai-provider.ts";
 import { hasFullScan, toBasicScan } from "../_shared/scan-access.ts";
+import { freeScanAt, markFreeScan } from "../_shared/scan-limit.ts";
 import { getAuthedUser } from "../_shared/require-user.ts";
 import { z } from "npm:zod";
 import { jsonrepair } from "npm:jsonrepair@3";
@@ -387,6 +388,13 @@ Deno.serve(async (req) => {
     // que comparten casas y móviles). Visitantes: límite por IP.
     const authed = await getAuthedUser(req);
     const unlimited = authed ? await hasFullScan(req, sb) : false;
+    const { check, currentImage, backImage, objectiveImage, gender, height_cm, weight_kg, age } = await req.json();
+    // Solo pregunta cuándo le toca el siguiente: no analiza nada ni cuenta.
+    if (check) {
+      return new Response(JSON.stringify({ next_at: authed && !unlimited ? await freeScanAt(sb, authed.id) : null }), {
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
     const key = authed ? `analyze-physique:user:${authed.id}` : `analyze-physique:${ip}`;
     const windowSec = 3600;
     const limit = unlimited ? Number.POSITIVE_INFINITY : authed ? 30 : 15;
@@ -404,7 +412,6 @@ Deno.serve(async (req) => {
     }
     await sb.from("rate_limits").insert({ key });
 
-    const { currentImage, backImage, objectiveImage, gender, height_cm, weight_kg, age } = await req.json();
     if (!currentImage && !backImage) {
       return new Response(
         JSON.stringify({ error: "Sube al menos una foto (de delante o de atrás) para poder analizarla" }),
@@ -426,8 +433,7 @@ Deno.serve(async (req) => {
     const cacheable = !!primary && Object.keys(prints).length === views.split(",").length;
     const respond = async (analysis: Record<string, unknown>) => {
       // Free y visitantes: scan básico (el detalle es de Plus). Se recorta aquí, no en la app.
-      const full = await hasFullScan(req, sb);
-      return new Response(JSON.stringify(full ? analysis : toBasicScan(analysis)), {
+      return new Response(JSON.stringify(unlimited ? analysis : toBasicScan(analysis)), {
         headers: { ...corsHeaders, "Content-Type": "application/json" },
       });
     };
@@ -442,6 +448,14 @@ Deno.serve(async (req) => {
       const hit = (rows ?? []).find((row: { prints?: Record<string, { thumb?: string }> }) =>
         mine.every(([view, values]) => correlation(values, thumbValues(row.prints?.[view]?.thumb)) >= SAME_PHOTO));
       if (hit?.result) return await respond(hit.result as Record<string, unknown>);
+    }
+
+    // Free: uno nuevo cada cuatro semanas. Una foto ya analizada (arriba) no gasta IA y siempre se puede volver a ver.
+    const nextAt = authed && !unlimited ? await freeScanAt(sb, authed.id) : null;
+    if (nextAt) {
+      return new Response(JSON.stringify({ error: "scan_limit", next_at: nextAt }), {
+        status: 403, headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
     }
 
     const aiCfg = await getAiConfig();
@@ -614,6 +628,8 @@ Deno.serve(async (req) => {
         version: SCAN_CACHE_VERSION, views, aspect: primary.aspect, mean: primary.mean, prints, result: parsed,
       });
     }
+    // Solo cuenta si ha salido bien.
+    if (authed && !unlimited) await markFreeScan(sb, authed.id);
     return await respond(parsed as Record<string, unknown>);
   } catch (e: unknown) {
     console.error("analyze-physique error:", e);

@@ -35,7 +35,7 @@ export const TIERS = {
       "Registro de series, repeticiones y kg",
       "Historial, peso y récords",
       "Calorías y macros para tu objetivo",
-      "Escáner básico: nota de tu físico y 2 mejoras",
+      "Escáner cada 4 semanas: nota de tu físico y 2 mejoras",
     ],
     notIncluded: ["Escáner completo y comidas de cada día", "Progresión automática"],
     cta: "Empezar gratis",
@@ -50,7 +50,7 @@ export const TIERS = {
     tagline: "Te dice qué comer y cuánto subir.",
     features: [
       "Todo lo de Free",
-      "Escáner completo: composición, músculos, postura y qué hacer para mejorar",
+      "Escáner completo y sin límite: composición, músculos, postura y qué hacer para mejorar",
       "Comidas de cada día según tus gustos y alergias",
       "Progresión de cargas calculada con tus registros",
       "Ranking y comparación de músculos con tus amigos",

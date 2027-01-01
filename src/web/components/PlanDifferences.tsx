@@ -16,7 +16,7 @@ const PlanDifferences = () => {
     { text: "Los kilos de cada serie", group: "Entrenamiento", free: "Los de la última vez", plus: "Los que tocan hoy", coach: "Los que tocan hoy" },
     { text: "Calorías y macros para tu objetivo", group: "Nutrición", free: true, plus: true, coach: true },
     { text: "Qué comer cada día, con lo que te gusta", group: "Nutrición", free: false, plus: true, coach: true },
-    { text: "Escáner con una foto", group: "Tu físico", free: "Tu nota y 2 mejoras", plus: "Músculo a músculo y qué hacer", coach: "Músculo a músculo y qué hacer" },
+    { text: "Escáner con una foto", group: "Tu físico", free: "Cada 4 semanas: tu nota y 2 mejoras", plus: "Sin límite: músculo a músculo y qué hacer", coach: "Sin límite: músculo a músculo y qué hacer" },
     { text: "Entrenar con amigos", group: "Amigos", free: "Grupos y rutinas", plus: "Y quién va ganando", coach: "Y quién va ganando" },
     { text: "Revisión humana de tu plan", group: "Acompañamiento", free: false, plus: false, coach: true },
   ];

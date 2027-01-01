@@ -11,11 +11,13 @@ import { signedUrlsWithExpiry } from "@/shared/lib/storageSign";
 import { toLocalDateString } from "@/shared/lib/localDates";
 import { recordAcquisitionEvent } from "@/shared/lib/acquisition";
 import { hapticNotify, hapticTap } from "@/shared/lib/native";
-import { scanErrorMessage } from "@/shared/lib/scanErrors";
+import { SCAN_ERRORS, scanErrorMessage } from "@/shared/lib/scanErrors";
 import { applyScanPlan, canApplyScanToPlan, hasScanInferences, scanPriorities, type ScanApplyResult, scanMacroTargets, type ScanProfile } from "@/shared/lib/scanApply";
 import { SCAN_REVEAL_MS, type ScanStage } from "@/shared/lib/scanLoading";
 import { SCAN_GOAL_LABELS, type ScanResultData } from "@/shared/lib/scanResultFormat";
 import { usePlanAvailability } from "@/shared/lib/planCatalog";
+import { useFreeScan } from "@/shared/lib/scanLimit";
+import ScanCard from "./ScanCard";
 import ScanApplyPlanCard from "./ScanApplyPlanCard";
 import ScanAnalyzing from "./ScanAnalyzing";
 import ScanResultView from "./ScanResultView";
@@ -50,6 +52,7 @@ const toDataUrl = async (input: File) => {
 
 export default function ProgressScan({ onScanned, onPlanApplied, onCancel }: { onScanned?: () => void; onPlanApplied?: () => void; /** Salir sin escanear. */ onCancel?: () => void }) {
   const { user } = useAuth();
+  const freeScan = useFreeScan(user?.id);
   const navigate = useNavigate();
   const plans = usePlanAvailability();
   const reduceMotion = useReducedMotion();
@@ -231,7 +234,9 @@ export default function ProgressScan({ onScanned, onPlanApplied, onCancel }: { o
       setResult(r);
     } catch (e) {
       void hapticNotify("error");
-      setError(await scanErrorMessage(e));
+      const message = await scanErrorMessage(e);
+      if (message === SCAN_ERRORS.limit) await freeScan.refresh();
+      setError(message);
     } finally {
       setStage(null);
     }
@@ -239,6 +244,7 @@ export default function ProgressScan({ onScanned, onPlanApplied, onCancel }: { o
 
   // Vuelve al formulario limpio: sin fotos ni resultado del scan anterior.
   const reset = () => {
+    void freeScan.refresh();
     setResult(null);
     setError(null);
     setWarning(null);
@@ -354,6 +360,10 @@ export default function ProgressScan({ onScanned, onPlanApplied, onCancel }: { o
         <motion.div key="analyzing" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
           transition={{ duration: 0.2 }} className="mx-auto w-full max-w-[560px]">
           <ScanAnalyzing photo={photo} stage={stage} saves />
+        </motion.div>
+      ) : freeScan.next ? (
+        <motion.div key="limit" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.2 }}>
+          <ScanCard next={freeScan.next} onCancel={onCancel} />
         </motion.div>
       ) : (
         <motion.div key="upload" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}

@@ -26,7 +26,8 @@ import {
 import { toast } from "sonner";
 import { signedUrlsWithExpiry, storagePathFor } from "@/shared/lib/storageSign";
 import { toLocalDateString } from "@/shared/lib/localDates";
-import poseFront from "@/shared/assets/pose-front.png";
+import ScanCard from "@/app/components/scan/ScanCard";
+import { useFreeScan } from "@/shared/lib/scanLimit";
 import { photoPoseLabel } from "@/app/components/progress/progressPhotos";
 import { compressImage, toBrowserFriendlyImage } from "@/shared/lib/imageCompression";
 
@@ -202,6 +203,7 @@ const PhotoInfoPanel = ({ photo, onClose }: { photo: Photo; onClose: () => void 
 };
 
 const ProgressPhotos = ({ userId, onGoScan }: Props) => {
+  const freeScan = useFreeScan(userId);
   useBrandPhotos(); // repinta las fotos de marca cuando llega su URL actual
   const [photos, setPhotos] = useState<Photo[]>([]);
   const [signed, setSigned] = useState<Map<string, string>>(new Map());
@@ -614,14 +616,7 @@ const ProgressPhotos = ({ userId, onGoScan }: Props) => {
 
       {/* El escáner, siempre arriba (`compactIntro` en la app); debajo, tus escáneres. */}
       {ready && photos.length > 0 && onGoScan && (
-        <section aria-label="Escáner corporal" className="tone-beige cover-light flex items-center gap-2 overflow-hidden rounded-card p-5">
-          <div className="min-w-0 flex-1">
-            <h2 className="type-title2">Escáner corporal</h2>
-            <p className="mt-1 type-subhead text-muted-foreground">Dos fotos y menos de un minuto.</p>
-            <Button size="lg" data-tour="scanStart" className="mt-4 w-full" onClick={() => { void hapticTap(); onGoScan(); }}>Escanear</Button>
-          </div>
-          <span aria-hidden="true" className="h-[150px] w-[84px] shrink-0 bg-foreground/75" style={{ mask: `url(${poseFront}) center / contain no-repeat`, WebkitMask: `url(${poseFront}) center / contain no-repeat` }} />
-        </section>
+        <ScanCard next={freeScan.next} onScan={onGoScan} />
       )}
 
       {comparing && photos.length >= 2 && (

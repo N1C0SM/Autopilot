@@ -1,4 +1,5 @@
 // @vitest-environment node
+import { SCAN_LIMIT } from "@/shared/lib/scanLimit";
 import { plusPerks } from "@/shared/lib/plusPerks";
 import { PLUS_WELCOME, TOUR_HINTS, TOUR_PAGES, TOUR_FRESH, TOUR_PLUS, TOUR_PRAISE } from "@/shared/lib/plusWelcome";
 import { existsSync, readFileSync } from "node:fs";
@@ -975,7 +976,8 @@ describe("paridad web ↔ apps nativas", () => {
     expect(upload).toContain('<h2 className="type-title2">{title}</h2>');
     // La portada (`intro`) solo sale en la app la primera vez; en la web la presenta la tarjeta de Cuerpo y se va directo a las fotos.
     expect(progress).toContain("Tus fotos");
-    expect(read("src/app/components/dashboard/ProgressPhotos.tsx") + read("src/app/pages/Dashboard.tsx")).toContain("Dos fotos y menos de un minuto.");
+    expect(read("src/app/components/scan/ScanCard.tsx")).toContain("Dos fotos y menos de un minuto.");
+    for (const text of Object.values(SCAN_LIMIT)) expect(app + read("native/Autopilot/Features/Scan/ScanComponents.swift"), text).toContain(text);
     for (const text of ["Escáner corporal", "Dos fotos y menos de un minuto.", "Tu físico, en una nota", "Tu cambio, foto a foto", "Solo para ti", "Comenzar escáner", "Tus fotos"]) {
       expect(app, text).toContain(text);
     }

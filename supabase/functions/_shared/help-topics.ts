@@ -41,7 +41,7 @@ export const HELP_TOPICS: readonly HelpTopic[] = [
     answer: "Toca su dibujo y verás el movimiento, los pasos y los músculos. Están todos en la biblioteca, en los tres puntos de Entreno.", steps: ["Míralo aquí"] },
   { id: "escaner", question: "¿Cómo funciona el escáner?", keys: ["escan", "scan", "fisico", "mi cuerpo", "grasa", "nota", "analiz", "foto"],
     answer: "En Progreso, «Cuerpo». Te haces una foto y te digo tu nota, cada músculo y qué mejorar. Con Plus, además, ajusto tu plan con «Aplicar todo».",
-    free: "En Progreso, «Cuerpo». Te haces una foto y te digo tu nota y dos cosas que mejorar. Con Plus, músculo a músculo.", steps: ["Hazte una foto", "Te pone nota", "Tu físico, a fondo"] },
+    free: "En Progreso, «Cuerpo». Te haces una foto y te digo tu nota y dos cosas que mejorar. Tienes uno cada 4 semanas. Con Plus, los que quieras y músculo a músculo.", steps: ["Hazte una foto", "Te pone nota", "Tu físico, a fondo"] },
   { id: "comparar", question: "¿Puedo comparar mis fotos?", keys: ["comparar foto", "comparar mis", "comparo mis", "comparar las foto", "antes y despues", "dos fotos", "fotos antiguas", "mis escaneres"],
     answer: "Sí. En Progreso, «Cuerpo», abre una foto y toca «Comparar» para verla junto a otra.", steps: ["Compara tus fotos"] },
   { id: "privado", question: "¿Quién ve mis fotos?", keys: ["quien ve", "privad", "privacidad", "seguras", "borrar mis datos", "borrar cuenta", "borrar mi cuenta", "eliminar cuenta", "eliminar mi cuenta", "exportar", "mis datos"],

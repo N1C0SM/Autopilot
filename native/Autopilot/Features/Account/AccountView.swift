@@ -1981,11 +1981,11 @@ enum PlusPerks {
         "Registro de series, repeticiones y kg",
         "Historial, peso y récords",
         "Calorías y macros para tu objetivo",
-        "Escáner básico: nota de tu físico y 2 mejoras",
+        "Escáner cada 4 semanas: nota de tu físico y 2 mejoras",
     ]
     static let all = [
         "Todo lo de Free",
-        "Escáner completo: composición, músculos, postura y qué hacer para mejorar",
+        "Escáner completo y sin límite: composición, músculos, postura y qué hacer para mejorar",
         "Comidas de cada día según tus gustos y alergias",
         "Progresión de cargas calculada con tus registros",
         "Ranking y comparación de músculos con tus amigos",

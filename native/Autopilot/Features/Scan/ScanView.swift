@@ -30,6 +30,10 @@ struct ScanView: View {
     /// Introducción del escáner (ref. 06): se ve antes de la captura, una vez por apertura.
     @State private var started = false
     @Environment(\.tourDemo) private var demo
+    @ObservedObject private var freeScan = FreeScan.shared
+    @State private var plusOpen = false
+    /// En el recorrido se enseña siempre abierto.
+    private var nextScan: Date? { demo ? nil : freeScan.next }
     @State private var front: PlatformImage?
     @State private var back: PlatformImage?
     /// JPEG de la foto ya reducida: se reutiliza al analizar (sin recodificar en el hilo principal).
@@ -90,7 +94,7 @@ struct ScanView: View {
                                   objectiveName: objectiveImage != nil && presetId == nil ? "tu objetivo" : presets.first { $0.id == presetId }?.name)
                     .transition(.opacity)
             } else if !started {
-                if saved.isEmpty { intro } else { compactIntro }
+                if saved.isEmpty, nextScan == nil { intro } else { compactIntro }
             } else {
                 header
                 photos
@@ -111,6 +115,10 @@ struct ScanView: View {
         .onChange(of: objectiveItem) { _, item in Task { await pick(item, target: .objective) } }
         .task { await loadBiometrics() }
         .task { await loadPresets() }
+        .task(id: session.userIdString) { if !demo { await freeScan.refresh(session.userIdString) } }
+        // El último ya es de hace poco: se cierra el formulario y se dice cuándo toca.
+        .onChange(of: freeScan.next) { _, next in if next != nil, !demo, stage == nil, result == nil { started = false } }
+        .sheet(isPresented: $plusOpen, onDismiss: { Task { await freeScan.refresh(session.userIdString) } }) { PlusView() }
         .onAppear { if demo { started = true } }
         .onTourTap(demo) { tap in
             // La tortuga pone su foto y elige la primera referencia: nada se analiza ni se sube.
@@ -159,11 +167,15 @@ struct ScanView: View {
     private var compactIntro: some View {
         HStack(spacing: 8) {
             VStack(alignment: .leading, spacing: 4) {
-                Text("Escáner corporal").font(.apTitle2).accessibilityAddTraits(.isHeader)
-                Text("Dos fotos y menos de un minuto.").font(.apSubhead).opacity(0.7).fixedSize(horizontal: false, vertical: true)
-                Button("Escanear") { Haptics.tap(); withAnimation(reduceMotion ? nil : .snappy) { started = true } }
-                    .buttonStyle(.pill).padding(.top, 12)
-                    .tourTarget("scanStart")
+                Text(nextScan.map(FreeScan.title) ?? "Escáner corporal").font(.apTitle2).fixedSize(horizontal: false, vertical: true).accessibilityAddTraits(.isHeader)
+                Text(nextScan == nil ? "Dos fotos y menos de un minuto." : FreeScan.detail).font(.apSubhead).opacity(0.7).fixedSize(horizontal: false, vertical: true)
+                if nextScan != nil {
+                    Button("Ver Autopilot Plus") { Haptics.tap(); plusOpen = true }.buttonStyle(.pill).padding(.top, 12)
+                } else {
+                    Button("Escanear") { Haptics.tap(); withAnimation(reduceMotion ? nil : .snappy) { started = true } }
+                        .buttonStyle(.pill).padding(.top, 12)
+                        .tourTarget("scanStart")
+                }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             Image("pose-front").renderingMode(.template).resizable().scaledToFit()
@@ -499,6 +511,7 @@ struct ScanView: View {
     /// Vuelve al formulario limpio: antes se quedaban las fotos/JPEG del scan anterior y el
     /// siguiente envío podía llevar una foto vieja que ya no se veía en pantalla.
     private func reset() {
+        if !demo { Task { await freeScan.refresh(session.userIdString) } }
         result = nil
         error = nil
         warning = nil
@@ -795,7 +808,10 @@ struct ScanView: View {
                 status = code
                 serverMessage = ((try? JSONDecoder().decode(E.self, from: data))?.error ?? "").lowercased()
             }
-            if status == 429 || serverMessage.contains("too many") {
+            if serverMessage == "scan_limit" {
+                self.error = FreeScan.spent
+                Task { await freeScan.refresh(session.userIdString) }
+            } else if status == 429 || serverMessage.contains("too many") {
                 self.error = "Has hecho muchos análisis seguidos. Espera un rato y vuelve a intentarlo."
             } else if serverMessage.contains("payment") {
                 self.error = "El análisis con IA está pausado: el servicio no tiene saldo. Estamos en ello; inténtalo más tarde."
