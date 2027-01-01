@@ -3767,6 +3767,8 @@ struct FriendRequests: View {
 
 /// «Añadir amigo»: por su nombre de usuario. Igual en Amigos y en Músculos (`AddFriendCard` en la web).
 struct AddFriendCard: View {
+    /// Cuando la pantalla ya dice para qué es.
+    var title: String? = nil
     @ObservedObject private var social = Friends.shared
     @State private var input = ""
     @State private var note: String?
@@ -3775,7 +3777,7 @@ struct AddFriendCard: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text(social.friends.isEmpty ? "Entrena con un amigo" : "Añadir amigo").font(.apTitle3).accessibilityAddTraits(.isHeader)
+            Text(title ?? (social.friends.isEmpty ? "Entrena con un amigo" : "Añadir amigo")).font(.apTitle3).accessibilityAddTraits(.isHeader)
             if social.friends.isEmpty {
                 Text("Escribe su nombre de usuario. Os pasáis rutinas y montáis grupos.").font(.apSubhead).foregroundStyle(Palette.muted).fixedSize(horizontal: false, vertical: true)
             }
@@ -3806,7 +3808,7 @@ struct AddFriendCard: View {
 
 /// Tras tu primer entreno, al tocar «Listo»: con quién entrenas (`TrainTogether.tsx` en la web). Una sola vez y solo sin amigos ni grupos.
 struct TrainTogether: View {
-    struct Invite: Equatable { let name: String; let text: String }
+    struct Invite: Equatable { let name: String; let text: String; let days: [DayPlan] }
     let userId: UUID
     let invite: Invite
     let onDone: () -> Void
@@ -3827,7 +3829,7 @@ struct TrainTogether: View {
         // La rutina entera de la que sale; un entreno suelto va tal cual.
         let routine = await ChatDraft.own(userId).first { $0.days.contains { $0.day == day.day } } ?? .init(id: "", name: day.sessionName, days: [day])
         guard let link = await RoutineLink.text(name: routine.name, days: routine.days) else { return nil }
-        return Invite(name: routine.name, text: "\(link) Añádeme en Amigos: soy @\(username).")
+        return Invite(name: routine.name, text: "\(link) Añádeme en Amigos: soy @\(username).", days: routine.days)
     }
 
     var body: some View {
@@ -3838,9 +3840,12 @@ struct TrainTogether: View {
                     Text("Mándale «\(invite.name)» a quien entrena contigo. La abre con un enlace y la guarda de un toque, sin tus kilos.").font(.apBody).foregroundStyle(Palette.muted)
                 }
                 .fixedSize(horizontal: false, vertical: true)
+                // Lo que mandas, a la vista.
+                Group { if let url = invite.days.compactMap(\.cover_url).first(where: { !$0.isEmpty }) { RoutineCardCover(url: url, key: invite.name) } else { RoutineCover(days: invite.days) } }
+                    .frame(maxWidth: .infinity).frame(height: 190).clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
                 ShareLink(item: invite.text) { Label("Mandar mi rutina", systemImage: "square.and.arrow.up") }.buttonStyle(.pill)
                     .simultaneousGesture(TapGesture().onEnded { Haptics.tap(); withAnimation { sent = true } })
-                AddFriendCard()
+                AddFriendCard(title: "¿Ya usa Autopilot?")
                 Button(sent || !social.friends.isEmpty ? "Listo" : "Ahora no") { Haptics.tap(); onDone() }
                     .font(.apHeadline).buttonStyle(.plain).foregroundStyle(Palette.foreground).frame(maxWidth: .infinity, minHeight: 48).contentShape(Rectangle())
             }

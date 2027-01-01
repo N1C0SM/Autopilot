@@ -160,10 +160,10 @@ export function FriendRequests({ social }: { social: ReturnType<typeof useFriend
 }
 
 /** «Añadir amigo»: por su nombre de usuario. Igual en Amigos y en Músculos (`AddFriendCard` en la app). */
-export function AddFriendCard({ social }: { social: ReturnType<typeof useFriends> }) {
+export function AddFriendCard({ social, title }: { social: ReturnType<typeof useFriends>; /** Cuando la pantalla ya dice para qué es. */ title?: string }) {
   return (
     <section aria-label="Añadir amigo" className="surface-card flex flex-col gap-3 p-4">
-      <h3 className="type-title3">{social.friends.length ? "Añadir amigo" : "Entrena con un amigo"}</h3>
+      <h3 className="type-title3">{title ?? (social.friends.length ? "Añadir amigo" : "Entrena con un amigo")}</h3>
       {social.friends.length === 0 && <p className="type-subhead text-muted-foreground">Escribe su nombre de usuario. Os pasáis rutinas y montáis grupos.</p>}
       <AddFriendField onAdded={() => void social.load()} />
       {/* El tuyo, para poder decírselo; se cambia en Perfil. */}

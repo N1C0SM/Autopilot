@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { Share } from "lucide-react";
 import { toast } from "sonner";
 import { AddFriendCard, useFriends } from "@/app/components/habit/Friends";
+import { RoutinePhoto } from "@/app/components/session/SessionCover";
 import { Button } from "@/shared/components/ui/button";
 import { supabase } from "@/shared/integrations/supabase/client";
 import { loadGroups } from "@/shared/lib/friendGroups";
@@ -12,7 +13,7 @@ import { createRoutineLink, routineLinkText } from "@/shared/lib/routineShares";
 import { inviteText, TOGETHER_COPY, togetherLine } from "@/shared/lib/trainTogether";
 import type { DayPlan } from "@/shared/types/training";
 
-export interface Together { name: string; text: string }
+export interface Together { name: string; text: string; days: DayPlan[] }
 const seenKey = (userId: string) => `autopilot_train_together_${userId}`;
 const wasSeen = (userId: string) => { try { return localStorage.getItem(seenKey(userId)) !== null; } catch { return true; } };
 
@@ -36,7 +37,7 @@ export function useTrainTogether(active: boolean, userId: string | undefined, da
       const routine = (await myRoutines(userId)).find((item) => item.sessions.some((session) => session.day === day.day))
         ?? { id: "", name: day.day_title?.trim() || day.routine_name?.trim() || "Mi rutina", sessions: [day] };
       const code = await createRoutineLink(supabase as unknown as Parameters<typeof createRoutineLink>[0], routine);
-      if (on && code) setReady({ name: routine.name, text: inviteText(routineLinkText(routine.name, code), name.data) });
+      if (on && code) setReady({ name: routine.name, text: inviteText(routineLinkText(routine.name, code), name.data), days: routine.sessions });
     })().catch(() => undefined);
     return () => { on = false; };
   }, [active, userId, key]);
@@ -65,8 +66,10 @@ export default function TrainTogether({ userId, invite, onDone }: { userId: stri
         <h2 className="type-title1">{TOGETHER_COPY.title}</h2>
         <p className="mt-2 type-body text-muted-foreground">{togetherLine(invite.name)}</p>
       </div>
+      {/* Lo que mandas, a la vista. */}
+      <RoutinePhoto url={invite.days.find((d) => d.cover_url)?.cover_url} days={invite.days} className="h-44 shrink-0 rounded-[20px]" />
       <Button type="button" variant="hero" size="lg" className="w-full" onClick={() => void send()}><Share aria-hidden="true" />{TOGETHER_COPY.send}</Button>
-      {social.username && <AddFriendCard social={social} />}
+      {social.username && <AddFriendCard social={social} title={TOGETHER_COPY.known} />}
       <Button type="button" variant="plain" size="lg" className="w-full" onClick={() => { void hapticTap(); onDone(); }}>{sent || social.friends.length ? TOGETHER_COPY.done : TOGETHER_COPY.later}</Button>
     </section>
   );

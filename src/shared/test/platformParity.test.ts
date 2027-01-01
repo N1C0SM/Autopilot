@@ -2112,7 +2112,7 @@ describe("paridad web ↔ apps nativas", () => {
   it("La invitación tras el primer entreno: mismos textos en la web y en la app", () => {
     const web = ["src/shared/lib/trainTogether.ts", "src/app/components/habit/TrainTogether.tsx"].map(read).join("\n");
     const app = read("native/Autopilot/Features/Home/HabitViews.swift");
-    for (const text of ["No entrenes solo", "Mandar mi rutina", "Ahora no", "a quien entrena contigo. La abre con un enlace y la guarda de un toque, sin tus kilos.", "Añádeme en Amigos: soy @"]) {
+    for (const text of ["No entrenes solo", "Mandar mi rutina", "¿Ya usa Autopilot?", "Ahora no", "a quien entrena contigo. La abre con un enlace y la guarda de un toque, sin tus kilos.", "Añádeme en Amigos: soy @"]) {
       expect(web, text).toContain(text);
       expect(app, text).toContain(text);
     }
