@@ -175,7 +175,7 @@ RETURNS TABLE (medals_public boolean, routines_public boolean, workouts_public b
   FROM (SELECT auth.uid() AS id) me LEFT JOIN public.friend_showcase s ON s.user_id = me.id WHERE me.id IS NOT NULL;
 $$;
 DROP FUNCTION IF EXISTS public.set_my_showcase(boolean, boolean);
-CREATE FUNCTION public.set_my_showcase(p_medals boolean, p_routines boolean, p_workouts boolean DEFAULT NULL)
+CREATE OR REPLACE FUNCTION public.set_my_showcase(p_medals boolean, p_routines boolean, p_workouts boolean DEFAULT NULL)
 RETURNS void LANGUAGE plpgsql SECURITY DEFINER SET search_path = '' AS $$
 BEGIN
   IF auth.uid() IS NULL THEN RAISE EXCEPTION 'not authenticated'; END IF;
@@ -185,7 +185,7 @@ END $$;
 
 -- Denunciar un mensaje: llega con lo que dice, y se puede borrar desde Admin → Sugerencias.
 DROP FUNCTION IF EXISTS public.report_abuse(text, text, uuid, uuid);
-CREATE FUNCTION public.report_abuse(p_reason text, p_message text DEFAULT '', p_user uuid DEFAULT NULL, p_group uuid DEFAULT NULL, p_chat uuid DEFAULT NULL)
+CREATE OR REPLACE FUNCTION public.report_abuse(p_reason text, p_message text DEFAULT '', p_user uuid DEFAULT NULL, p_group uuid DEFAULT NULL, p_chat uuid DEFAULT NULL)
 RETURNS boolean LANGUAGE plpgsql SECURITY DEFINER SET search_path = '' AS $$
 DECLARE v_me uuid := auth.uid(); v_who text; v_group text; v_text text; v_user uuid := p_user; v_in uuid := p_group; v_said text; v_chat uuid;
 BEGIN

@@ -43,7 +43,7 @@ beforeAll(async () => {
   `);
   for (const file of ["20261228170000_friends.sql", "20261229130000_friend_ranking.sql", "20261229213000_friend_muscle_levels.sql", "20261231100000_community_authors.sql", "20261231120000_share_routines.sql", "20261231200000_user_feedback.sql",
     "20261231210000_usernames.sql", "20261231220000_routine_links.sql", "20261231230000_friend_groups.sql", "20261231233000_group_muscle_levels.sql", "20261231234000_group_admins.sql", "20261231235000_group_social.sql", "20261231236000_friend_showcase.sql",
-    "20261231237000_social_plus.sql", "20270101150000_group_chat.sql"]) await db.exec(sql(file));
+    "20261231237000_social_plus.sql", "20270101150000_group_chat.sql", "20270101150000_group_chat.sql"]) await db.exec(sql(file));
   await db.exec(`INSERT INTO public.friendships VALUES ('${NICO}', '${ANA}'), ('${NICO}', '${LUIS}'), ('${NICO}', '${EVA}');`);
   for (const who of [NICO, ANA, LUIS, EVA]) await value(who, "my_username()");
   group = String(await value(NICO, `create_friend_group('Gym', ARRAY['${ANA}','${LUIS}']::uuid[])`));
