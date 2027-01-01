@@ -336,7 +336,7 @@ struct PillButtonStyle: ButtonStyle {
             .frame(maxWidth: .infinity, minHeight: height)
             .padding(.horizontal, 24)
             // Desactivado, el dorado pasa a gris (rediseño 12-2026): nunca un dorado transparente y turbio.
-            .foregroundStyle(kind == .primary ? (isEnabled ? Palette.onPrimary : Palette.muted) : Palette.foreground)
+            .foregroundStyle(kind == .primary ? (isEnabled ? Palette.onPrimary : Palette.muted) : kind == .destructive ? .white : Palette.foreground)
             .background { fill }
             // Contorno claro de la portada («Ver demo», «Iniciar sesión»): acción secundaria sin relleno.
             .overlay { if kind == .outline { Self.shape.strokeBorder(Palette.foreground.opacity(0.3), lineWidth: 1) } }
