@@ -55,6 +55,17 @@ describe("dashboard home overview", () => {
     expect(onStartWorkout).toHaveBeenCalled();
   });
 
+  it("goes back to today when the day changes with the web open", () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-10-02T23:50:00"));
+    render(<HomeOverview dayPlans={[{ day: "Sábado", type: "gimnasio", routine_name: "Pull B", exercises: [] }]} onNavigate={vi.fn()} />);
+    vi.setSystemTime(new Date("2026-10-03T08:00:00"));
+    fireEvent(document, new Event("visibilitychange"));
+    expect(screen.getByText(/3 de octubre$/)).toBeVisible();
+    expect(screen.getAllByRole("heading", { level: 2, name: "Hoy" })[0]).toBeVisible();
+    expect(screen.queryByRole("heading", { level: 2, name: "Ayer" })).toBeNull();
+  });
+
   it("shows nutrition and the scan under the cover, with or without its own tab", () => {
     const plans = [{ day: today, type: "gimnasio" as const, routine_name: "Full Body A", exercises: [] }];
     const { rerender } = render(<HomeOverview dayPlans={plans} onNavigate={vi.fn()} onOpenScan={vi.fn()} />);

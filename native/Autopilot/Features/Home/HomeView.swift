@@ -24,6 +24,9 @@ struct HomeView: View {
     @State private var hasAppeared = false
     /// Día elegido en la tira (yyyy-MM-dd): hoy al entrar. Cambiarlo no vuelve a pedir nada a la red.
     @State private var selectedDate = LocalDate.string()
+    /// El día que se está enseñando como hoy: si cambia con la app abierta, se vuelve a hoy (`shownDay` en la web).
+    @State private var shownDay = LocalDate.string()
+    @Environment(\.scenePhase) private var scenePhase
     /// Hoja de la sesión: la sesión que se ve, si ya está hecha y su título («Sesión de hoy»…).
     /// La hoja se presenta con su contenido ya decidido (`sheet(item:)`): con `isPresented` y el plan en
     /// otro estado, la primera vez salía la hoja vacía («Actividad de hoy · Sesión completada»).
@@ -651,6 +654,8 @@ struct HomeView: View {
             Task { await load() }
         }
         .refreshable { await load() }
+        .onChange(of: scenePhase) { _, phase in if phase == .active { startNewDay() } }
+        .onReceive(NotificationCenter.default.publisher(for: .NSCalendarDayChanged).receive(on: RunLoop.main)) { _ in startNewDay() }
         .task {
             #if DEBUG
             if ProcessInfo.processInfo.arguments.contains("-previewHome") {
@@ -940,6 +945,15 @@ struct HomeView: View {
     }
 
     // MARK: Datos
+
+    /// Ha cambiado el día con la app abierta (o dormida): Hoy vuelve a ser hoy, no se queda en «Ayer».
+    private func startNewDay() {
+        let today = LocalDate.string()
+        guard today != shownDay else { return }
+        shownDay = today
+        selectedDate = today
+        Task { await load() }
+    }
 
     private func load() async {
         guard let id = session.userId else { return }

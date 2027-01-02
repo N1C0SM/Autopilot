@@ -191,6 +191,22 @@ const HomeOverview = ({
   const week = weekDays(now);
   const todayIndex = week.findIndex((day) => day.isToday);
   const [selectedKey, setSelectedKey] = useState(() => localDate(now));
+  // Si cambia el día con la web abierta, se vuelve a hoy: no se queda en «Ayer» (`startNewDay` en la app).
+  const [shownDay, setShownDay] = useState(() => localDate(now));
+  useEffect(() => {
+    const check = () => {
+      const today = localDate(new Date());
+      if (document.visibilityState !== "visible" || today === shownDay) return;
+      setShownDay(today);
+      setSelectedKey(today);
+      readMealsDone();
+      // Lo hecho «hoy» se vuelve a leer, como al volver a la pestaña.
+      window.dispatchEvent(new Event("focus"));
+    };
+    const timer = window.setInterval(check, 60_000);
+    document.addEventListener("visibilitychange", check);
+    return () => { window.clearInterval(timer); document.removeEventListener("visibilitychange", check); };
+  }, [shownDay, readMealsDone]);
   const selected = week.find((day) => day.key === selectedKey) ?? week[todayIndex];
   const previousIndex = useRef(selected.index);
   const [slideFrom, setSlideFrom] = useState<"left" | "right" | null>(null);
