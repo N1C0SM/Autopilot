@@ -34,7 +34,7 @@ export function groupMusclesLine(muscles: GroupMuscle[]): string {
   return shared.length ? `Vas en cabeza en ${n} de ${shared.length} ${shared.length === 1 ? "músculo" : "músculos"}.` : "Aún no entrenáis los mismos músculos.";
 }
 
-const BACK = new Set(["Espalda", "Dorsales", "Trapecios", "Romboides", "Lumbares", "Glúteos", "Isquiotibiales", "Gemelos"]);
+const BACK = new Set(["Espalda", "Dorsales", "Trapecios", "Romboides", "Lumbares", "Glúteos", "Abductores", "Isquiotibiales", "Gemelos"]);
 /** Lo que lleva la imagen del grupo por cada lado del cuerpo (`GroupMuscle.sides` en la app). */
 export interface GroupSide { back: boolean; /** «Gana Nico», para entenderla de un vistazo. */ verdict: string; people: { name: string; ranks: MuscleRanks; level: number | null; /** Los músculos en los que va solo en cabeza. */ wins: string[] }[] }
 

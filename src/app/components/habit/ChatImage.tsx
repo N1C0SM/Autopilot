@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { loadImage } from "@/shared/lib/groupChat";
 import { cn } from "@/shared/lib/utils";
 
@@ -14,14 +14,16 @@ export default function ChatImage({ id, page = 0, ratio, className }: { id: stri
 }
 
 /** Varias que se deslizan con el dedo, con sus puntos debajo (`ChatCarousel` en la app). `menu`, las opciones del mensaje junto a los puntos. */
-export function Carousel({ count, render, onOpen, menu, className }: { count: number; render: (page: number) => React.ReactNode; onOpen?: () => void; menu?: React.ReactNode; className?: string }) {
-  const [index, setIndex] = useState(0);
+export function Carousel({ count, render, onOpen, menu, start = 0, className }: { count: number; render: (page: number) => React.ReactNode; onOpen?: (page: number) => void; start?: number; menu?: React.ReactNode; className?: string }) {
+  const [index, setIndex] = useState(start);
   const box = useRef<HTMLDivElement>(null);
+  // En grande se abre por la que has tocado.
+  useLayoutEffect(() => { if (start && box.current) box.current.scrollLeft = start * box.current.clientWidth; }, [start]);
   return (
     <div className={cn("flex min-h-0 max-w-full flex-col", className)}>
-      <div ref={box} role={onOpen ? "button" : undefined} tabIndex={0} aria-label={`Imagen ${index + 1} de ${count}`} onClick={onOpen}
+      <div ref={box} role={onOpen ? "button" : undefined} tabIndex={0} aria-label={`Imagen ${index + 1} de ${count}`} onClick={() => onOpen?.(index)}
         onKeyDown={(event) => {
-          if (event.key === "Enter" && onOpen) { onOpen(); return; }
+          if (event.key === "Enter" && onOpen) { onOpen(index); return; }
           const step = event.key === "ArrowRight" ? 1 : event.key === "ArrowLeft" ? -1 : 0;
           if (step) { event.preventDefault(); box.current?.scrollBy({ left: step * box.current.clientWidth, behavior: "smooth" }); }
         }}

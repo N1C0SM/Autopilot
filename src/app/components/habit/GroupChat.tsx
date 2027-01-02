@@ -27,6 +27,7 @@ export default function GroupChat({ group, userId, onReport }: { group: FriendGr
   const [text, setText] = useState("");
   const [saving, setSaving] = useState<string | null>(null);
   const [viewing, setViewing] = useState<GroupMessage | null>(null);
+  const [page, setPage] = useState(0);
   const list = useRef<HTMLDivElement>(null);
   /** Pegado al final, salvo que estés leyendo lo de arriba. */
   const stuck = useRef(true);
@@ -135,7 +136,7 @@ export default function GroupChat({ group, userId, onReport }: { group: FriendGr
 
   const options = (message: GroupMessage) => (
     <DropdownMenuContent align={message.is_me ? "end" : "start"}>
-      {message.kind === "image" && <DropdownMenuItem onSelect={() => setViewing(message)}>Ver en grande</DropdownMenuItem>}
+      {message.kind === "image" && <DropdownMenuItem onSelect={() => { setPage(0); setViewing(message); }}>Ver en grande</DropdownMenuItem>}
       {message.kind === "text" && <DropdownMenuItem onSelect={() => copy(message)}>{CHAT_COPY.copy}</DropdownMenuItem>}
       {!message.is_me && <DropdownMenuItem onSelect={() => onReport({ name: message.name, user: message.user_id, group: group.id, chat: message.id })}>{SAFETY_COPY.report}</DropdownMenuItem>}
       {(message.is_me || group.mine) && <DropdownMenuItem className="text-destructive focus:text-destructive" onSelect={() => void remove(message)}>{message.state ? CHAT_COPY.remove : CHAT_COPY.removeForAll}</DropdownMenuItem>}
@@ -147,7 +148,7 @@ export default function GroupChat({ group, userId, onReport }: { group: FriendGr
     <div className="flex min-h-0 flex-1 flex-col">
       <ResponsiveSheet open={viewing !== null} onOpenChange={(open) => { if (!open) setViewing(null); }} title={viewing?.is_me ? "Tú" : viewing?.name ?? ""}>
         <div className="min-h-0 overflow-y-auto pb-6">{viewing && ((viewing.pages ?? 1) > 1
-          ? <Carousel count={viewing.pages ?? 1} className="mx-auto w-full max-w-[420px]" render={(page) => <ChatImage id={viewing.id} page={page} ratio={viewing.ratio} className="w-full" />} />
+          ? <Carousel count={viewing.pages ?? 1} start={page} className="mx-auto w-full max-w-[420px]" render={(page) => <ChatImage id={viewing.id} page={page} ratio={viewing.ratio} className="w-full" />} />
           : <ChatImage id={viewing.id} ratio={viewing.ratio} className="mx-auto w-full max-w-[420px]" />)}</div>
       </ResponsiveSheet>
       <div ref={list} role="log" aria-live="polite" aria-label={`Chat de ${group.name}`} onScroll={(event) => { const box = event.currentTarget; stuck.current = box.scrollHeight - box.scrollTop - box.clientHeight < 80; }}
@@ -191,7 +192,7 @@ export default function GroupChat({ group, userId, onReport }: { group: FriendGr
                   <div className={cn("flex max-w-[78%] flex-col", message.is_me && "items-end")}>
                     {first && !message.is_me && <span className="mb-1 px-1 type-footnote text-muted-foreground">{message.name}</span>}
                     {message.kind === "image" && (message.pages ?? 1) > 1 ? (
-                      <Carousel count={message.pages ?? 1} className="w-60" onOpen={() => { void hapticSelection(); setViewing(message); }}
+                      <Carousel count={message.pages ?? 1} className="w-60" onOpen={(at) => { void hapticSelection(); setPage(at); setViewing(message); }}
                         render={(page) => <ChatImage id={message.id} page={page} ratio={message.ratio} className="w-full" />}
                         menu={<DropdownMenu><DropdownMenuTrigger aria-label={`${message.is_me ? "Has" : `${message.name} ha`} enviado ${message.pages} imágenes. Opciones`} className="relative flex h-7 w-9 items-center justify-center text-muted-foreground before:absolute before:-inset-2 active:opacity-60"><MoreHorizontal className="h-5 w-5" aria-hidden="true" /></DropdownMenuTrigger>{options(message)}</DropdownMenu>} />
                     ) : message.kind === "image" ? (

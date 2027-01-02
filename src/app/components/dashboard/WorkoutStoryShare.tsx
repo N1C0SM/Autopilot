@@ -70,7 +70,7 @@ export const EQUIVALENTS: Array<{ kg: number; one: string; many: string; image: 
 ];
 const exerciseCount = (n: number) => `${groupedInt(n)} ${n === 1 ? "ejercicio" : "ejercicios"}`;
 /** La cara del cuerpo donde más se ha trabajado (`WorkoutCard.showsBack` en la app). */
-const BACK = new Set(["Espalda", "Dorsales", "Trapecios", "Romboides", "Lumbares", "Glúteos", "Isquiotibiales", "Gemelos"]);
+const BACK = new Set(["Espalda", "Dorsales", "Trapecios", "Romboides", "Lumbares", "Glúteos", "Abductores", "Isquiotibiales", "Gemelos"]);
 const showsBack = (counts: Record<string, number>, muscles: string[]) => muscles.reduce((sum, m) => sum + (BACK.has(m) ? 1 : -1) * (counts[m] || 1), 0) > 0;
 /** Una tarjeta por idea: resumen, récord, músculos, con qué se compara lo levantado y ejercicios (`cards` en la app). */
 export function workoutCards(p: Props): WorkoutCard[] {

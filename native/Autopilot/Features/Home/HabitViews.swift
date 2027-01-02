@@ -2148,7 +2148,9 @@ private struct GroupChatView: View {
     let group: FriendGroup
     let onReport: (Safety.Target) -> Void
     @EnvironmentObject private var session: SessionModel
-    @State private var viewing: GroupMessage?
+    /// Lo que se ve en grande, por la imagen que has tocado.
+    private struct Viewing: Identifiable { let message: GroupMessage; var page = 0; var id: UUID { message.id } }
+    @State private var viewing: Viewing?
     @State private var drafting: ChatDraft.Kind?
     @State private var picking = false
     @State private var picked: PhotosPickerItem?
@@ -2203,7 +2205,7 @@ private struct GroupChatView: View {
             }
         }
         .sheet(item: $drafting) { kind in ChatDraft(group: group, kind: kind) { await load(); bottom += 1 } }
-        .fullScreenCoverCompat(item: $viewing) { message in ChatImageViewer(id: message.id, pages: message.pages ?? 1) { viewing = nil } }
+        .fullScreenCoverCompat(item: $viewing) { open in ChatImageViewer(id: open.id, pages: open.message.pages ?? 1, start: open.page) { viewing = nil } }
     }
 
     @ViewBuilder private var blank: some View {
@@ -2247,7 +2249,7 @@ private struct GroupChatView: View {
 
     @ViewBuilder private func options(_ message: GroupMessage) -> some View {
         if message.kind == "text" { Button("Copiar") { copy(message.body) } }
-        if message.kind == "image" { Button("Ver en grande") { viewing = message } }
+        if message.kind == "image" { Button("Ver en grande") { viewing = .init(message: message) } }
         if !message.is_me { Button("Denunciar") { onReport(.init(name: message.name, user: message.user_id, group: group.id, chat: message.id)) } }
         if message.is_me || group.mine { Button(message.state == nil ? "Eliminar para todos" : "Borrar", role: .destructive) { remove(message) } }
     }
@@ -2288,10 +2290,10 @@ private struct GroupChatView: View {
         let pages = message.pages ?? 1
         return Group {
             if pages > 1 {
-                ChatCarousel(count: pages, ratio: message.ratio ?? 0.8) { ChatImage(id: message.id, page: $0, ratio: message.ratio) }
-                    .frame(width: 240).contentShape(Rectangle()).onTapGesture { Haptics.selection(); viewing = message }
+                ChatCarousel(count: pages, ratio: message.ratio ?? 0.8, onOpen: { Haptics.selection(); viewing = .init(message: message, page: $0) }) { ChatImage(id: message.id, page: $0, ratio: message.ratio) }
+                    .frame(width: 240).contentShape(Rectangle())
             } else {
-                Button { Haptics.selection(); viewing = message } label: { ChatImage(id: message.id, ratio: message.ratio).frame(width: 224) }.buttonStyle(.plain)
+                Button { Haptics.selection(); viewing = .init(message: message) } label: { ChatImage(id: message.id, ratio: message.ratio).frame(width: 224) }.buttonStyle(.plain)
             }
         }
             .contentShape(.contextMenuPreview, RoundedRectangle(cornerRadius: 18, style: .continuous))
@@ -2525,6 +2527,7 @@ struct ChatImage: View {
 struct ChatCarousel<Page: View>: View {
     let count: Int
     let ratio: Double
+    var onOpen: ((Int) -> Void)?
     @ViewBuilder let page: (Int) -> Page
     @State private var selection: Int? = 0
     var body: some View {
@@ -2536,6 +2539,7 @@ struct ChatCarousel<Page: View>: View {
             .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
             HStack(spacing: 6) { ForEach(0..<count, id: \.self) { Circle().fill($0 == (selection ?? 0) ? Palette.foreground : Palette.foreground.opacity(0.22)).frame(width: 6, height: 6) } }
         }
+        .onTapGesture { onOpen?(selection ?? 0) }
         .accessibilityElement(children: .ignore).accessibilityLabel("Imagen \((selection ?? 0) + 1) de \(count)")
         .accessibilityAdjustableAction { selection = min(count - 1, max(0, (selection ?? 0) + ($0 == .increment ? 1 : -1))) }
     }
@@ -2545,7 +2549,9 @@ struct ChatCarousel<Page: View>: View {
 private struct ChatImageViewer: View {
     let id: UUID
     let pages: Int
+    let start: Int
     let onClose: () -> Void
+    @State private var selection: Int?
     private struct Full: View {
         let id: UUID, page: Int
         @State private var image: PlatformImage?
@@ -2559,10 +2565,14 @@ private struct ChatImageViewer: View {
         ZStack {
             Color.black.ignoresSafeArea()
             if pages > 1 {
-                TabView { ForEach(0..<pages, id: \.self) { Full(id: id, page: $0) } }
-                #if os(iOS)
-                .tabViewStyle(.page)
-                #endif
+                ScrollView(.horizontal, showsIndicators: false) {
+                    LazyHStack(spacing: 0) { ForEach(0..<pages, id: \.self) { Full(id: id, page: $0).containerRelativeFrame([.horizontal, .vertical]) } }.scrollTargetLayout()
+                }
+                .scrollTargetBehavior(.paging).scrollPosition(id: $selection)
+                .onAppear { selection = start }
+                .overlay(alignment: .bottom) {
+                    HStack(spacing: 6) { ForEach(0..<pages, id: \.self) { Circle().fill(.white.opacity($0 == (selection ?? start) ? 1 : 0.3)).frame(width: 6, height: 6) } }.padding(.bottom, 24)
+                }
             } else { Full(id: id, page: 0) }
         }
         .overlay(alignment: .topLeading) {

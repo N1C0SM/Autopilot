@@ -622,7 +622,7 @@ struct WorkoutCard: Identifiable, View {
     static func exerciseCount(_ n: Int) -> String { "\(n) \(n == 1 ? "ejercicio" : "ejercicios")" }
 
     /// La cara del cuerpo donde más se ha trabajado (`showsBack` en la web).
-    static let back: Set<String> = ["Espalda", "Dorsales", "Trapecios", "Romboides", "Lumbares", "Glúteos", "Isquiotibiales", "Gemelos"]
+    static let back: Set<String> = ["Espalda", "Dorsales", "Trapecios", "Romboides", "Lumbares", "Glúteos", "Abductores", "Isquiotibiales", "Gemelos"]
     static func showsBack(_ counts: [String: Double], _ muscles: [String]) -> Bool {
         return muscles.reduce(0.0) { $0 + (back.contains($1) ? 1 : -1) * max(counts[$1] ?? 1, 0.5) } > 0
     }
