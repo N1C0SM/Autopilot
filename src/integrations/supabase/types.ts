@@ -1292,6 +1292,69 @@ export type Database = {
           },
         ]
       }
+      group_message_images: {
+        Row: {
+          data: string
+          message_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          data: string
+          message_id: string
+        }
+        Update: {
+          data?: string
+          message_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "group_message_images_message_id_fkey"
+            columns: ["message_id"]
+            isOneToOne: true
+            referencedRelation: "group_messages"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      group_message_routines: {
+        Row: {
+          author: string
+          cover_url: string | null
+          days: NonNullable<Json>
+          message_id: string
+          name: string
+          preview: NonNullable<Json>
+          print: string
+        }
+        ComputedFields: never
+        Insert: {
+          author: string
+          cover_url?: string | null
+          days: NonNullable<Json>
+          message_id: string
+          name: string
+          preview: NonNullable<Json>
+          print: string
+        }
+        Update: {
+          author?: string
+          cover_url?: string | null
+          days?: NonNullable<Json>
+          message_id?: string
+          name?: string
+          preview?: NonNullable<Json>
+          print?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "group_message_routines_message_id_fkey"
+            columns: ["message_id"]
+            isOneToOne: true
+            referencedRelation: "group_messages"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       group_messages: {
         Row: {
           body: string
@@ -1299,6 +1362,7 @@ export type Database = {
           group_id: string
           id: string
           kind: string
+          ratio: number | null
           user_id: string
           workout_day: string | null
         }
@@ -1309,6 +1373,7 @@ export type Database = {
           group_id: string
           id?: string
           kind?: string
+          ratio?: number | null
           user_id: string
           workout_day?: string | null
         }
@@ -1318,6 +1383,7 @@ export type Database = {
           group_id?: string
           id?: string
           kind?: string
+          ratio?: number | null
           user_id?: string
           workout_day?: string | null
         }
@@ -3590,6 +3656,7 @@ export type Database = {
         Args: { p_before?: string; p_group: string }
         Returns: Json
       }
+      group_image: { Args: { p_id: string }; Returns: string }
       group_muscle_levels: {
         Args: { p_group: string }
         Returns: {
@@ -3738,10 +3805,25 @@ export type Database = {
         Returns: undefined
       }
       roadmap_set_current: { Args: { target: string }; Returns: undefined }
+      routine_author: {
+        Args: { _made_by_app: boolean; _print: string }
+        Returns: string
+      }
       routine_print: { Args: { _days: Json }; Returns: string }
+      save_group_routine: { Args: { p_id: string }; Returns: Json }
+      sees_group_message: { Args: { _message: string }; Returns: boolean }
       send_feedback: {
         Args: { _kind: string; _message?: string; _reason?: string }
         Returns: boolean
+      }
+      send_group_image: {
+        Args: {
+          p_group: string
+          p_id: string
+          p_image: string
+          p_ratio: number
+        }
+        Returns: string
       }
       send_group_message: {
         Args: { p_body: string; p_group: string; p_id: string }
@@ -3790,6 +3872,10 @@ export type Database = {
       social_ranking: {
         Args: { p_group?: string; p_today?: string }
         Returns: Json
+      }
+      tell_group: {
+        Args: { _group: string; _line: string }
+        Returns: undefined
       }
       trainer_assign_user_by_email: {
         Args: { _email: string }
