@@ -30,15 +30,16 @@ export async function shareRoutineWithGroup(client: Client, group: string, routi
 }
 
 /** Con quién tienes una rutina: `accepted`, es de los dos; si no, se la has pasado y aún no ha contestado. */
-export type RoutineFriend = { routine_key: string; friend_id: string; friend_name: string; accepted: boolean };
+export type RoutineFriend = { routine_key: string; friend_id: string; friend_name: string; accepted: boolean; /** Te la pasó a ti. */ received?: boolean };
 export async function fetchRoutineFriends(client: Client): Promise<RoutineFriend[]> {
   const { data, error } = await client.rpc("my_routine_friends");
   return error || !Array.isArray(data) ? [] : (data as RoutineFriend[]);
 }
-/** «Con Diego», «Con Diego y Marta»; vacío si es solo tuya (`RoutineFriend.line` en la app). */
+/** Te la pasaron: «Compartida por Ana». La pasaste tú: «Con Diego», «Con Diego y Marta». Vacío si es solo tuya (`RoutineFriend.line` en la app). */
 export function withFriends(friends: readonly RoutineFriend[], key?: string | null): string {
-  const names = friends.filter((friend) => friend.accepted && friend.routine_key === key).map((friend) => friend.friend_name);
-  return names.length === 0 ? "" : `Con ${names.length === 1 ? names[0] : `${names.slice(0, -1).join(", ")} y ${names[names.length - 1]}`}`;
+  const both = friends.filter((friend) => friend.accepted && friend.routine_key === key), got = both.filter((friend) => friend.received);
+  const names = (got.length ? got : both).map((friend) => friend.friend_name);
+  return names.length === 0 ? "" : `${got.length ? "Compartida por" : "Con"} ${names.length === 1 ? names[0] : `${names.slice(0, -1).join(", ")} y ${names[names.length - 1]}`}`;
 }
 
 /** «Guardar»: desde ahora es de los dos; `key`, la clave con la que queda en tus rutinas. */

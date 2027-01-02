@@ -1,18 +1,18 @@
 import { Fragment, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
-import { ArrowUp, Check, Dumbbell } from "lucide-react";
+import { ArrowUp, Check, Dumbbell, MoreHorizontal } from "lucide-react";
 import { toast } from "sonner";
 import ResponsiveSheet from "@/app/components/dashboard/ResponsiveSheet";
 import ChatAttach from "@/app/components/habit/ChatAttach";
 import { MedalArt } from "@/app/components/habit/ProgressArt";
 import { RoutinePhoto } from "@/app/components/session/SessionCover";
-import ChatImage from "@/app/components/habit/ChatImage";
+import ChatImage, { Carousel } from "@/app/components/habit/ChatImage";
 import { FriendFace } from "@/app/components/habit/Friends";
 import type { ReportTarget } from "@/app/components/habit/ReportSheet";
 import { Button } from "@/shared/components/ui/button";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/shared/components/ui/dropdown-menu";
 import { Spinner } from "@/shared/components/ui/spinner";
 import type { FriendGroup } from "@/shared/lib/friendGroups";
-import { CHAT_COPY, chatDay, chatRoutineLine, chatTime, medalOf, ROUTINE_COPY, saveChatRoutine, cheerWorkout, deleteMessage, loadThread, markChatRead, mergeChat, QUICK_REPLIES, refreshGroupChats, sendMessage, workoutLine, type GroupMessage } from "@/shared/lib/groupChat";
+import { CHAT_COPY, chatDay, chatRoutineLine, chatTime, medalOf, ROUTINE_COPY, saveChatRoutine, cheerWorkout, deleteMessage, forgetMessages, loadThread, markChatRead, mergeChat, messagesLeft, QUICK_REPLIES, refreshGroupChats, sendMessage, workoutLine, type GroupMessage } from "@/shared/lib/groupChat";
 import { hapticNotify, hapticSelection, hapticTap } from "@/shared/lib/native";
 import { twinMessage } from "@/shared/lib/routineShares";
 import { SAFETY_COPY } from "@/shared/lib/safety";
@@ -33,15 +33,33 @@ export default function GroupChat({ group, userId, onReport }: { group: FriendGr
   /** Lo que se cargó de arriba no mueve lo que estás leyendo. */
   const keep = useRef<number | null>(null);
 
+  /** Lo que hay en pantalla, para comparar sin repintar. */
+  const shown = useRef<GroupMessage[]>([]);
+  useEffect(() => {
+    // Lo que alguien elimina no deja rastro: ni su imagen guardada ni abierta en grande.
+    const now = new Set((messages ?? []).map((m) => m.id));
+    forgetMessages(shown.current.filter((m) => !m.state && !now.has(m.id)).map((m) => m.id));
+    shown.current = messages ?? [];
+    setViewing((open) => (open && messages && !now.has(open.id) ? null : open));
+  }, [messages]);
+  /** Los que has eliminado: no reaparecen con una lectura que ya venía de camino y, si aún se estaban enviando, se eliminan al llegar. */
+  const cancelled = useRef(new Set<string>());
+  const turn = useRef(0);
+
   const load = useCallback(async () => {
     const next = await loadThread(group.id);
     if (next === undefined) { setFailed(true); return; }
     setFailed(false);
     if (next === null) { setGone(true); return; }
     // Sin novedades no se repinta nada.
-    setMessages((old) => { const merged = mergeChat(old ?? [], next.messages); return old && JSON.stringify(old) === JSON.stringify(merged) ? old : merged; });
+    setMessages((old) => { const merged = mergeChat(old ?? [], next.messages.filter((m) => !cancelled.current.has(m.id))); return old && JSON.stringify(old) === JSON.stringify(merged) ? old : merged; });
     setMore((was) => was || next.more);
     markChatRead(group.id);
+    // Lo anterior que ya se había cargado se repasa cada quince segundos.
+    const first = next.messages[0]?.at, before = first ? shown.current.filter((m) => !m.state && Date.parse(m.at) < Date.parse(first)).map((m) => m.id) : [];
+    if (!before.length || ++turn.current % 5) return;
+    const left = await messagesLeft(before);
+    if (left.size < before.length) setMessages((old) => (old ?? []).filter((m) => !before.includes(m.id) || left.has(m.id)));
   }, [group.id]);
   useEffect(() => {
     void load();
@@ -67,6 +85,7 @@ export default function GroupChat({ group, userId, onReport }: { group: FriendGr
   };
   const deliver = async (message: GroupMessage) => {
     const answer = await sendMessage(group.id, message.id, message.body);
+    if (cancelled.current.has(message.id)) { if (answer === "sent" || answer === "error") void deleteMessage(message.id).then(load); return; }
     if (answer === "sent") { void load(); return; }
     void hapticNotify("error");
     setMessages((old) => (old ?? []).map((m) => (m.id === message.id ? { ...m, state: "failed" } : m)));
@@ -89,7 +108,10 @@ export default function GroupChat({ group, userId, onReport }: { group: FriendGr
   const remove = async (message: GroupMessage) => {
     void hapticSelection();
     setMessages((old) => (old ?? []).filter((m) => m.id !== message.id));
-    if (!message.state && !(await deleteMessage(message.id))) { void hapticNotify("error"); toast.error("No se pudo borrar. Inténtalo de nuevo."); void load(); }
+    cancelled.current.add(message.id);
+    // Sin enviar del todo: si acaba llegando, también se elimina.
+    if (message.state) { void deleteMessage(message.id); return; }
+    if (!(await deleteMessage(message.id))) { cancelled.current.delete(message.id); void hapticNotify("error"); toast.error("No se pudo eliminar. Inténtalo de nuevo."); void load(); }
   };
   const cheer = async (message: GroupMessage) => {
     const on = !message.cheered;
@@ -116,7 +138,7 @@ export default function GroupChat({ group, userId, onReport }: { group: FriendGr
       {message.kind === "image" && <DropdownMenuItem onSelect={() => setViewing(message)}>Ver en grande</DropdownMenuItem>}
       {message.kind === "text" && <DropdownMenuItem onSelect={() => copy(message)}>{CHAT_COPY.copy}</DropdownMenuItem>}
       {!message.is_me && <DropdownMenuItem onSelect={() => onReport({ name: message.name, user: message.user_id, group: group.id, chat: message.id })}>{SAFETY_COPY.report}</DropdownMenuItem>}
-      {(message.is_me || group.mine) && <DropdownMenuItem className="text-destructive focus:text-destructive" onSelect={() => void remove(message)}>{CHAT_COPY.remove}</DropdownMenuItem>}
+      {(message.is_me || group.mine) && <DropdownMenuItem className="text-destructive focus:text-destructive" onSelect={() => void remove(message)}>{message.state ? CHAT_COPY.remove : CHAT_COPY.removeForAll}</DropdownMenuItem>}
     </DropdownMenuContent>
   );
 
@@ -124,7 +146,9 @@ export default function GroupChat({ group, userId, onReport }: { group: FriendGr
   return (
     <div className="flex min-h-0 flex-1 flex-col">
       <ResponsiveSheet open={viewing !== null} onOpenChange={(open) => { if (!open) setViewing(null); }} title={viewing?.is_me ? "Tú" : viewing?.name ?? ""}>
-        <div className="min-h-0 overflow-y-auto pb-6">{viewing && <ChatImage id={viewing.id} ratio={viewing.ratio} className="mx-auto w-full max-w-[420px]" />}</div>
+        <div className="min-h-0 overflow-y-auto pb-6">{viewing && ((viewing.pages ?? 1) > 1
+          ? <Carousel count={viewing.pages ?? 1} className="mx-auto w-full max-w-[420px]" render={(page) => <ChatImage id={viewing.id} page={page} ratio={viewing.ratio} className="w-full" />} />
+          : <ChatImage id={viewing.id} ratio={viewing.ratio} className="mx-auto w-full max-w-[420px]" />)}</div>
       </ResponsiveSheet>
       <div ref={list} role="log" aria-live="polite" aria-label={`Chat de ${group.name}`} onScroll={(event) => { const box = event.currentTarget; stuck.current = box.scrollHeight - box.scrollTop - box.clientHeight < 80; }}
         className="flex min-h-[240px] flex-1 flex-col overflow-y-auto pb-3 lg:h-[52dvh] lg:flex-none">
@@ -166,7 +190,11 @@ export default function GroupChat({ group, userId, onReport }: { group: FriendGr
                   {!message.is_me && <span className="w-7 shrink-0">{ends && <FriendFace name={message.name.replace("@", "")} url={face(message)} size={28} />}</span>}
                   <div className={cn("flex max-w-[78%] flex-col", message.is_me && "items-end")}>
                     {first && !message.is_me && <span className="mb-1 px-1 type-footnote text-muted-foreground">{message.name}</span>}
-                    {message.kind === "image" ? (
+                    {message.kind === "image" && (message.pages ?? 1) > 1 ? (
+                      <Carousel count={message.pages ?? 1} className="w-60" onOpen={() => { void hapticSelection(); setViewing(message); }}
+                        render={(page) => <ChatImage id={message.id} page={page} ratio={message.ratio} className="w-full" />}
+                        menu={<DropdownMenu><DropdownMenuTrigger aria-label={`${message.is_me ? "Has" : `${message.name} ha`} enviado ${message.pages} imágenes. Opciones`} className="relative flex h-7 w-9 items-center justify-center text-muted-foreground before:absolute before:-inset-2 active:opacity-60"><MoreHorizontal className="h-5 w-5" aria-hidden="true" /></DropdownMenuTrigger>{options(message)}</DropdownMenu>} />
+                    ) : message.kind === "image" ? (
                       <DropdownMenu>
                         <DropdownMenuTrigger aria-label={`${message.is_me ? "Has" : `${message.name} ha`} enviado una imagen. Opciones`} className="active:opacity-80"><ChatImage id={message.id} ratio={message.ratio} /></DropdownMenuTrigger>
                         {options(message)}

@@ -339,4 +339,16 @@ enum ShareRender {
         let url = FileManager.default.temporaryDirectory.appendingPathComponent("\(name).png")
         do { try data.write(to: url); return url } catch { return nil }
     }
+
+    /// Todas las tarjetas, una a una para no parar la pantalla.
+    @MainActor
+    static func cards(_ cards: [WorkoutCard], light: Bool) async -> [PlatformImage] {
+        var made: [PlatformImage] = []
+        for var card in cards {
+            card.light = light
+            if let image = png(card, name: "autopilot-chat-\(made.count)", scheme: light ? .light : .dark).flatMap(PlatformImage.saved) { made.append(image) }
+            await Task.yield()
+        }
+        return made
+    }
 }

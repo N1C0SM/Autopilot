@@ -488,7 +488,8 @@ struct WorkoutWins {
     }
 
     /// Lo de este entreno contra lo guardado; nil sin red (entonces las tarjetas se quedan como están).
-    static func of(_ logs: [String: [SetLog]], date: String, userId: UUID) async -> WorkoutWins? {
+    /// `celebrate: false`, para volver a enseñarlo después: ni se anuncia ni cierra retos otra vez.
+    static func of(_ logs: [String: [SetLog]], date: String, userId: UUID, celebrate: Bool = true) async -> WorkoutWins? {
         guard let saved = await ProgressModel.allLogs(userId: userId) else { return nil }
         let mine = logs.filter { $0.value.contains(where: \.done) }.map { ProgressCompute.AllLog(exercise_name: $0.key, sets_completed: $0.value, logged_at: date) }
         let names = Set(mine.map(\.exercise_name))
@@ -497,6 +498,7 @@ struct WorkoutWins {
         func history(_ rows: [ProgressCompute.AllLog]) -> [String: [ExerciseEntry]] { ProgressCompute.detail(allLogs: rows, recordRows: [], weightRows: []).history }
         let after = history(old + mine)
         var wins = compare(before: history(old), after: after, today: date)
+        guard celebrate else { return wins }
         let id = userId.uuidString.lowercased()
         // Ya se celebran aquí: Progreso no los anuncia otra vez.
         _ = AchievementStore.takeNew(wins.achievements, userId: id)

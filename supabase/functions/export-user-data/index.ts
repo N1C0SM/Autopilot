@@ -92,7 +92,7 @@ Deno.serve(async (req) => {
     }));
 
     // Lo que mandaste a tus grupos, con sus imágenes y rutinas dentro.
-    const { data: sent } = await admin.from("group_messages").select("*, group_message_images(data), group_message_routines(name, days, author)").eq("user_id", userId);
+    const { data: sent } = await admin.from("group_messages").select("*, group_message_images(page, data), group_message_routines(name, days, author)").eq("user_id", userId);
     if (sent) results["group_messages"] = sent;
 
     // Auth user (email, created_at)

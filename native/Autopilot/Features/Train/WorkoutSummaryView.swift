@@ -538,23 +538,33 @@ struct WorkoutSummaryView: View {
             let kg = bestWeight(sets)
             return .init(text: workout.swaps[ex.name] ?? ex.name, detail: kg > 0 ? "\(fmt(kg)) kg" : "\(sets.map(\.reps).max() ?? 0) reps", sets: sets.count)
         }
+        var time: WorkoutCard.Stat?
+        if let parts = durationParts { time = .init(label: parts.unit == "h" ? (parts.value == "1" ? "hora" : "horas") : parts.value == "1" ? "minuto" : "minutos", value: parts.value) }
+        let record = workout.records.first.flatMap { name -> (String, String)? in
+            let kg = bestWeight(workout.draft.logs[name])
+            return kg > 0 ? (name, "\(fmt(kg)) kg") : nil
+        }
+        return WorkoutCard.carousel(name: name, exercises: startedExercises, lines: lines, time: time, volume: hasVolume ? volume : 0, sets: workout.doneSets, counts: muscleCounts, wins: wins, record: record)
+    }
+}
+
+extension WorkoutCard {
+    /// El carrusel de un entreno, al terminarlo o al mandarlo después a un grupo.
+    @MainActor static func carousel(name: String, exercises: Int, lines: [Line], time: Stat?, volume: Double, sets: Int, counts muscleCounts: [String: Double], wins: WorkoutWins?, record: (String, String)?) -> [WorkoutCard] {
         func figure(_ name: String) -> CGImage? { BundledFigure.slug(name).flatMap { FigurePack.load($0)?.frame(0) } }
         var stats: [WorkoutCard.Stat] = []
-        if let time = durationParts { stats.append(.init(label: time.unit == "h" ? (time.value == "1" ? "hora" : "horas") : time.value == "1" ? "minuto" : "minutos", value: time.value)) }
-        if hasVolume { stats.append(.init(label: "kg levantados", value: NumberText.grouped(volume))) }
-        stats.append(.init(label: workout.doneSets == 1 ? "serie" : "series", value: "\(workout.doneSets)"))
+        if let time { stats.append(time) }
+        if volume > 0 { stats.append(.init(label: "kg levantados", value: NumberText.grouped(volume))) }
+        stats.append(.init(label: sets == 1 ? "serie" : "series", value: "\(sets)"))
         var out = [WorkoutCard(id: "resumen", content: .summary(
-            title: name, sub: WorkoutCard.exerciseCount(startedExercises), stats: stats, figure: lines.lazy.compactMap { figure($0.text) }.first))]
+            title: name, sub: WorkoutCard.exerciseCount(exercises), stats: stats, figure: lines.lazy.compactMap { figure($0.text) }.first))]
         // Lo que has conseguido va justo después del resumen: récords, músculos que suben y logros.
         if let wins {
             out += wins.records.map { WorkoutCard(id: "record-\($0.name)", content: .record(name: $0.name, value: $0.value, before: $0.before, figure: figure($0.name))) }
             out += wins.levels.map { WorkoutCard(id: "nivel-\($0.muscle)", content: .level(muscle: $0.muscle, level: $0.level, back: WorkoutCard.showsBack([:], [$0.muscle]))) }
             out += wins.achievements.map { WorkoutCard(id: "logro-\($0.id)", content: .medal($0)) }
-        } else if let record = workout.records.first {
-            let kg = bestWeight(workout.draft.logs[record])
-            if kg > 0 { out.append(WorkoutCard(id: "record", content: .record(name: record, value: "\(fmt(kg)) kg", before: nil, figure: figure(record)))) }
-        }
-        let order = muscles.sorted { (muscleCounts[$0] ?? 0) > (muscleCounts[$1] ?? 0) }
+        } else if let record { out.append(WorkoutCard(id: "record", content: .record(name: record.0, value: record.1, before: nil, figure: figure(record.0)))) }
+        let order = muscleCounts.sorted { $0.value > $1.value }.map(\.key).sorted { (muscleCounts[$0] ?? 0) > (muscleCounts[$1] ?? 0) }
         if !order.isEmpty {
             out.append(WorkoutCard(id: "musculos", content: .muscles(
                 title: name, lines: lines, back: WorkoutCard.showsBack(muscleCounts, order),
@@ -832,7 +842,8 @@ struct WorkoutCardsView: View {
                 else { Button {} label: { Label("Compartir", systemImage: "square.and.arrow.up") }.disabled(true) }
             }
             .buttonStyle(.pill).padding(.horizontal, 20)
-            SendToGroupButton { url.flatMap(PlatformImage.saved) }.padding(.horizontal, 20).padding(.top, -8).padding(.bottom, 12)
+            // Al grupo va el carrusel entero, en un mensaje que se desliza.
+            SendToGroupButton { await ShareRender.cards(cards.indices.map(card), light: scheme == .light) }.padding(.horizontal, 20).padding(.top, -8).padding(.bottom, 12)
         }
         .task(id: "\(selection)\(scheme)") {
             guard cards.indices.contains(selection) else { return }
@@ -975,7 +986,7 @@ struct WorkoutShareSheet: View {
                 ShareLink(item: current.url) { Label("Compartir", systemImage: "square.and.arrow.up") }
                     .buttonStyle(.pill)
                     .padding(.horizontal, 20)
-                if !current.sticker { SendToGroupButton { PlatformImage.saved(current.url) }.padding(.horizontal, 20) }
+                if !current.sticker { SendToGroupButton { PlatformImage.saved(current.url).map { [$0] } ?? [] }.padding(.horizontal, 20) }
                 Color.clear.frame(height: 0)
             }
         }

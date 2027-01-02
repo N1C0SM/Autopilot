@@ -378,7 +378,8 @@ export function WorkoutStoryShare(props: Props) {
           </Button>
         )}
       </div>
-      <SendToGroup make={() => renderCard(card, light)} />
+      {/* Al grupo va el carrusel entero, en un mensaje que se desliza. */}
+      <SendToGroup make={async () => { const made: Blob[] = []; for (const c of props.variant ? [card] : cards) made.push(await renderCard(c, light)); return made; }} />
     </div>
   );
 }

@@ -1986,12 +1986,14 @@ struct GroupMessage: Decodable, Identifiable, Equatable {
     var cheers: Int; var cheered: Bool
     /// Ancho entre alto de una imagen.
     var ratio: Double? = nil
+    /// Cuántas imágenes lleva: con varias, se deslizan.
+    var pages: Int? = nil
     /// La rutina que pasa: de quién es y lo justo para dibujarla.
     struct Routine: Decodable, Equatable { let author: String; let cover_url: String?; let days: [DayPlan] }
     var routine: Routine? = nil
     /// Solo en el móvil de quien lo escribe, hasta que llega.
     var state: State?
-    private enum CodingKeys: String, CodingKey { case id, user_id, name, kind, body, at, is_me, cheers, cheered, ratio, routine }
+    private enum CodingKeys: String, CodingKey { case id, user_id, name, kind, body, at, is_me, cheers, cheered, ratio, pages, routine }
 
     /// Lo que sale solo: un entreno o una medalla recién ganada.
     var event: Bool { kind == "workout" || kind == "medal" }
@@ -2086,23 +2088,45 @@ struct GroupMessage: Decodable, Identifiable, Equatable {
         let answer: String? = try? await Backend.client.rpc("send_group_image", params: Params(p_group: group, p_id: UUID(), p_image: data.base64EncodedString(), p_ratio: ratio)).execute().value
         return answer.flatMap(Answer.init) ?? .error
     }
+    /// Varias en un solo mensaje, que se deslizan: las tarjetas de un entreno (`20270102060000_group_carousel.sql`).
+    static func send(_ group: UUID, images: [PlatformImage]) async -> Answer {
+        guard images.count > 1, let first = images.first else { return images.isEmpty ? .error : await send(group, image: images[0]) }
+        struct Params: Encodable { let p_group: UUID; let p_id: UUID; let p_images: [String]; let p_ratio: Double }
+        let chosen = Array(images.prefix(12)), ratio = Double(first.size.width / max(first.size.height, 1))
+        let made = await Task.detached(priority: .userInitiated) { chosen.compactMap { $0.jpegData(maxSide: 1440)?.base64EncodedString() } }.value
+        guard made.count == chosen.count else { return .error }
+        let answer: String? = try? await Backend.client.rpc("send_group_images", params: Params(p_group: group, p_id: UUID(), p_images: made, p_ratio: ratio)).execute().value
+        return answer.flatMap(Answer.init) ?? .error
+    }
     private static let images = NSCache<NSString, PlatformImage>()
-    static func ready(_ id: UUID) -> PlatformImage? { images.object(forKey: id.uuidString as NSString) }
-    static func image(_ id: UUID) async -> PlatformImage? {
-        if let known = ready(id) { return known }
-        let text: String? = try? await Backend.client.rpc("group_image", params: ["p_id": id.uuidString]).execute().value
+    private static func key(_ id: UUID, _ page: Int) -> NSString { "\(id.uuidString)#\(page)" as NSString }
+    static func ready(_ id: UUID, page: Int = 0) -> PlatformImage? { images.object(forKey: key(id, page)) }
+    static func image(_ id: UUID, page: Int = 0) async -> PlatformImage? {
+        struct Params: Encodable { let p_id: UUID; let p_page: Int }
+        if let known = ready(id, page: page) { return known }
+        let text: String? = page == 0 ? try? await Backend.client.rpc("group_image", params: ["p_id": id.uuidString]).execute().value
+            : try? await Backend.client.rpc("group_image", params: Params(p_id: id, p_page: page)).execute().value
         guard let text, let data = Data(base64Encoded: text, options: .ignoreUnknownCharacters), let image = PlatformImage.downscaled(from: data, maxSide: 1440) else { return nil }
-        images.setObject(image, forKey: id.uuidString as NSString)
+        images.setObject(image, forKey: key(id, page))
         return image
+    }
+    /// Lo que alguien elimina no deja rastro: tampoco su imagen guardada aquí (`forgetMessages` en la web).
+    static func forget(_ ids: [UUID]) { for id in ids { for page in 0..<12 { images.removeObject(forKey: key(id, page)) } } }
+    /// De lo anterior que ya se había cargado, lo que sigue en el chat. Sin respuesta, todo.
+    nonisolated static func left(_ ids: [UUID]) async -> Set<UUID> {
+        guard let left: [UUID] = try? await Backend.client.rpc("group_messages_left", params: ["p_ids": ids.map(\.uuidString)]).execute().value else { return Set(ids) }
+        return Set(left)
     }
     /// Una rutina del chat queda en Mis rutinas; `twin`, si ya tenías una igual (`saveChatRoutine` en la web).
     static func saveRoutine(_ id: UUID, userId: UUID) async -> (name: String, twin: Bool)? {
         struct Found: Decodable { let name: String; let days: [DayPlan]; let cover_url: String? }
         guard let found: Found = try? await Backend.client.rpc("save_group_routine", params: ["p_id": id.uuidString]).execute().value else { return nil }
         await CustomRoutines.pullLibrary(userId: userId)
-        let uid = userId.uuidString
+        let uid = userId.uuidString, key = UUID().uuidString
         if let twin = CustomRoutines.twin(in: CustomRoutines.mine(userId: uid), of: found.days.map { $0.exercises ?? [] }) { return (twin.name, true) }
-        CustomRoutines.addRoutine(userId: uid, name: found.name, days: found.days.map { RoutineDay(day: $0.day, title: $0.day_title ?? "", exercises: $0.exercises ?? [], cover: found.cover_url) }, routine_id: UUID().uuidString)
+        CustomRoutines.addRoutine(userId: uid, name: found.name, days: found.days.map { RoutineDay(day: $0.day, title: $0.day_title ?? "", exercises: $0.exercises ?? [], cover: found.cover_url) }, routine_id: key)
+        // «Compartida por Ana», en Mis rutinas.
+        _ = try? await Backend.client.rpc("keep_group_routine", params: ["p_id": id.uuidString, "p_key": key]).execute()
         NotificationCenter.default.post(name: .libraryChanged, object: nil)
         return (found.name, false)
     }
@@ -2136,6 +2160,9 @@ private struct GroupChatView: View {
     @State private var gone = false
     @State private var text = ""
     @State private var note: String?
+    /// Los que has eliminado: no reaparecen con una lectura que ya venía de camino y, si aún se estaban enviando, se eliminan al llegar.
+    @State private var cancelled: Set<UUID> = []
+    @State private var turn = 0
     /// Sube al escribir tú o al llegar algo nuevo: baja al último.
     @State private var bottom = 0
     @FocusState private var writing: Bool
@@ -2160,6 +2187,11 @@ private struct GroupChatView: View {
                 try? await Task.sleep(for: .seconds(3))
             }
         }
+        .onChange(of: messages) { old, now in
+            let here = Set((now ?? []).map(\.id))
+            GroupChats.forget((old ?? []).filter { $0.state == nil && !here.contains($0.id) }.map(\.id))
+            if let open = viewing, !here.contains(open.id) { viewing = nil }
+        }
         .onDisappear { Task { await GroupChats.shared.refresh() } }
         .photosPicker(isPresented: $picking, selection: $picked, matching: .images)
         .onChange(of: picked) {
@@ -2171,7 +2203,7 @@ private struct GroupChatView: View {
             }
         }
         .sheet(item: $drafting) { kind in ChatDraft(group: group, kind: kind) { await load(); bottom += 1 } }
-        .fullScreenCoverCompat(item: $viewing) { message in ChatImageViewer(id: message.id) { viewing = nil } }
+        .fullScreenCoverCompat(item: $viewing) { message in ChatImageViewer(id: message.id, pages: message.pages ?? 1) { viewing = nil } }
     }
 
     @ViewBuilder private var blank: some View {
@@ -2217,7 +2249,7 @@ private struct GroupChatView: View {
         if message.kind == "text" { Button("Copiar") { copy(message.body) } }
         if message.kind == "image" { Button("Ver en grande") { viewing = message } }
         if !message.is_me { Button("Denunciar") { onReport(.init(name: message.name, user: message.user_id, group: group.id, chat: message.id)) } }
-        if message.is_me || group.mine { Button("Borrar", role: .destructive) { remove(message) } }
+        if message.is_me || group.mine { Button(message.state == nil ? "Eliminar para todos" : "Borrar", role: .destructive) { remove(message) } }
     }
 
     private func bubble(_ message: GroupMessage, first: Bool, last: Bool) -> some View {
@@ -2253,11 +2285,18 @@ private struct GroupChatView: View {
     }
 
     private func picture(_ message: GroupMessage) -> some View {
-        Button { Haptics.selection(); viewing = message } label: { ChatImage(id: message.id, ratio: message.ratio).frame(width: 224) }
-            .buttonStyle(.plain)
+        let pages = message.pages ?? 1
+        return Group {
+            if pages > 1 {
+                ChatCarousel(count: pages, ratio: message.ratio ?? 0.8) { ChatImage(id: message.id, page: $0, ratio: message.ratio) }
+                    .frame(width: 240).contentShape(Rectangle()).onTapGesture { Haptics.selection(); viewing = message }
+            } else {
+                Button { Haptics.selection(); viewing = message } label: { ChatImage(id: message.id, ratio: message.ratio).frame(width: 224) }.buttonStyle(.plain)
+            }
+        }
             .contentShape(.contextMenuPreview, RoundedRectangle(cornerRadius: 18, style: .continuous))
             .contextMenu { options(message) }
-            .accessibilityLabel("\(message.is_me ? "Has" : "\(message.name) ha") enviado una imagen")
+            .accessibilityLabel("\(message.is_me ? "Has" : "\(message.name) ha") enviado \(pages > 1 ? "\(pages) imágenes" : "una imagen")")
     }
     /// Una rutina entera: su portada, de quién es y un botón para quedártela.
     private func routineCard(_ message: GroupMessage, _ routine: GroupMessage.Routine) -> some View {
@@ -2376,15 +2415,27 @@ private struct GroupChatView: View {
     private func load() async {
         do {
             guard let next = try await GroupChats.thread(group.id) else { gone = true; return }
-            let old = messages ?? [], merged = GroupMessage.merge(old, next.messages), last = old.last?.id
+            let old = messages ?? [], merged = GroupMessage.merge(old, next.messages.filter { !cancelled.contains($0.id) }), last = old.last?.id
             failed = false
             more = more || next.more
             GroupChats.shared.markRead(group.id)
-            guard merged != old || messages == nil else { return }
-            let fresh = messages != nil && merged.last?.id != last
-            withAnimation(fresh && !A11y.reduceMotion ? .smooth(duration: 0.3) : nil) { messages = merged }
-            if fresh { bottom += 1 }
+            if merged != old || messages == nil {
+                let fresh = messages != nil && merged.last?.id != last
+                withAnimation(fresh && !A11y.reduceMotion ? .smooth(duration: 0.3) : nil) { messages = merged }
+                if fresh { bottom += 1 }
+            }
+            await review(before: next.messages.first?.date)
         } catch { if !Task.isCancelled { failed = true } }
+    }
+    /// Lo anterior que ya se había cargado se repasa cada quince segundos: lo eliminado se quita también de aquí.
+    private func review(before first: Date?) async {
+        guard let first else { return }
+        let before = (messages ?? []).filter { $0.state == nil && $0.date < first }.map(\.id)
+        guard !before.isEmpty else { return }
+        turn += 1
+        guard turn % 5 == 0 else { return }
+        let left = await GroupChats.left(before), gone = Set(before).subtracting(left)
+        if !gone.isEmpty { messages?.removeAll { gone.contains($0.id) } }
     }
     private func older() async {
         guard let first = messages?.first(where: { $0.state == nil }) else { return }
@@ -2405,6 +2456,10 @@ private struct GroupChatView: View {
     private func retry(_ message: GroupMessage) { Haptics.tap(); edit(message.id) { $0.state = .sending }; Task { await deliver(message) } }
     private func deliver(_ message: GroupMessage) async {
         let answer = await GroupChats.send(group.id, message)
+        if cancelled.contains(message.id) {
+            if answer == .sent || answer == .error { _ = await GroupChats.delete(message.id); await load() }
+            return
+        }
         if answer == .sent { await load(); return }
         Haptics.error()
         edit(message.id) { $0.state = .failed }
@@ -2417,8 +2472,10 @@ private struct GroupChatView: View {
     private func remove(_ message: GroupMessage) {
         Haptics.selection()
         withAnimation(A11y.reduceMotion ? nil : .smooth(duration: 0.25)) { messages?.removeAll { $0.id == message.id } }
-        guard message.state == nil else { return }
-        Task { if !(await GroupChats.delete(message.id)) { Haptics.error(); tell("No se pudo borrar. Inténtalo de nuevo."); await load() } }
+        cancelled.insert(message.id)
+        // Sin enviar del todo: si acaba llegando, también se elimina.
+        guard message.state == nil else { Task { _ = await GroupChats.delete(message.id) }; return }
+        Task { if !(await GroupChats.delete(message.id)) { cancelled.remove(message.id); Haptics.error(); tell("No se pudo eliminar. Inténtalo de nuevo."); await load() } }
     }
     private func cheer(_ message: GroupMessage) {
         let on = !message.cheered
@@ -2444,6 +2501,7 @@ private struct GroupChatView: View {
 /// La imagen de un mensaje (`ChatImage.tsx` en la web): guarda su sitio mientras llega.
 struct ChatImage: View {
     let id: UUID
+    var page = 0
     var ratio: Double?
     @State private var image: PlatformImage?
     @State private var failed = false
@@ -2451,33 +2509,66 @@ struct ChatImage: View {
     var body: some View {
         Color.clear.aspectRatio(CGFloat(ratio ?? 0.8), contentMode: .fit)
             .overlay {
-                if let image = image ?? GroupChats.ready(id) { Image(platformImage: image).resizable().scaledToFill().transition(.opacity) }
+                if let image = image ?? GroupChats.ready(id, page: page) { Image(platformImage: image).resizable().scaledToFill().transition(.opacity) }
                 else if failed { Text("No se ha podido cargar").font(.apFootnote).foregroundStyle(Palette.muted).multilineTextAlignment(.center).padding(16) }
             }
             .background(Palette.secondary).clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous)).contentShape(Rectangle())
             .task(id: id) {
-                let next = await GroupChats.image(id)
+                let next = await GroupChats.image(id, page: page)
                 guard !Task.isCancelled else { return }
                 withAnimation(.smooth(duration: 0.2)) { image = next; failed = next == nil }
             }
     }
 }
 
-/// La imagen, a pantalla completa.
+/// Varias que se deslizan con el dedo, con sus puntos debajo (`Carousel` en la web).
+struct ChatCarousel<Page: View>: View {
+    let count: Int
+    let ratio: Double
+    @ViewBuilder let page: (Int) -> Page
+    @State private var selection: Int? = 0
+    var body: some View {
+        VStack(spacing: 10) {
+            ScrollView(.horizontal, showsIndicators: false) {
+                LazyHStack(spacing: 0) { ForEach(0..<count, id: \.self) { page($0).containerRelativeFrame(.horizontal) } }.scrollTargetLayout()
+            }
+            .scrollTargetBehavior(.paging).scrollPosition(id: $selection).aspectRatio(CGFloat(ratio), contentMode: .fit)
+            .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
+            HStack(spacing: 6) { ForEach(0..<count, id: \.self) { Circle().fill($0 == (selection ?? 0) ? Palette.foreground : Palette.foreground.opacity(0.22)).frame(width: 6, height: 6) } }
+        }
+        .accessibilityElement(children: .ignore).accessibilityLabel("Imagen \((selection ?? 0) + 1) de \(count)")
+        .accessibilityAdjustableAction { selection = min(count - 1, max(0, (selection ?? 0) + ($0 == .increment ? 1 : -1))) }
+    }
+}
+
+/// Las imágenes de un mensaje, a pantalla completa.
 private struct ChatImageViewer: View {
     let id: UUID
+    let pages: Int
     let onClose: () -> Void
-    @State private var image: PlatformImage?
+    private struct Full: View {
+        let id: UUID, page: Int
+        @State private var image: PlatformImage?
+        var body: some View {
+            Group { if let image { Image(platformImage: image).resizable().scaledToFit().accessibilityLabel("Imagen") } else { ProgressView().tint(.white) } }
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .task { image = GroupChats.ready(id, page: page); if image == nil { image = await GroupChats.image(id, page: page) } }
+        }
+    }
     var body: some View {
         ZStack {
             Color.black.ignoresSafeArea()
-            if let image { Image(platformImage: image).resizable().scaledToFit().accessibilityLabel("Imagen") } else { ProgressView().tint(.white) }
+            if pages > 1 {
+                TabView { ForEach(0..<pages, id: \.self) { Full(id: id, page: $0) } }
+                #if os(iOS)
+                .tabViewStyle(.page)
+                #endif
+            } else { Full(id: id, page: 0) }
         }
         .overlay(alignment: .topLeading) {
             Button { Haptics.selection(); onClose() } label: { Image(systemName: "xmark").font(.system(size: 18, weight: .semibold)).foregroundStyle(.white).frame(width: 44, height: 44).contentShape(Rectangle()) }
                 .buttonStyle(.plain).padding(.leading, 8).accessibilityLabel("Cerrar")
         }
-        .task { image = GroupChats.ready(id); if image == nil { image = await GroupChats.image(id) } }
     }
 }
 
@@ -2499,7 +2590,7 @@ struct ChatDraft: View {
     @EnvironmentObject private var session: SessionModel
     @Environment(\.dismiss) private var dismiss
     @Environment(\.colorScheme) private var scheme
-    @State private var image: PlatformImage?
+    @State private var images: [PlatformImage]?
     @State private var routines: [Own]?
     /// Por qué no hay nada que enseñar.
     @State private var empty: String?
@@ -2511,13 +2602,15 @@ struct ChatDraft: View {
             VStack(spacing: 16) {
                 if let empty { Text(empty).font(.apSubhead).foregroundStyle(Palette.muted).multilineTextAlignment(.center).frame(maxWidth: .infinity, maxHeight: .infinity) }
                 else if let routines { list(routines) }
-                else if let image {
+                else if let images, images.count > 1 {
+                    ChatCarousel(count: images.count, ratio: 0.8) { Image(platformImage: images[$0]).resizable().scaledToFit() }.frame(maxWidth: .infinity, maxHeight: .infinity).transition(.opacity)
+                } else if let image = images?.first {
                     Image(platformImage: image).resizable().scaledToFit().clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
                         .frame(maxWidth: .infinity, maxHeight: .infinity).accessibilityLabel("Lo que vas a enviar").transition(.opacity)
                 } else { ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity) }
                 if let note { Text(note).font(.apFootnote).foregroundStyle(Palette.muted) }
-                if let image {
-                    Button { send("image") { await GroupChats.send(group.id, image: image) } } label: { if busy != nil { ProgressView().tint(Palette.onPrimary) } else { Text("Enviar") } }
+                if let images {
+                    Button { send("image") { await GroupChats.send(group.id, images: images) } } label: { if busy != nil { ProgressView().tint(Palette.onPrimary) } else { Text("Enviar") } }
                         .buttonStyle(.pill).disabled(busy != nil)
                 }
             }
@@ -2568,20 +2661,20 @@ struct ChatDraft: View {
     }
 
     private func prepare() async {
-        guard image == nil, routines == nil, let userId = session.userId else { return }
+        guard images == nil, routines == nil, let userId = session.userId else { return }
         switch kind {
-        case .photo(let chosen): image = chosen
+        case .photo(let chosen): images = [chosen]
         case .workout: await card(none: "Aún no tienes ningún entreno.") { try await Self.lastWorkout(userId, light: scheme == .light) }
-        case .scan: await card(none: "Aún no tienes ningún escáner.") { try await Self.lastScan(userId) }
+        case .scan: await card(none: "Aún no tienes ningún escáner.") { try await Self.lastScan(userId).map { [$0] } }
         case .routine:
             let found = await Self.own(userId)
             withAnimation(.smooth(duration: 0.2)) { if found.isEmpty { empty = "Aún no tienes rutinas." } else { routines = found } }
         }
     }
-    private func card(none: String, _ make: () async throws -> PlatformImage?) async {
+    private func card(none: String, _ make: () async throws -> [PlatformImage]?) async {
         do {
             let made = try await make()
-            withAnimation(.smooth(duration: 0.2)) { image = made; if made == nil { empty = none } }
+            withAnimation(.smooth(duration: 0.2)) { images = made; if made == nil { empty = none } }
         } catch { if !Task.isCancelled { empty = Self.failed } }
     }
 
@@ -2590,17 +2683,27 @@ struct ChatDraft: View {
         let names = days.compactMap { $0.day_title?.nilIfEmpty }.joined(separator: ", ")
         return "\(days.count) \(days.count == 1 ? "sesión" : "sesiones")" + (names.isEmpty ? "" : " · \(names)")
     }
-    /// La tarjeta de tu último entreno; `nil` si aún no hay.
-    private static func lastWorkout(_ userId: UUID, light: Bool) async throws -> PlatformImage? {
+    /// El carrusel de tu último entreno, el mismo que salió al terminarlo (`lastWorkoutCards` en la web); `nil` si aún no hay.
+    private static func lastWorkout(_ userId: UUID, light: Bool) async throws -> [PlatformImage]? {
         let rows: [RecentSession.Row] = try await Backend.client.from("workout_logs").select("exercise_name, day_label, logged_at, sets_completed")
             .eq("user_id", value: userId).order("logged_at", ascending: false).order("created_at", ascending: true).limit(40).execute().value
         let plans = (try? await TrainingRepo.plan(userId: userId)) ?? []
         guard let last = RecentSession.build(rows, plans: plans, limit: 1).first else { return nil }
-        var stats: [WorkoutCard.Stat] = last.volumeKg > 0 ? [.init(label: "kg levantados", value: NumberText.grouped(last.volumeKg))] : []
-        stats.append(.init(label: last.sets == 1 ? "serie" : "series", value: "\(last.sets)"))
-        let figure = last.exercises.lazy.compactMap { BundledFigure.slug($0.name).flatMap { FigurePack.load($0)?.frame(0) } }.first
-        let card = WorkoutCard(id: "chat", content: .summary(title: last.title, sub: WorkoutCard.exerciseCount(last.exercises.count), stats: stats, figure: figure), light: light)
-        return ShareRender.png(card, name: "autopilot-chat-entreno", scheme: light ? .light : .dark).flatMap(PlatformImage.saved)
+        let names = Set(last.exercises.map(\.name))
+        let logs = Dictionary(rows.filter { $0.logged_at.hasPrefix(last.date) && names.contains($0.exercise_name) }.map { ($0.exercise_name, $0.sets_completed ?? []) }, uniquingKeysWith: { $0 + $1 })
+        let groups = Dictionary(plans.flatMap { $0.exercises ?? [] }.map { ($0.name, $0.muscle_group) }, uniquingKeysWith: { a, _ in a })
+        // Series por músculo, como al terminar: los que ayudan cuentan la mitad.
+        var counts: [String: Double] = [:]
+        for exercise in last.exercises {
+            let worked = musclesForExercise(name: exercise.name, muscleGroup: groups[exercise.name] ?? nil)
+            for muscle in worked.primary { counts[muscle, default: 0] += Double(exercise.sets) }
+            for muscle in worked.synergists { counts[muscle, default: 0] += Double(exercise.sets) * 0.5 }
+        }
+        let wins = await WorkoutWins.of(logs, date: last.date, userId: userId, celebrate: false)
+        let cards = WorkoutCard.carousel(name: last.title, exercises: last.exercises.count, lines: last.exercises.map { .init(text: $0.name, detail: $0.best, sets: $0.sets) },
+                                         time: nil, volume: last.volumeKg, sets: last.sets, counts: counts, wins: wins, record: nil)
+        let made = await ShareRender.cards(cards, light: light)
+        return made.isEmpty ? nil : made
     }
     /// La tarjeta de tu último escáner, con su foto; `nil` si aún no hay.
     private static func lastScan(_ userId: UUID) async throws -> PlatformImage? {
@@ -2636,22 +2739,27 @@ struct ChatDraft: View {
 
 /// «Enviar a un grupo», debajo de «Compartir» (`SendToGroup.tsx` en la web). Sin grupos no se enseña.
 struct SendToGroupButton: View {
-    /// La imagen que se ve.
-    let make: () -> PlatformImage?
+    /// Lo que se manda: una imagen o todas las del carrusel.
+    let make: () async -> [PlatformImage]
+    @State private var making = false
     @ObservedObject private var chats = GroupChats.shared
     @State private var sending: SendToGroupSheet.Picture?
     var body: some View {
         if chats.all != nil, chats.groups?.contains(where: \.joined) == true {
-            Button { Haptics.tap(); if let image = make() { sending = .init(image: image) } } label: { Label("Enviar a un grupo", systemImage: "person.2") }
+            Button {
+                guard !making else { return }
+                Haptics.tap(); making = true
+                Task { let images = await make(); making = false; if !images.isEmpty { sending = .init(images: images) } }
+            } label: { Label("Enviar a un grupo", systemImage: "person.2") }
                 .buttonStyle(.pillSecondary)
-                .sheet(item: $sending) { SendToGroupSheet(image: $0.image) }
+                .sheet(item: $sending) { SendToGroupSheet(images: $0.images) }
         }
     }
 }
 
 struct SendToGroupSheet: View {
-    struct Picture: Identifiable { let id = UUID(); let image: PlatformImage }
-    let image: PlatformImage
+    struct Picture: Identifiable { let id = UUID(); let images: [PlatformImage] }
+    let images: [PlatformImage]
     @Environment(\.dismiss) private var dismiss
     @State private var sending: Set<UUID> = []
     @State private var sent: Set<UUID> = []
@@ -2698,7 +2806,7 @@ struct SendToGroupSheet: View {
     private func send(_ group: UUID) {
         Haptics.tap(); note = nil; sending.insert(group)
         Task {
-            let answer = await GroupChats.send(group, image: image)
+            let answer = await GroupChats.send(group, images: images)
             sending.remove(group)
             guard answer == .sent else { Haptics.error(); note = answer == .limit ? ChatDraft.limit : ChatDraft.notSent; return }
             Haptics.success()

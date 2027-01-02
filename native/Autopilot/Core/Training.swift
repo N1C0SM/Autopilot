@@ -599,14 +599,17 @@ enum RoutineLink {
 /// Con quién tienes una rutina: `accepted`, es de los dos; si no, se la has pasado y aún no ha contestado (`RoutineFriend` en la web).
 struct RoutineFriend: Decodable {
     let routine_key: String; let friend_id: UUID; let friend_name: String; let accepted: Bool
+    /// Te la pasó a ti.
+    var received: Bool?
 
     static func load() async -> [RoutineFriend] { (try? await Backend.client.rpc("my_routine_friends").execute().value) ?? [] }
 
-    /// «Con Diego», «Con Diego y Marta»; vacío si es solo tuya (`withFriends` en la web).
+    /// Te la pasaron: «Compartida por Ana». La pasaste tú: «Con Diego», «Con Diego y Marta». Vacío si es solo tuya (`withFriends` en la web).
     static func line(_ friends: [RoutineFriend], key: String?) -> String {
-        let names = friends.filter { $0.accepted && $0.routine_key == key }.map(\.friend_name)
+        let both = friends.filter { $0.accepted && $0.routine_key == key }, got = both.filter { $0.received == true }
+        let names = (got.isEmpty ? both : got).map(\.friend_name)
         guard let last = names.last else { return "" }
-        return "Con " + (names.count == 1 ? last : "\(names.dropLast().joined(separator: ", ")) y \(last)")
+        return (got.isEmpty ? "Con " : "Compartida por ") + (names.count == 1 ? last : "\(names.dropLast().joined(separator: ", ")) y \(last)")
     }
 }
 

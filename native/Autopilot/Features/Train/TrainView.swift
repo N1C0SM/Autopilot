@@ -200,7 +200,7 @@ struct TrainView: View {
         }
         }
         .onReceive(NotificationCenter.default.publisher(for: .refreshSection)) { _ in Task { await load() } }
-        .onReceive(NotificationCenter.default.publisher(for: .libraryChanged)) { _ in if let uid = session.userIdString { routines = CustomRoutines.mine(userId: uid) } }
+        .onReceive(NotificationCenter.default.publisher(for: .libraryChanged)) { _ in if let uid = session.userIdString { routines = CustomRoutines.mine(userId: uid); Task { routineFriends = await RoutineFriend.load() } } }
         .onReceive(NotificationCenter.default.publisher(for: .startTodayWorkout)) { _ in
             // RootView marca `pendingStart` en este mismo aviso: se lee al terminar de repartirlo.
             Task { @MainActor in

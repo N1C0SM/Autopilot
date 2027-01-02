@@ -4,7 +4,7 @@
  */
 
 export const LEGAL_VERSION = "1.0";
-export const LEGAL_LAST_UPDATED = "1 de enero de 2027";
+export const LEGAL_LAST_UPDATED = "2 de enero de 2027";
 
 const COMPANY = {
   brand: "Autopilot",
@@ -94,7 +94,7 @@ export function legalDocs(hasCoach: boolean): Record<LegalSlug, LegalDoc> {
         list: [
           "Datos de cuenta y planes: mientras tu cuenta esté activa y hasta 30 días tras su eliminación, salvo obligaciones legales de conservación.",
           "Fotos de progreso y escáneres: hasta que los elimines tú o elimines tu cuenta.",
-          "Mensajes e imágenes en los chats de grupo: hasta que los borres tú o quien administra el grupo, el grupo desaparezca o elimines tu cuenta.",
+          "Mensajes e imágenes en los chats de grupo: hasta que los elimines tú o quien administra el grupo, el grupo desaparezca o elimines tu cuenta. Al eliminarlos se borran para todos, también de los avisos. Si alguien había denunciado un mensaje, la denuncia conserva su texto para poder revisarla.",
           ...(hasCoach ? ["Mensajes de chat: durante toda la vigencia de la cuenta. Tras la baja se eliminan en un plazo máximo de 30 días."] : []),
           "Facturación: 6 años conforme a la normativa fiscal española.",
           "Datos de pago en Stripe: regidos por la política de retención de Stripe.",

@@ -5,14 +5,14 @@ import ResponsiveSheet from "@/app/components/dashboard/ResponsiveSheet";
 import { FriendFace } from "@/app/components/habit/Friends";
 import { Button } from "@/shared/components/ui/button";
 import { knownGroups } from "@/shared/lib/friendGroups";
-import { IMAGE_COPY, refreshGroupChats, sendImage } from "@/shared/lib/groupChat";
+import { IMAGE_COPY, refreshGroupChats, sendImages } from "@/shared/lib/groupChat";
 import { hapticNotify, hapticTap } from "@/shared/lib/native";
 
 /** «Enviar a un grupo», debajo de «Compartir»: la tarjeta entra en el chat (`SendToGroupButton` en la app). Sin grupos no se enseña. */
-export default function SendToGroup({ make }: { /** Dibuja la imagen que se ve. */ make: () => Promise<Blob> }) {
+export default function SendToGroup({ make }: { /** Dibuja lo que se manda: una imagen o todas las del carrusel. */ make: () => Promise<Blob | Blob[]> }) {
   const [open, setOpen] = useState(false);
   const [sent, setSent] = useState<Record<string, "sending" | "sent">>({});
-  const image = useRef<Promise<Blob> | null>(null);
+  const image = useRef<Promise<Blob | Blob[]> | null>(null);
   const groups = (knownGroups() ?? []).filter((group) => group.joined);
   if (!groups.length) return null;
 
@@ -20,7 +20,7 @@ export default function SendToGroup({ make }: { /** Dibuja la imagen que se ve. 
   const send = async (id: string) => {
     void hapticTap();
     setSent((was) => ({ ...was, [id]: "sending" }));
-    const answer = await (image.current ?? make()).then((blob) => sendImage(id, crypto.randomUUID(), blob), () => "error" as const);
+    const answer = await (image.current ?? make()).then((made) => sendImages(id, crypto.randomUUID(), Array.isArray(made) ? made : [made]), () => "error" as const);
     if (answer === "sent") { void hapticNotify("success"); setSent((was) => ({ ...was, [id]: "sent" })); void refreshGroupChats(); return; }
     void hapticNotify("error");
     setSent(({ [id]: _gone, ...rest }) => rest);

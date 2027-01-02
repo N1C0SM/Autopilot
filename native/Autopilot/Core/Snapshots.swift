@@ -624,10 +624,28 @@ enum NoticeAlerts {
         try? BGTaskScheduler.shared.submit(request)
     }
 
+    /// Un mensaje eliminado para todos tampoco se queda en la pantalla de bloqueo: el aviso que ya había sonado se quita o,
+    /// si queda otro por leer, pasa a decir ese, sin sonar.
+    private static func tidy(_ notices: [AppNotice]) async {
+        let center = UNUserNotificationCenter.current(), prefix = "notice-"
+        for shown in await center.deliveredNotifications() {
+            let id = shown.request.identifier
+            guard id.hasPrefix(prefix) else { continue }
+            let notice = notices.first { prefix + $0.id.uuidString == id && !$0.read }
+            if let notice, notice.message ?? "" == shown.request.content.body { continue }
+            center.removeDeliveredNotifications(withIdentifiers: [id])
+            guard let notice, let content = NoticeVoice.account.content(notice.title, notice.message ?? "", topic: NoticeTopic.of(account: notice.type)).mutableCopy() as? UNMutableNotificationContent else { continue }
+            content.sound = nil
+            content.interruptionLevel = .passive
+            try? await center.add(UNNotificationRequest(identifier: id, content: content, trigger: nil))
+        }
+    }
+
     static func check() async {
         guard let userId = try? await Backend.client.auth.session.user.id, let notices = try? await NoticesRepo.latest(userId: userId) else { return }
         let ids = notices.map(\.id.uuidString), store = UserDefaults.standard
         let slot = "\(key)-\(userId.uuidString)"
+        await tidy(notices)
         // La primera vez solo se apuntan: nada de avisos viejos de golpe.
         guard let known = store.stringArray(forKey: slot) else { store.set(ids, forKey: slot); return }
         let fresh = notices.filter { !$0.read && !known.contains($0.id.uuidString) }

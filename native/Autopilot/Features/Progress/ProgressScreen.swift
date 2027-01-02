@@ -571,14 +571,14 @@ struct ProgressPhotoViewer: View {
                 Group {
                     if let groupImage, chats.all != nil, chats.groups?.contains(where: \.joined) == true {
                         Menu {
-                            Button("Enviar a un grupo", systemImage: "person.2") { sending = .init(image: groupImage) }
+                            Button("Enviar a un grupo", systemImage: "person.2") { sending = .init(images: [groupImage]) }
                             ShareLink(item: shareImage, preview: SharePreview("Mi progreso", image: shareImage)) { Label("Compartir", systemImage: "square.and.arrow.up") }
                         } label: { label }
                     } else { ShareLink(item: shareImage, preview: SharePreview("Mi progreso", image: shareImage)) { label } }
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel(photo.scanId != nil ? "Compartir el escáner" : "Compartir la foto")
-                .sheet(item: $sending) { SendToGroupSheet(image: $0.image) }
+                .sheet(item: $sending) { SendToGroupSheet(images: $0.images) }
             }
             roundButton("trash", label: "Eliminar foto") { Haptics.warning(); confirmingDelete = true }
                 .disabled(deleting)

@@ -14,6 +14,8 @@ export interface GroupMessage {
   id: string; user_id: string; name: string; kind: GroupMessageKind; body: string; at: string; is_me: boolean; cheers: number; cheered: boolean;
   /** Ancho entre alto de una imagen. */
   ratio?: number | null;
+  /** Cuántas imágenes lleva: con varias, se deslizan. */
+  pages?: number | null;
   /** La rutina que pasa: de quién es y lo justo para dibujarla. */
   routine?: { author: string; cover_url: string | null; days: DayPlan[] } | null;
   /** Solo en el móvil de quien lo escribe, hasta que llega. */
@@ -24,7 +26,7 @@ export interface GroupChatInfo { group_id: string; name: string; photo_url: stri
 
 export const CHAT_COPY = {
   tab: "Chat", info: "Grupo", placeholder: "Escribe al grupo", empty: "Aún no hay mensajes. Escribe el primero.", older: "Ver anteriores",
-  cheer: "Animar", cheered: "Animado", copy: "Copiar", remove: "Borrar", retry: "No se ha enviado. Toca para reintentar.",
+  cheer: "Animar", cheered: "Animado", copy: "Copiar", removeForAll: "Eliminar para todos", remove: "Borrar", retry: "No se ha enviado. Toca para reintentar.",
   limit: "Vas muy rápido. Espera un minuto.", failed: "No se pudo enviar. Inténtalo de nuevo.", gone: "Ya no estás en este grupo.",
   mute: "Silenciar avisos", unmute: "Activar avisos",
 } as const;
@@ -86,6 +88,16 @@ async function chatJpeg(blob: Blob): Promise<{ data: string; ratio: number }> {
   canvas.getContext("2d")?.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
   return { data: canvas.toDataURL("image/jpeg", 0.85).split(",")[1] ?? "", ratio: bitmap.width / bitmap.height };
 }
+/** Varias en un solo mensaje, que se deslizan: las tarjetas de un entreno (`20270102060000_group_carousel.sql`). */
+export async function sendImages(group: string, id: string, blobs: readonly Blob[]): Promise<"sent" | "limit" | "error"> {
+  if (blobs.length === 1) return sendImage(group, id, blobs[0]);
+  try {
+    const made: { data: string; ratio: number }[] = [];
+    for (const blob of blobs.slice(0, 12)) made.push(await chatJpeg(blob));
+    const { data, error } = await rpc("send_group_images", { p_group: group, p_id: id, p_images: made.map((m) => m.data), p_ratio: made[0].ratio });
+    return !error && (data === "sent" || data === "limit") ? data : "error";
+  } catch { return "error"; }
+}
 export async function sendImage(group: string, id: string, blob: Blob): Promise<"sent" | "limit" | "error"> {
   try {
     const image = await chatJpeg(blob);
@@ -95,13 +107,20 @@ export async function sendImage(group: string, id: string, blob: Blob): Promise<
 }
 // Cada imagen se pide una vez; si falla, se puede volver a pedir.
 const images = new Map<string, Promise<string | null>>();
-export function loadImage(id: string): Promise<string | null> {
-  const known = images.get(id);
+export function loadImage(id: string, page = 0): Promise<string | null> {
+  const key = `${id}#${page}`, known = images.get(key);
   if (known) return known;
-  const next = Promise.resolve(rpc("group_image", { p_id: id })).then(({ data, error }) => (!error && typeof data === "string" ? `data:image/jpeg;base64,${data}` : null)).catch(() => null)
-    .then((url) => { if (!url) images.delete(id); return url; });
-  images.set(id, next);
+  const next = Promise.resolve(rpc("group_image", page ? { p_id: id, p_page: page } : { p_id: id })).then(({ data, error }) => (!error && typeof data === "string" ? `data:image/jpeg;base64,${data}` : null)).catch(() => null)
+    .then((url) => { if (!url) images.delete(key); return url; });
+  images.set(key, next);
   return next;
+}
+/** Los mensajes que ya no están se olvidan del todo: tampoco queda su imagen guardada aquí. */
+export const forgetMessages = (ids: readonly string[]) => [...images.keys()].filter((key) => ids.includes(key.split("#")[0])).forEach((key) => images.delete(key));
+/** De lo anterior que ya se había cargado, lo que sigue en el chat: lo eliminado se quita también de tu pantalla. Sin respuesta, todo. */
+export async function messagesLeft(ids: readonly string[]): Promise<Set<string>> {
+  const { data, error } = await rpc("group_messages_left", { p_ids: ids });
+  return new Set(error || !Array.isArray(data) ? ids : data as string[]);
 }
 /** El «+» del chat: lo que se puede mandar sin salir de él. */
 export const ATTACH_COPY = {
@@ -121,6 +140,8 @@ export async function saveChatRoutine(userId: string, id: string): Promise<{ nam
   const key = crypto.randomUUID();
   const routine: LibraryRoutine = { id: key, name: found.name, sessions: found.days.map((day) => ({ ...day, routine_id: key, routine_name: found.name, custom: true, ...(found.cover_url ? { cover_url: found.cover_url } : {}) })) };
   if (!(await saveLibrary(client, userId, [...library.routines, routine]))) return null;
+  // «Compartida por Ana», en Mis rutinas.
+  await rpc("keep_group_routine", { p_id: id, p_key: key });
   window.dispatchEvent(new Event(LIBRARY_CHANGED));
   return { name: found.name, twin: false };
 }
