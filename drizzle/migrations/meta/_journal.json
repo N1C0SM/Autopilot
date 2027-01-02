@@ -183,6 +183,27 @@
       "when": 1798855717273,
       "tag": "0025_apply_group_sharing",
       "breakpoints": true
+    },
+    {
+      "idx": 26,
+      "version": "7",
+      "when": 1798858355466,
+      "tag": "0026_apply_group_delete_for_all",
+      "breakpoints": true
+    },
+    {
+      "idx": 27,
+      "version": "7",
+      "when": 1798858361736,
+      "tag": "0027_apply_routine_shared_by",
+      "breakpoints": true
+    },
+    {
+      "idx": 28,
+      "version": "7",
+      "when": 1798858366357,
+      "tag": "0028_apply_group_carousel",
+      "breakpoints": true
     }
   ]
 }
