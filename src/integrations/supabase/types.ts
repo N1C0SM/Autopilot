@@ -1296,21 +1296,24 @@ export type Database = {
         Row: {
           data: string
           message_id: string
+          page: number
         }
         ComputedFields: never
         Insert: {
           data: string
           message_id: string
+          page?: number
         }
         Update: {
           data?: string
           message_id?: string
+          page?: number
         }
         Relationships: [
           {
             foreignKeyName: "group_message_images_message_id_fkey"
             columns: ["message_id"]
-            isOneToOne: true
+            isOneToOne: false
             referencedRelation: "group_messages"
             referencedColumns: ["id"]
           },
@@ -1362,6 +1365,7 @@ export type Database = {
           group_id: string
           id: string
           kind: string
+          pages: number
           ratio: number | null
           user_id: string
           workout_day: string | null
@@ -1373,6 +1377,7 @@ export type Database = {
           group_id: string
           id?: string
           kind?: string
+          pages?: number
           ratio?: number | null
           user_id: string
           workout_day?: string | null
@@ -1383,6 +1388,7 @@ export type Database = {
           group_id?: string
           id?: string
           kind?: string
+          pages?: number
           ratio?: number | null
           user_id?: string
           workout_day?: string | null
@@ -3656,7 +3662,8 @@ export type Database = {
         Args: { p_before?: string; p_group: string }
         Returns: Json
       }
-      group_image: { Args: { p_id: string }; Returns: string }
+      group_image: { Args: { p_id: string; p_page?: number }; Returns: string }
+      group_messages_left: { Args: { p_ids: string[] }; Returns: string[] }
       group_muscle_levels: {
         Args: { p_group: string }
         Returns: {
@@ -3686,6 +3693,10 @@ export type Database = {
       is_group_admin: { Args: { _group: string }; Returns: boolean }
       is_trainer_of: {
         Args: { _trainer_id: string; _user_id: string }
+        Returns: boolean
+      }
+      keep_group_routine: {
+        Args: { p_id: string; p_key: string }
         Returns: boolean
       }
       leave_friend_group: {
@@ -3747,6 +3758,7 @@ export type Database = {
           accepted: boolean
           friend_id: string
           friend_name: string
+          received: boolean
           routine_key: string
         }[]
       }
@@ -3821,6 +3833,15 @@ export type Database = {
           p_group: string
           p_id: string
           p_image: string
+          p_ratio: number
+        }
+        Returns: string
+      }
+      send_group_images: {
+        Args: {
+          p_group: string
+          p_id: string
+          p_images: string[]
           p_ratio: number
         }
         Returns: string
